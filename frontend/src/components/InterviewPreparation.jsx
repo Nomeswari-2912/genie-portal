@@ -230,67 +230,6 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               </section>
 
               <section className="preparation-section genieview-style">
-                <label className="preparation-label genieview-style">Professional Links</label>
-                <div className="preparation-links">
-                  <div className="preparation-input genieview-style">
-                    <span className="input-icon">💼</span>
-                    <input
-                      type="url"
-                      placeholder="LinkedIn URL (Optional)"
-                      value={linkedin}
-                      onChange={(event) => setLinkedin(event.target.value)}
-                    />
-                  </div>
-                  <div className="preparation-input genieview-style">
-                    <span className="input-icon">{`{ }`}</span>
-                    <input
-                      type="url"
-                      placeholder="GitHub URL (Optional)"
-                      value={github}
-                      onChange={(event) => setGithub(event.target.value)}
-                    />
-                  </div>
-                  <div className="preparation-input genieview-style">
-                    <span className="input-icon">📂</span>
-                    <input
-                      type="url"
-                      placeholder="Portfolio URL (Optional)"
-                      value={portfolio}
-                      onChange={(event) => setPortfolio(event.target.value)}
-                    />
-                  </div>
-                </div>
-              </section>
-
-              <section className="preparation-section genieview-style">
-                <label className="preparation-label genieview-style">Additional Information</label>
-                <div className="preparation-textarea-wrap">
-                  <span className="textarea-icon">ℹ</span>
-                  <textarea
-                    className="preparation-textarea genieview-style"
-                    placeholder="Tell us more about yourself, your projects, achievements,…"
-                    value={additionalInfo}
-                    onChange={(event) => setAdditionalInfo(event.target.value)}
-                    rows="4"
-                  />
-                </div>
-              </section>
-
-              <section className="preparation-section genieview-style">
-                <label className="preparation-label genieview-style">Job Description</label>
-                <div className="preparation-textarea-wrap">
-                  <span className="textarea-icon">📄</span>
-                  <textarea
-                    className="preparation-textarea genieview-style"
-                    placeholder="Paste the job description here"
-                    value={jobDescription}
-                    onChange={(event) => setJobDescription(event.target.value)}
-                    rows="4"
-                  />
-                </div>
-              </section>
-
-              <section className="preparation-section genieview-style">
                 <label className="preparation-label genieview-style">Interview Settings</label>
                 <div className="prep-settings-grid">
                   <label className="prep-setting-field">
@@ -335,28 +274,97 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                       {languageOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label className="prep-setting-field">
-                    <span>Explanations in</span>
-                    <select value={explanationLanguage} onChange={(event) => setExplanationLanguage(event.target.value)}>
-                      {explanationOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-                    </select>
-                  </label>
-                  <label className="prep-setting-field">
-                    <span>Mode</span>
-                    <select value={mode} onChange={(event) => setMode(event.target.value)}>
-                      {modeOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                    </select>
-                  </label>
-                </div>
-                <div className="prep-toggle-row">
-                  <button type="button" className={`voice-output-toggle${voiceOn ? " enabled" : ""}`} onClick={toggleVoice} aria-pressed={voiceOn}>
-                    {voiceOn ? "◖)) Voice on" : "Voice off"}
-                  </button>
-                  <button type="button" className={`voice-output-toggle${handsFree ? " enabled" : ""}`} onClick={toggleHandsFree} aria-pressed={handsFree} title="Automatically listen for your answers after each question">
-                    {handsFree ? "◉ Hands-free on" : "Hands-free off"}
-                  </button>
                 </div>
               </section>
+
+              <details className="prep-optional">
+                <summary>Optional details — links, job description &amp; extra settings</summary>
+                <div className="prep-optional-body">
+                  <div className="prep-settings-grid">
+                    <label className="prep-setting-field">
+                      <span>Explanations in</span>
+                      <select value={explanationLanguage} onChange={(event) => setExplanationLanguage(event.target.value)}>
+                        {explanationOptions.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="prep-setting-field">
+                      <span>Mode</span>
+                      <select value={mode} onChange={(event) => setMode(event.target.value)}>
+                        {modeOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="prep-toggle-row">
+                    <button type="button" className={`voice-output-toggle${voiceOn ? " enabled" : ""}`} onClick={toggleVoice} aria-pressed={voiceOn}>
+                      {voiceOn ? "◖)) Voice on" : "Voice off"}
+                    </button>
+                    <button type="button" className={`voice-output-toggle${handsFree ? " enabled" : ""}`} onClick={toggleHandsFree} aria-pressed={handsFree} title="Automatically listen for your answers after each question">
+                      {handsFree ? "◉ Hands-free on" : "Hands-free off"}
+                    </button>
+                  </div>
+
+                  <section className="preparation-section genieview-style">
+                    <label className="preparation-label genieview-style">Professional Links</label>
+                    <div className="preparation-links">
+                      <div className="preparation-input genieview-style">
+                        <span className="input-icon">💼</span>
+                        <input
+                          type="url"
+                          placeholder="LinkedIn URL (Optional)"
+                          value={linkedin}
+                          onChange={(event) => setLinkedin(event.target.value)}
+                        />
+                      </div>
+                      <div className="preparation-input genieview-style">
+                        <span className="input-icon">{`{ }`}</span>
+                        <input
+                          type="url"
+                          placeholder="GitHub URL (Optional)"
+                          value={github}
+                          onChange={(event) => setGithub(event.target.value)}
+                        />
+                      </div>
+                      <div className="preparation-input genieview-style">
+                        <span className="input-icon">📂</span>
+                        <input
+                          type="url"
+                          placeholder="Portfolio URL (Optional)"
+                          value={portfolio}
+                          onChange={(event) => setPortfolio(event.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="preparation-section genieview-style">
+                    <label className="preparation-label genieview-style">Additional Information</label>
+                    <div className="preparation-textarea-wrap">
+                      <span className="textarea-icon">ℹ</span>
+                      <textarea
+                        className="preparation-textarea genieview-style"
+                        placeholder="Tell us more about yourself, your projects, achievements,…"
+                        value={additionalInfo}
+                        onChange={(event) => setAdditionalInfo(event.target.value)}
+                        rows="4"
+                      />
+                    </div>
+                  </section>
+
+                  <section className="preparation-section genieview-style">
+                    <label className="preparation-label genieview-style">Job Description</label>
+                    <div className="preparation-textarea-wrap">
+                      <span className="textarea-icon">📄</span>
+                      <textarea
+                        className="preparation-textarea genieview-style"
+                        placeholder="Paste the job description here"
+                        value={jobDescription}
+                        onChange={(event) => setJobDescription(event.target.value)}
+                        rows="4"
+                      />
+                    </div>
+                  </section>
+                </div>
+              </details>
 
               <div className="preparation-actions genieview-style">
                 <button type="submit" className="primary-button" disabled={submitting || !resumeFile}>
