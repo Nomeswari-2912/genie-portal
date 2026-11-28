@@ -135,14 +135,6 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     }
   };
 
-  const analysisItems = submitted ? [
-    { label: "Resume analyzed", done: true },
-    { label: "Skills extracted", done: true },
-    { label: "Professional links saved", done: submitted.hasLinks },
-    { label: "Job description analyzed", done: submitted.hasJobDescription },
-    { label: "Interview topics generated", done: submitted.topics.length > 0 },
-  ] : [];
-
   return (
     <div className="prep-page genieview-style">
       <aside className="prep-sidebar genieview-style">
@@ -174,20 +166,14 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
 
             <section className="prep-analysis panel">
               <h2>Genie AI Analysis</h2>
-              <ul className="prep-analysis-list">
-                {analysisItems.map((item) => (
-                  <li key={item.label} className={item.done ? "done" : "skipped"}>
-                    <span className="prep-check">{item.done ? "✓" : "—"}</span>
-                    {item.label}
-                  </li>
-                ))}
-              </ul>
+              <p className="prep-analysis-summary">
+                Resume analyzed successfully — {submitted.topics.length} interview topic{submitted.topics.length === 1 ? "" : "s"} found
+                {submitted.hasLinks ? " · professional links saved" : ""}
+                {submitted.hasJobDescription ? " · job description analyzed" : ""}.
+              </p>
               {submitted.topics.length > 0 && (
-                <div className="prep-topics">
-                  <h3>Interview topics</h3>
-                  <div className="prep-topic-chips">
-                    {submitted.topics.map((topic) => <span key={topic} className="prep-topic-chip">{topic}</span>)}
-                  </div>
+                <div className="prep-topic-chips">
+                  {submitted.topics.map((topic) => <span key={topic} className="prep-topic-chip">{topic}</span>)}
                 </div>
               )}
               <p className="prep-analysis-file">Resume: {submitted.fileName}</p>
