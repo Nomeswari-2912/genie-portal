@@ -2295,3 +2295,7 @@ button { cursor: pointer; }
   margin: 0;
   text-align: center;
 }
+
+/* Smooth automatic movement for the answer quality indicator */
+.quality-indicator { transition: left .25s ease; }
+.quality-slider { transition: none; }

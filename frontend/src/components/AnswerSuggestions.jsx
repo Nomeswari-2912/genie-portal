@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const hintPool = [
   "useState manages state, while useEffect handles side effects.",
@@ -21,6 +21,21 @@ export default function AnswerSuggestions({ defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [hintIndex, setHintIndex] = useState(0);
   const [qualityScore, setQualityScore] = useState(82); // 0-100, green zone
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let frame;
+    const start = performance.now();
+    const duration = 1400;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setQualityScore(Math.round(eased * 82));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
 
   const qualityRating = qualityScore < 25 ? "Poor" : qualityScore < 50 ? "Needs improvement" : qualityScore < 75 ? "Average" : "Good";
 
