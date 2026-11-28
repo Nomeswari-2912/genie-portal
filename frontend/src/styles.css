@@ -2097,3 +2097,6 @@ button { cursor: pointer; }
 .ai-cam-error { position: absolute; top: 108px; right: 16px; margin: 0; font-size: 11px; color: #fca5a5; background: rgba(0,0,0,.4); padding: 4px 10px; border-radius: 8px; }
 .ai-video-controls button.control-off { opacity: .55; }
 .ai-video-controls button.control-off:hover { opacity: .85; }
+
+/* ---------- GenieBot centered message box ---------- */
+.doubt-compose.upload-only-compose { max-width: 720px; margin-left: auto; margin-right: auto; }
