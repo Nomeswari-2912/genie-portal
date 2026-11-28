@@ -2100,3 +2100,7 @@ button { cursor: pointer; }
 
 /* ---------- GenieBot centered message box ---------- */
 .doubt-compose.upload-only-compose { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+/* Match message box width to the answer/question panels above */
+.doubt-compose.upload-only-compose { width: calc(100% - 180px); max-width: none; margin-left: 0; margin-right: auto; }
+@media (max-width: 650px) { .doubt-compose.upload-only-compose { width: 100%; } }
