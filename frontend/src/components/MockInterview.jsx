@@ -13,6 +13,7 @@ import LanguageSession from "./LanguageSession.jsx";
 import PracticeDashboard from "./PracticeDashboard.jsx";
 import AdaptiveInterview from "./AdaptiveInterview.jsx";
 import InterviewHistory, { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
+import InterviewReplay from "./InterviewReplay.jsx";
 
 const workmap = [
   { label: "Presentation", color: "violet" },
@@ -356,6 +357,14 @@ export default function MockInterview({ initialView = "session" }) {
       technicalScore: roundScore(technicalScore),
       communicationScore: roundScore(communicationScore),
       dimensionScores,
+      transcript: turns
+        .filter((turn) => turn.text)
+        .map((turn) => ({
+          speaker: turn.speaker === "candidate" ? "candidate" : "interviewer",
+          text: String(turn.text).slice(0, 2000),
+          at: Number.isFinite(turn.at) ? turn.at : null,
+          evaluation: turn.evaluation || null,
+        })),
       speechTurns: turns
         .filter((turn) => Number.isFinite(turn.at))
         .map((turn) => ({
@@ -577,7 +586,7 @@ export default function MockInterview({ initialView = "session" }) {
       hints: "geniehints",
       suggestions: "answersuggestions",
       adaptive: "adaptiveinterview",
-      replay: "history",
+      replay: "replay",
       language: "languagesession",
       plan: "practicedashboard",
     };
@@ -662,6 +671,14 @@ export default function MockInterview({ initialView = "session" }) {
             startNewSession(payload, true);
           }}
         />
+      </div>
+    );
+  }
+
+  if (view === "replay") {
+    return (
+      <div className="interview-workspace">
+        <InterviewReplay onBack={() => setView("workspace")} />
       </div>
     );
   }
