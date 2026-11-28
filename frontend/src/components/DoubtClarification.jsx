@@ -354,11 +354,11 @@ export default function DoubtClarification() {
           {listening && <span className="voice-input-status" role="status">Listening… speak your question. Your words will appear here.</span>}
           <span className="voice-input-help">Speak to dictate, then review and press Get Answer. Enter sends; Shift+Enter adds a line.</span>
           {voiceError && <span className="voice-input-error" role="alert">{voiceError}</span>}
-          <div className="upload-only-entry">
-            <input ref={fileInput} className="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} aria-label="Upload a screenshot" disabled={status === "loading"} />
-            <button type="button" className="upload-button" onClick={() => fileInput.current?.click()} disabled={status === "loading"}><span>↥</span> {image ? "Change Screenshot" : "Upload Screenshot"}</button>
-            <span className="upload-hint">PNG, JPG, WEBP · up to 10 MB</span>
-          </div>
+        </div>
+        <div className="upload-only-entry">
+          <input ref={fileInput} className="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} aria-label="Upload a screenshot" disabled={status === "loading"} />
+          <button type="button" className="upload-button" onClick={() => fileInput.current?.click()} disabled={status === "loading"}><span>↥</span> {image ? "Change Screenshot" : "Upload Screenshot"}</button>
+          <span className="upload-hint">PNG, JPG, WEBP · up to 10 MB</span>
         </div>
         <div className="compose-actions">
           <button type="button" className="clear-button" onClick={clearImage} disabled={status === "loading" || (!image && !message.trim() && messages.length === 0 && status !== "error")}>Clear</button>

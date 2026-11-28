@@ -2110,3 +2110,6 @@ button { cursor: pointer; }
 
 /* Center upload controls on both axes (row and column layouts) */
 .doubt-compose .upload-only-entry { justify-content: center; align-items: center; text-align: center; }
+
+/* Upload row spans the full compose width and centers under everything */
+.doubt-compose .upload-only-entry { grid-column: 1 / -1; justify-content: center; align-items: center; }
