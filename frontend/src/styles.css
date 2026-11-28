@@ -2113,3 +2113,18 @@ button { cursor: pointer; }
 
 /* Upload row spans the full compose width and centers under everything */
 .doubt-compose .upload-only-entry { grid-column: 1 / -1; justify-content: center; align-items: center; }
+
+/* Center the entire Genie Assistant compose block on the page */
+.doubt-compose.upload-only-compose {
+  width: 100%;
+  max-width: 960px;
+  margin: 12px auto 0;
+}
+.genie-page > .genie-disclaimer {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (max-width: 650px) {
+  .doubt-compose.upload-only-compose { max-width: 100%; }
+}
