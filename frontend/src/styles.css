@@ -2164,3 +2164,49 @@ button { cursor: pointer; }
 @media (max-width: 650px) {
   .doubt-compose.upload-only-compose { max-width: 100%; }
 }
+
+/* Genie Assistant: one parent container, identical box widths */
+.genie-form-container {
+  width: 100%;
+  max-width: 800px;
+  margin: 12px auto 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.genie-message-box,
+.genie-upload-box {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.genie-form-container .genie-message-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.genie-form-container .genie-message-heading {
+  justify-content: center;
+}
+.genie-form-container .upload-only-entry {
+  justify-content: center;
+  align-items: center;
+  min-height: 30px;
+}
+.genie-form-container .compose-actions {
+  width: 100%;
+  justify-content: center;
+  padding-top: 4px;
+}
+.genie-form-container .genie-message-input,
+.genie-form-container textarea {
+  box-sizing: border-box;
+}
+@media (max-width: 1024px) {
+  .genie-form-container { width: 90%; }
+}
+@media (max-width: 650px) {
+  .genie-form-container { width: 100%; padding-left: 12px; padding-right: 12px; }
+}

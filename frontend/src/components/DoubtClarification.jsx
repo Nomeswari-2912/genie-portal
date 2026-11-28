@@ -327,8 +327,8 @@ export default function DoubtClarification() {
         </aside>
       </div>
 
-      <form className="doubt-compose panel upload-only-compose" onSubmit={getAnswer}>
-        <div className="genie-message-entry">
+      <form className="doubt-compose panel upload-only-compose genie-form-container" onSubmit={getAnswer}>
+        <div className="genie-message-entry genie-message-box">
           <div className="genie-message-heading">
             <label className="message-field-label" htmlFor="genie-message">MESSAGE TO GENIE <span>{image ? "OPTIONAL" : "REQUIRED"}</span></label>
             <button className={`voice-input-button${listening ? " is-listening" : ""}`} type="button" onClick={toggleVoiceInput} aria-pressed={listening} disabled={status === "loading"}>
@@ -355,7 +355,7 @@ export default function DoubtClarification() {
           <span className="voice-input-help">Speak to dictate, then review and press Get Answer. Enter sends; Shift+Enter adds a line.</span>
           {voiceError && <span className="voice-input-error" role="alert">{voiceError}</span>}
         </div>
-        <div className="upload-only-entry">
+        <div className="upload-only-entry genie-upload-box">
           <input ref={fileInput} className="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} aria-label="Upload a screenshot" disabled={status === "loading"} />
           <button type="button" className="upload-button" onClick={() => fileInput.current?.click()} disabled={status === "loading"}><span>↥</span> {image ? "Change Screenshot" : "Upload Screenshot"}</button>
           <span className="upload-hint">PNG, JPG, WEBP · up to 10 MB</span>
