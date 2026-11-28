@@ -2128,3 +2128,39 @@ button { cursor: pointer; }
 @media (max-width: 650px) {
   .doubt-compose.upload-only-compose { max-width: 100%; }
 }
+
+/* Genie Assistant: single centered column layout */
+.doubt-compose.upload-only-compose {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 680px;
+  margin: 12px auto 0;
+}
+.doubt-compose .genie-message-entry,
+.doubt-compose .upload-only-entry,
+.doubt-compose .compose-actions {
+  width: 100%;
+}
+.doubt-compose .genie-message-heading {
+  justify-content: center;
+}
+.doubt-compose .genie-message-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.doubt-compose .upload-only-entry {
+  justify-content: center;
+  align-items: center;
+  min-height: 30px;
+}
+.doubt-compose .compose-actions {
+  justify-content: center;
+  padding-top: 4px;
+}
+@media (max-width: 650px) {
+  .doubt-compose.upload-only-compose { max-width: 100%; }
+}
