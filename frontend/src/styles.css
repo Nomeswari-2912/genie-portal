@@ -2104,3 +2104,6 @@ button { cursor: pointer; }
 /* Match message box width to the answer/question panels above */
 .doubt-compose.upload-only-compose { width: calc(100% - 180px); max-width: none; margin-left: 0; margin-right: auto; }
 @media (max-width: 650px) { .doubt-compose.upload-only-compose { width: 100%; } }
+
+/* Center upload controls inside the GenieBot message box */
+.doubt-compose .upload-only-entry { justify-content: center; }
