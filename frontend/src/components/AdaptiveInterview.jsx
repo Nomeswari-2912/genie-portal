@@ -83,6 +83,7 @@ export default function AdaptiveInterview({ onBack, onStart }) {
       mode: mode === "Text" ? "text" : mode === "Video" ? "video" : "voice",
     }));
     if (resumeName) localStorage.setItem("genie-interview-resume-name", JSON.stringify(resumeName));
+    try { localStorage.setItem("genie-interview-autostart", "1"); } catch { /* ignore */ }
     onStart?.({ role, kind: "adaptive" });
   };
 

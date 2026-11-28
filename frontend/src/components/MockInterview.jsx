@@ -398,6 +398,7 @@ export default function MockInterview({ initialView = "session" }) {
   };
 
   const [adaptiveLive, setAdaptiveLive] = useState(false);
+  const [sessionNonce, setSessionNonce] = useState(0);
 
   useEffect(() => {
     if (view !== "workspace") return;
@@ -410,6 +411,7 @@ export default function MockInterview({ initialView = "session" }) {
     setDraft("");
     setChatTab("chat");
     setScoreInfo("");
+    setSessionNonce((n) => n + 1);
     setCallActive(true);
     setRecording(true);
     setAddPersonOpen(false);
@@ -428,6 +430,7 @@ export default function MockInterview({ initialView = "session" }) {
     setDraft("");
     setChatTab("chat");
     setScoreInfo("");
+    setSessionNonce((n) => n + 1);
     setCallActive(true);
     setRecording(true);
     setAddPersonOpen(false);
@@ -901,7 +904,7 @@ export default function MockInterview({ initialView = "session" }) {
             </section>
 
             <LiveInterview
-              key={selectedRole}
+              key={`${selectedRole}-${sessionNonce}`}
               role={selectedRole}
               onRoleChange={changeRole}
               onSpeakingChange={setInterviewerSpeaking}
