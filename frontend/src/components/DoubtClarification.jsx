@@ -37,6 +37,8 @@ export default function DoubtClarification() {
   const [errorMessage, setErrorMessage] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const fileInput = useRef(null);
+  const answerRef = useRef(null);
+  const messageInputRef = useRef(null);
   const recognitionRef = useRef(null);
   const transcriptRef = useRef("");
   const discardTranscriptRef = useRef(false);
@@ -56,6 +58,23 @@ export default function DoubtClarification() {
   }, [image]);
 
   useEffect(() => () => recognitionRef.current?.stop(), []);
+
+  useEffect(() => {
+    const answerEl = answerRef.current;
+    const inputEl = messageInputRef.current;
+    if (!answerEl || !inputEl) return undefined;
+    const syncHeight = () => {
+      inputEl.style.height = `${answerEl.offsetHeight}px`;
+    };
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(answerEl);
+    window.addEventListener("resize", syncHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", syncHeight);
+    };
+  }, []);
 
   const toggleVoiceInput = () => {
     if (listening) {
@@ -281,7 +300,7 @@ export default function DoubtClarification() {
             )}
           </section>
 
-          <section className="doubt-answer panel" aria-labelledby="answer-title" aria-live="polite">
+          <section className="doubt-answer panel" aria-labelledby="answer-title" aria-live="polite" ref={answerRef}>
             <div className="doubt-section-heading answer-heading">
               <div><span className="section-kicker">GENIE’S EXPLANATION</span><h2 id="answer-title">{messages.length ? "Conversation with Genie" : "Answer"}</h2></div>
               {status === "answered" && <span className="answer-ready"><i /> Answer ready</span>}
@@ -319,6 +338,47 @@ export default function DoubtClarification() {
             )}
             {actionMessage && <span className="action-feedback" role="status">{actionMessage}</span>}
           </section>
+
+          <form className="doubt-compose panel upload-only-compose genie-form-container" onSubmit={getAnswer}>
+            <div className="genie-message-entry genie-message-box">
+              <div className="genie-message-heading">
+                <label className="message-field-label" htmlFor="genie-message">MESSAGE TO GENIE <span>{image ? "OPTIONAL" : "REQUIRED"}</span></label>
+                <button className={`voice-input-button${listening ? " is-listening" : ""}`} type="button" onClick={toggleVoiceInput} aria-pressed={listening} disabled={status === "loading"}>
+                  <span aria-hidden="true">{listening ? "■" : "🎙"}</span> {listening ? "Stop listening" : "Speak"}
+                </button>
+              </div>
+              <textarea
+                id="genie-message"
+                ref={messageInputRef}
+                className="genie-message-input"
+                value={[message, voiceDraft].filter(Boolean).join(" ")}
+                onChange={(event) => setMessage(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                placeholder={messages.length ? (image ? "Ask a follow-up about the screenshot…" : "Ask Genie a follow-up…") : "Ask Genie a question or tell it what to focus on…"}
+                maxLength={1000}
+                rows={2}
+                disabled={status === "loading" || listening}
+              />
+              {listening && <span className="voice-input-status" role="status">Listening… speak your question. Your words will appear here.</span>}
+              <span className="voice-input-help">Speak to dictate, then review and press Get Answer. Enter sends; Shift+Enter adds a line.</span>
+              {voiceError && <span className="voice-input-error" role="alert">{voiceError}</span>}
+            </div>
+            <div className="upload-only-entry genie-upload-box">
+              <input ref={fileInput} className="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} aria-label="Upload a screenshot" disabled={status === "loading"} />
+              <button type="button" className="upload-button" onClick={() => fileInput.current?.click()} disabled={status === "loading"}><span>↥</span> {image ? "Change Screenshot" : "Upload Screenshot"}</button>
+              <span className="upload-hint">PNG, JPG, WEBP · up to 10 MB</span>
+            </div>
+            <div className="compose-actions">
+              <button type="button" className="clear-button" onClick={clearImage} disabled={status === "loading" || (!image && !message.trim() && messages.length === 0 && status !== "error")}>Clear</button>
+              <button type="submit" className="get-answer-button" disabled={(!image && !message.trim()) || status === "loading" || listening || (messages.length > 0 && !message.trim())}>{status === "loading" ? "Thinking…" : status === "error" ? "Try again" : messages.length ? "Send" : "Get Answer"} <span>{status === "loading" ? "…" : "→"}</span></button>
+            </div>
+          </form>
+          <p className="genie-disclaimer">{image ? "Your screenshot stays attached while you ask follow-up questions. Check each answer for accuracy." : "You can ask typed questions or upload a screenshot. Check each answer for accuracy."}</p>
         </div>
 
         <aside className="doubt-aside">
@@ -327,45 +387,6 @@ export default function DoubtClarification() {
         </aside>
       </div>
 
-      <form className="doubt-compose panel upload-only-compose genie-form-container" onSubmit={getAnswer}>
-        <div className="genie-message-entry genie-message-box">
-          <div className="genie-message-heading">
-            <label className="message-field-label" htmlFor="genie-message">MESSAGE TO GENIE <span>{image ? "OPTIONAL" : "REQUIRED"}</span></label>
-            <button className={`voice-input-button${listening ? " is-listening" : ""}`} type="button" onClick={toggleVoiceInput} aria-pressed={listening} disabled={status === "loading"}>
-              <span aria-hidden="true">{listening ? "■" : "🎙"}</span> {listening ? "Stop listening" : "Speak"}
-            </button>
-          </div>
-          <textarea
-            id="genie-message"
-            className="genie-message-input"
-            value={[message, voiceDraft].filter(Boolean).join(" ")}
-            onChange={(event) => setMessage(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            placeholder={messages.length ? (image ? "Ask a follow-up about the screenshot…" : "Ask Genie a follow-up…") : "Ask Genie a question or tell it what to focus on…"}
-            maxLength={1000}
-            rows={2}
-            disabled={status === "loading" || listening}
-          />
-          {listening && <span className="voice-input-status" role="status">Listening… speak your question. Your words will appear here.</span>}
-          <span className="voice-input-help">Speak to dictate, then review and press Get Answer. Enter sends; Shift+Enter adds a line.</span>
-          {voiceError && <span className="voice-input-error" role="alert">{voiceError}</span>}
-        </div>
-        <div className="upload-only-entry genie-upload-box">
-          <input ref={fileInput} className="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} aria-label="Upload a screenshot" disabled={status === "loading"} />
-          <button type="button" className="upload-button" onClick={() => fileInput.current?.click()} disabled={status === "loading"}><span>↥</span> {image ? "Change Screenshot" : "Upload Screenshot"}</button>
-          <span className="upload-hint">PNG, JPG, WEBP · up to 10 MB</span>
-        </div>
-        <div className="compose-actions">
-          <button type="button" className="clear-button" onClick={clearImage} disabled={status === "loading" || (!image && !message.trim() && messages.length === 0 && status !== "error")}>Clear</button>
-          <button type="submit" className="get-answer-button" disabled={(!image && !message.trim()) || status === "loading" || listening || (messages.length > 0 && !message.trim())}>{status === "loading" ? "Thinking…" : status === "error" ? "Try again" : messages.length ? "Send" : "Get Answer"} <span>{status === "loading" ? "…" : "→"}</span></button>
-        </div>
-      </form>
-      <p className="genie-disclaimer">{image ? "Your screenshot stays attached while you ask follow-up questions. Check each answer for accuracy." : "You can ask typed questions or upload a screenshot. Check each answer for accuracy."}</p>
     </div>
   );
 }
