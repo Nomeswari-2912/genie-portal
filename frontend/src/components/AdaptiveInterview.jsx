@@ -97,11 +97,6 @@ export default function AdaptiveInterview({ onBack, onStart }) {
     <div className="adaptive-page">
       <nav className="ai-nav">
         <button type="button" onClick={onBack}>← Back to Workspace</button>
-        <button type="button" onClick={() => onStart?.({ nav: "practice" })}>Practice Questions</button>
-        <button type="button" onClick={() => onStart?.({ nav: "companysetup" })}>Company Interview</button>
-        <button type="button" onClick={() => onStart?.({ nav: "coding" })}>Coding</button>
-        <button type="button" onClick={() => onStart?.({ nav: "plan" })}>Practice Plan</button>
-        <button type="button" onClick={() => onStart?.({ nav: "history" })}>History</button>
       </nav>
 
       <header className="ai-header">
