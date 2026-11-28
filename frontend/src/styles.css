@@ -2107,3 +2107,6 @@ button { cursor: pointer; }
 
 /* Center upload controls inside the GenieBot message box */
 .doubt-compose .upload-only-entry { justify-content: center; }
+
+/* Center upload controls on both axes (row and column layouts) */
+.doubt-compose .upload-only-entry { justify-content: center; align-items: center; text-align: center; }
