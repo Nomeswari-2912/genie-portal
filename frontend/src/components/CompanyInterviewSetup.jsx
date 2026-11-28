@@ -19,7 +19,7 @@ const companies = [
   { name: "Goldman Sachs", domain: "goldmansachs.com" },
 ];
 const experienceOptions = ["Fresher", "Junior", "Mid-level", "Senior"];
-const roundOptions = ["Aptitude", "Technical", "HR", "Coding"];
+const roundOptions = ["Aptitude", "Technical", "HR", "Managerial", "Coding"];
 const difficultyOptions = ["Adaptive", "Easy", "Medium", "Hard"];
 const durationOptions = [15, 30, 45, 60];
 const questionOptions = [5, 10, 15, 20];
@@ -169,6 +169,7 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
   const handleStart = () => {
     if (!effectiveCompany) return;
     const config = {
+      kind: "company",
       role,
       type: round,
       // Adaptive maps to the Medium baseline — Genie's adaptive engine adjusts difficulty per answer.

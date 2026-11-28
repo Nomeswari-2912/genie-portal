@@ -1,8 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { interviewRoleOptions } from "./LiveInterview.jsx";
 
 const roles = interviewRoleOptions;
-const types = ["Technical", "Behavioral", "HR", "Mixed"];
+const domains = [
+  "Programming Fundamentals",
+  "Data Structures & Algorithms",
+  "Web Development",
+  "Database & SQL",
+  "Cloud & DevOps",
+  "AI / Machine Learning",
+  "Cybersecurity",
+  "General Aptitude",
+];
 const difficulties = ["Beginner", "Intermediate", "Advanced", "Adaptive"];
 const durations = [15, 30, 45, 60];
 const questionCounts = [5, 10, 15, 20];
@@ -14,14 +23,23 @@ const languages = [
   { code: "kn", name: "Kannada" },
   { code: "ml", name: "Malayalam" },
 ];
-const modes = ["Video", "Audio"];
+const modes = ["Video", "Audio", "Text"];
 
-const typeMap = { Technical: "Technical", Behavioral: "Behavioral", HR: "HR", Mixed: "Technical" };
+const domainTypeMap = {
+  "General Aptitude": "Aptitude",
+  "Web Development": "Technical",
+  "Database & SQL": "Technical",
+  "Cloud & DevOps": "Technical",
+  "AI / Machine Learning": "Technical",
+  "Cybersecurity": "Technical",
+  "Programming Fundamentals": "Technical",
+  "Data Structures & Algorithms": "Coding",
+};
 const difficultyMap = { Beginner: "Easy", Intermediate: "Medium", Advanced: "Hard", Adaptive: "Medium" };
 
 export default function AdaptiveInterview({ onBack, onStart }) {
   const [role, setRole] = useState(roles[0]);
-  const [type, setType] = useState(types[0]);
+  const [domain, setDomain] = useState(domains[0]);
   const [difficulty, setDifficulty] = useState("Adaptive");
   const [duration, setDuration] = useState(30);
   const [questions, setQuestions] = useState(10);
@@ -29,37 +47,8 @@ export default function AdaptiveInterview({ onBack, onStart }) {
   const [mode, setMode] = useState("Video");
   const [resumeName, setResumeName] = useState("");
   const [resumeError, setResumeError] = useState("");
-  const [micOn, setMicOn] = useState(true);
-  const [camOn, setCamOn] = useState(false);
-  const [spkOn, setSpkOn] = useState(true);
-  const [camError, setCamError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
   const fileRef = useRef(null);
-  const camVideoRef = useRef(null);
-  const streamRef = useRef(null);
-
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-  }, []);
-
-  const toggleCamera = async () => {
-    if (camOn) {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-      setCamOn(false);
-      setCamError("");
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      streamRef.current = stream;
-      if (camVideoRef.current) camVideoRef.current.srcObject = stream;
-      setCamOn(true);
-      setCamError("");
-    } catch {
-      setCamError("Camera unavailable — check browser permissions");
-    }
-  };
 
   const handleResume = (event) => {
     const file = event.target.files?.[0];
@@ -81,7 +70,9 @@ export default function AdaptiveInterview({ onBack, onStart }) {
 
   const start = () => {
     localStorage.setItem("genie-interview-setup", JSON.stringify({
-      type: typeMap[type],
+      kind: "adaptive",
+      domain,
+      type: domainTypeMap[domain] || "Technical",
       company: "",
       experience: "",
       difficulty: difficultyMap[difficulty],
@@ -89,10 +80,10 @@ export default function AdaptiveInterview({ onBack, onStart }) {
       questions,
       language,
       explanationLanguage: "",
-      mode: mode === "Video" ? "video" : "voice",
+      mode: mode === "Text" ? "text" : mode === "Video" ? "video" : "voice",
     }));
     if (resumeName) localStorage.setItem("genie-interview-resume-name", JSON.stringify(resumeName));
-    onStart?.({ role });
+    onStart?.({ role, kind: "adaptive" });
   };
 
   const field = (label, children) => (
@@ -122,7 +113,6 @@ export default function AdaptiveInterview({ onBack, onStart }) {
           </div>
         </div>
         <div className="ai-header-right">
-          <span className="ai-live"><span className="ai-live-dot" /> Live Session</span>
           <div className="ai-profile-wrap">
             <button type="button" className="ai-profile" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>Vaka Nomeswari ▾</button>
             {profileOpen && (
@@ -135,40 +125,22 @@ export default function AdaptiveInterview({ onBack, onStart }) {
         </div>
       </header>
 
-      <div className="ai-body">
-        <div className="ai-video-panel">
-          <div className="ai-avatar-stage">
-            <img src="/genie-mascot.png" alt="Genie AI interviewer" className="ai-avatar" />
-            <span className="ai-avatar-label">AI Interviewer</span>
-            <span className="ai-speaking" />
-          </div>
-          <div className="ai-cam-preview">
-            {camOn ? <video ref={camVideoRef} autoPlay muted playsInline /> : <span>Cam</span>}
-          </div>
-          {camError && <p className="ai-cam-error">{camError}</p>}
-          <div className="ai-video-controls">
-            <span className="ai-rec">● REC</span>
-            <button type="button" title={micOn ? "Mute microphone" : "Unmute microphone"} onClick={() => setMicOn((on) => !on)} className={micOn ? "" : "control-off"}>{micOn ? "🎤" : "🔇"}</button>
-            <button type="button" title={camOn ? "Turn camera off" : "Turn camera on"} onClick={toggleCamera} className={camOn ? "" : "control-off"}>{camOn ? "📷" : "🚫"}</button>
-            <button type="button" title={spkOn ? "Mute speaker" : "Unmute speaker"} onClick={() => setSpkOn((on) => !on)} className={spkOn ? "" : "control-off"}>{spkOn ? "🔊" : "🔈"}</button>
-            <button type="button" className="ai-end" onClick={onBack}>End Interview</button>
-          </div>
-        </div>
-
+      <div className="ai-body ai-body-single">
         <section className="ai-config panel">
           <h2>Adaptive Interview with Genie</h2>
+          <p className="ai-config-sub">Genie AI starts at a moderate difficulty and adjusts every question based on how well you answer.</p>
           <div className="ai-grid">
             {field("Job Role", (
               <select value={role} onChange={(e) => setRole(e.target.value)}>
                 {roles.map((r) => <option key={r}>{r}</option>)}
               </select>
             ))}
-            {field("Interview Type", (
-              <select value={type} onChange={(e) => setType(e.target.value)}>
-                {types.map((t) => <option key={t}>{t}</option>)}
+            {field("Technical Domain", (
+              <select value={domain} onChange={(e) => setDomain(e.target.value)}>
+                {domains.map((d) => <option key={d}>{d}</option>)}
               </select>
             ))}
-            {field("Difficulty Level", (
+            {field("Initial Difficulty", (
               <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
                 {difficulties.map((d) => <option key={d}>{d}</option>)}
               </select>
@@ -196,8 +168,8 @@ export default function AdaptiveInterview({ onBack, onStart }) {
           </div>
 
           <div className="ai-resume">
-            <span className="ai-resume-label">Resume (PDF / DOCX)</span>
-            <input ref={fileRef} type="file" accept=".pdf,.docx" className="sr-only" onChange={handleResume} />
+            <span className="ai-resume-label">Resume (PDF / DOCX / TXT — optional)</span>
+            <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="sr-only" onChange={handleResume} />
             <button type="button" className="ai-upload" onClick={() => fileRef.current?.click()}>
               {resumeName ? `✓ ${resumeName}` : "Upload Resume"}
             </button>

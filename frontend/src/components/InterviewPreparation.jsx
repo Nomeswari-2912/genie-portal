@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { interviewRoleOptions } from "./LiveInterview.jsx";
 
 const typeOptions = ["Technical", "HR", "Behavioral", "Coding", "Mixed"];
+const experienceOptions = ["Fresher", "Junior", "Mid-level", "Senior"];
 const difficultyOptions = ["Easy", "Medium", "Hard", "Adaptive"];
 const durationOptions = [15, 30, 45, 60];
 const questionOptions = [5, 10, 15, 20];
@@ -42,6 +43,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
   const [additionalInfo, setAdditionalInfo] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [role, setRole] = useState(interviewRoleOptions[0]);
+  const [experience, setExperience] = useState("Fresher");
   const [interviewType, setInterviewType] = useState("Technical");
   const [difficulty, setDifficulty] = useState("Adaptive");
   const [duration, setDuration] = useState(30);
@@ -90,11 +92,12 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
   };
 
   const interviewConfig = {
+    kind: "resume",
     role,
     type: interviewType,
+    experience,
     difficulty: difficulty === "Adaptive" ? "Medium" : difficulty,
     company: "",
-    experience: "",
     duration,
     questions,
     language,
@@ -294,6 +297,12 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                     <span>Job Role</span>
                     <select value={role} onChange={(event) => setRole(event.target.value)}>
                       {interviewRoleOptions.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </select>
+                  </label>
+                  <label className="prep-setting-field">
+                    <span>Experience Level</span>
+                    <select value={experience} onChange={(event) => setExperience(event.target.value)}>
+                      {experienceOptions.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
                   </label>
                   <label className="prep-setting-field">

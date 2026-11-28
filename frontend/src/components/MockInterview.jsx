@@ -347,6 +347,7 @@ export default function MockInterview({ initialView = "session" }) {
       role: selectedRole,
       company: typeof meta.company === "string" ? meta.company.trim().slice(0, 80) : "",
       hintsUsed,
+      kind: typeof meta.kind === "string" ? meta.kind : "",
       type: meta.type || "Technical",
       mode: meta.mode || "",
       durationSeconds,

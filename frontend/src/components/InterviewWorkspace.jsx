@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { FileUser, Building2, BrainCircuit } from "lucide-react";
 
 const icon = (body) => (
   <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>
@@ -19,36 +20,34 @@ const gloss = (id, cx = 24, cy = 24, rx = 20, ry = 20) => (
   <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id}-gloss)`} />
 );
 
+const interviewTypes = [
+  {
+    id: "resume",
+    title: "Resume-Based Interview",
+    description: "Get personalized interview questions based on your uploaded resume, technical skills, projects, internships and experience.",
+    benefits: ["Questions from your actual resume", "Skills & projects analyzed by AI", "No company selection needed"],
+    icon: FileUser,
+    tone: "blue",
+  },
+  {
+    id: "company",
+    title: "Company-Based Interview",
+    description: "Prepare for interviews at your dream companies with company-specific technical, HR and behavioral questions.",
+    benefits: ["Amazon, Google, Microsoft & more", "Round-wise question sets", "Resume optional"],
+    icon: Building2,
+    tone: "orange",
+  },
+  {
+    id: "adaptive",
+    title: "Adaptive Interview",
+    description: "Experience an intelligent interview where Genie AI adjusts question difficulty based on your previous answers.",
+    benefits: ["Difficulty adapts per answer", "Weak areas get easier probes", "Strong answers get harder follow-ups"],
+    icon: BrainCircuit,
+    tone: "red",
+  },
+];
+
 export const interviewModules = [
-  {
-    id: "resume", label: "Resume-Based Interview", note: "Questions tailored to your resume", tone: "blue",
-    icon: icon(<>
-      {defs("g-resume", "#a78bfa", "#6d28d9")}
-      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#c4b5fd" opacity="0.35" />
-      <path d="M12 8 Q12 5 15 5 H27 L36 14 V40 Q36 43 33 43 H15 Q12 43 12 40 Z" fill="url(#g-resume)" />
-      <path d="M27 5 L27 14 H36" fill="#ede9fe" />
-      <circle cx="22" cy="22" r="6" fill="#ede9fe" />
-      <path d="M14 37 Q14 30 22 30 Q30 30 30 37" fill="#ede9fe" />
-      <circle cx="33" cy="31" r="7" fill="#f8fafc" stroke="#7c3aed" strokeWidth="3" />
-      <line x1="38" y1="36" x2="44" y2="42" stroke="#7c3aed" strokeWidth="4" strokeLinecap="round" />
-      {gloss("g-resume", 21, 14, 9, 5)}
-    </>),
-  },
-  {
-    id: "company", label: "Company-Specific Interview", note: "Practice for specific companies", tone: "orange",
-    icon: icon(<>
-      {defs("g-company", "#818cf8", "#4f46e5")}
-      <ellipse cx="24" cy="42" rx="15" ry="3" fill="#c7d2fe" opacity="0.35" />
-      <rect x="10" y="12" width="28" height="30" rx="3" fill="url(#g-company)" />
-      <rect x="10" y="12" width="28" height="6" rx="3" fill="#312e81" />
-      {[16, 24, 32].map((x) => <rect key={x} x={x - 2.5} y="23" width="5" height="7" rx="1" fill="#e0e7ff" opacity="0.9" />)}
-      <rect x="20" y="33" width="8" height="9" rx="1" fill="#312e81" />
-      <rect x="6" y="38" width="12" height="7" rx="2" fill="#f59e0b" />
-      <rect x="8" y="38" width="3" height="7" rx="1" fill="#b45309" />
-      <rect x="15" y="38" width="3" height="7" rx="1" fill="#b45309" />
-      {gloss("g-company", 20, 18, 8, 4)}
-    </>),
-  },
   {
     id: "coding", label: "Live Coding Round", note: "Code problems with test cases", tone: "teal",
     icon: icon(<>
@@ -104,19 +103,6 @@ export const interviewModules = [
     </>),
   },
   {
-    id: "adaptive", label: "Adaptive Interview", note: "Difficulty adjusts to performance", tone: "red",
-    icon: icon(<>
-      {defs("g-adapt", "#fca5a5", "#7c3aed")}
-      <ellipse cx="24" cy="42" rx="15" ry="3" fill="#fecaca" opacity="0.4" />
-      <rect x="8" y="14" width="7" height="24" rx="3.5" fill="#c4b5fd" />
-      <rect x="19" y="22" width="7" height="16" rx="3.5" fill="#a78bfa" />
-      <rect x="30" y="10" width="7" height="28" rx="3.5" fill="url(#g-adapt)" />
-      <circle cx="37" cy="8" r="6" fill="#fde047" stroke="#f59e0b" strokeWidth="2" />
-      <path d="M34.5 8 l2 2 3.5 -4" stroke="#92400e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      {gloss("g-adapt", 24, 18, 10, 5)}
-    </>),
-  },
-  {
     id: "replay", label: "Interview Replay", note: "View transcripts and detailed reports", tone: "indigo",
     icon: icon(<>
       {defs("g-replay", "#a5b4fc", "#4f46e5")}
@@ -160,6 +146,25 @@ export const interviewModules = [
   },
 ];
 
+function InterviewTypeCard({ option, onStart }) {
+  const Icon = option.icon;
+  return (
+    <article className={`interview-type-card panel ${option.tone}`}>
+      <div className={`interview-type-icon ${option.tone}`} aria-hidden="true">
+        <Icon size={30} strokeWidth={1.8} />
+      </div>
+      <h3>{option.title}</h3>
+      <p className="interview-type-desc">{option.description}</p>
+      <ul className="interview-type-benefits">
+        {option.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}
+      </ul>
+      <button type="button" className="primary-button interview-type-start" onClick={() => onStart(option.id)}>
+        Start Interview →
+      </button>
+    </article>
+  );
+}
+
 function ModuleCard({ module, active, onClick }) {
   return (
     <button
@@ -189,8 +194,8 @@ export default function InterviewWorkspace({ onOpenModule }) {
       <header className="interview-workspace-header">
         <div>
           <span className="section-kicker">AI MOCK INTERVIEW</span>
-          <h1>Interview Workspace</h1>
-          <p>Select a feature to start — Genie adapts to your resume, role, and performance.</p>
+          <h1>AI Mock Interview</h1>
+          <p>Choose your interview type and practise with Genie AI to improve your interview skills.</p>
         </div>
         <div className="workspace-status">
           <span className="status-dot" aria-hidden="true" />
@@ -198,15 +203,24 @@ export default function InterviewWorkspace({ onOpenModule }) {
         </div>
       </header>
 
-      <section className="interview-modules-grid">
-        {interviewModules.map((module) => (
-          <ModuleCard
-            key={module.id}
-            module={module}
-            active={activeModule === module.id}
-            onClick={() => handleModuleClick(module.id)}
-          />
+      <section className="interview-types-grid" aria-label="Interview types">
+        {interviewTypes.map((option) => (
+          <InterviewTypeCard key={option.id} option={option} onStart={handleModuleClick} />
         ))}
+      </section>
+
+      <section className="interview-tools-section">
+        <h2 className="interview-tools-heading">More practice tools</h2>
+        <div className="interview-modules-grid">
+          {interviewModules.map((module) => (
+            <ModuleCard
+              key={module.id}
+              module={module}
+              active={activeModule === module.id}
+              onClick={() => handleModuleClick(module.id)}
+            />
+          ))}
+        </div>
       </section>
     </div>
   );

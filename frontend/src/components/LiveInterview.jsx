@@ -116,6 +116,7 @@ const interviewModeOptions = [
 ];
 
 const defaultSetup = {
+  kind: "",
   type: "Technical",
   company: "",
   experience: "",
@@ -132,6 +133,7 @@ function loadSavedSetup() {
     const saved = JSON.parse(localStorage.getItem("genie-interview-setup") || "null");
     if (!saved || typeof saved !== "object") return { ...defaultSetup };
     return {
+      kind: typeof saved.kind === "string" ? saved.kind.slice(0, 30) : defaultSetup.kind,
       type: interviewTypeOptions.includes(saved.type) ? saved.type : defaultSetup.type,
       company: typeof saved.company === "string" ? saved.company.trim().slice(0, 80) : defaultSetup.company,
       experience: ["Fresher", "Junior", "Mid-level", "Senior"].includes(saved.experience) ? saved.experience : defaultSetup.experience,
@@ -1188,6 +1190,7 @@ export default function LiveInterview({ role, onRoleChange, onSpeakingChange, on
     if (!reportSentRef.current) {
       reportSentRef.current = true;
       onInterviewComplete(turns ?? historyRef.current, {
+        kind: setup.kind,
         type: setup.type,
         company: setup.company,
         hintsUsed: hintCount,

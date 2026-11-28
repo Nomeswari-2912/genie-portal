@@ -302,7 +302,7 @@ const interviewTopicGuidance = {
   "Cybersecurity Engineer": "Network security, vulnerability assessment, cryptography, incident response, HR",
 };
 
-const interviewTypes = new Set(["HR", "Technical", "Coding", "Behavioral", "Mixed", "Aptitude"]);
+const interviewTypes = new Set(["HR", "Technical", "Coding", "Behavioral", "Mixed", "Aptitude", "Managerial"]);
 const interviewDifficulties = new Set(["Easy", "Medium", "Hard"]);
 const interviewDurations = new Set([15, 30, 45, 60]);
 const interviewQuestionCounts = new Set([5, 10, 15, 20]);
