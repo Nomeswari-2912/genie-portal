@@ -2210,3 +2210,17 @@ button { cursor: pointer; }
 @media (max-width: 650px) {
   .genie-form-container { width: 100%; padding-left: 12px; padding-right: 12px; }
 }
+
+/* GenieBot message box dimensions: 1100px x 300px */
+.genie-form-container { max-width: 1100px; }
+.genie-message-box .genie-message-input {
+  width: 100%;
+  height: 300px;
+  min-height: 300px;
+  max-height: 300px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+@media (max-width: 1150px) {
+  .genie-form-container { max-width: 100%; }
+}
