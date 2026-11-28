@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, execSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createServer as createHttpServer } from "node:http";
@@ -1813,7 +1813,7 @@ if (process.env.NODE_ENV === "production") {
   app.use(vite.middlewares);
 }
 
-httpServer.listen(port, "127.0.0.1", () => {
+const onServerReady = () => {
   const url = `http://127.0.0.1:${port}`;
   console.log(`GenieBot is running at ${url}`);
 
@@ -1822,4 +1822,29 @@ httpServer.listen(port, "127.0.0.1", () => {
   const browser = spawn(command, args, { detached: true, stdio: "ignore" });
   browser.on("error", (error) => console.error("Could not open the app in a browser.", error));
   browser.unref();
-});
+};
+
+const tryListen = () => {
+  httpServer.once("error", (error) => {
+    if (error.code === "EADDRINUSE" && process.platform === "win32") {
+      try {
+        const output = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: "utf8" });
+        const pid = output.trim().split(/\s+/).pop();
+        if (/^\d+$/.test(pid)) {
+          console.log(`Port ${port} is busy — stopping the stale GenieBot instance (PID ${pid})…`);
+          execSync(`taskkill /PID ${pid} /F`, { stdio: "ignore" });
+          setTimeout(tryListen, 600);
+          return;
+        }
+      } catch {
+        // Fall through to the friendly error below.
+      }
+    }
+    console.error(`Could not start GenieBot: ${error.message}`);
+    console.error(`Port ${port} is already in use. Close the other GenieBot window/terminal and run npm run dev again.`);
+    process.exit(1);
+  });
+  httpServer.listen(port, "127.0.0.1", onServerReady);
+};
+
+tryListen();
