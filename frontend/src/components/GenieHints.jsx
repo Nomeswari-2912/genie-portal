@@ -318,7 +318,7 @@ export default function GenieHints({ onNavigate }) {
           {profileOpen && (
             <div className="gh-profile-menu">
               <button type="button" onClick={() => { setProfileOpen(false); onNavigate?.("workspace"); }}>Candidate profile</button>
-              <button type="button" onClick={() => { setProfileOpen(false); onNavigate?.("session"); }}>Interview settings</button>
+              <button type="button" onClick={() => { setProfileOpen(false); onNavigate?.("workspace"); }}>Interview settings</button>
             </div>
           )}
         </div>

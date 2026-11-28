@@ -34,11 +34,11 @@ export default function PracticeDashboard({ onNavigate }) {
   const navTarget = {
     home: "workspace",
     questions: "practice",
-    interview: "session",
+    interview: "workspace",
     roadmap: "plan",
     resume: "workspace",
     quiz: "practice",
-    settings: "session",
+    settings: "workspace",
   };
 
   return (

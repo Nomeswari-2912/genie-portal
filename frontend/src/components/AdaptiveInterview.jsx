@@ -47,11 +47,27 @@ export default function AdaptiveInterview({ onBack, onStart }) {
   const [mode, setMode] = useState("Video");
   const [resumeName, setResumeName] = useState("");
   const [resumeError, setResumeError] = useState("");
+  const [resumeBusy, setResumeBusy] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const fileRef = useRef(null);
 
-  const handleResume = (event) => {
+  const RESUME_CONTEXT_KEYS = [
+    "genie-interview-resume",
+    "genie-interview-resume-name",
+    "genie-resume-details",
+    "genie-resume-skills",
+    "genie-resume-links",
+  ];
+
+  const clearResumeContext = () => {
+    RESUME_CONTEXT_KEYS.forEach((key) => {
+      try { localStorage.removeItem(key); } catch { /* ignore */ }
+    });
+  };
+
+  const handleResume = async (event) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
     const ok = /\.(pdf|docx|txt)$/i.test(file.name) || ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/octet-stream"].includes(file.type);
     if (!ok) {
@@ -64,11 +80,32 @@ export default function AdaptiveInterview({ onBack, onStart }) {
       setResumeName("");
       return;
     }
+    setResumeBusy(true);
     setResumeError("");
-    setResumeName(file.name);
+    try {
+      const formData = new FormData();
+      formData.append("resume", file);
+      const response = await fetch("/api/extract-resume", { method: "POST", body: formData });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || typeof result?.resume !== "string" || !result.resume.trim()) {
+        throw new Error(result?.error || "Could not read that resume. Try a PDF, DOCX, or TXT file.");
+      }
+      const payload = { text: result.resume.trim().slice(0, 6000), name: result.fileName || file.name };
+      try {
+        localStorage.setItem("genie-interview-resume", JSON.stringify(payload));
+        localStorage.setItem("genie-interview-resume-name", JSON.stringify(payload.name));
+      } catch { /* ignore */ }
+      setResumeName(payload.name);
+    } catch (error) {
+      setResumeError(error.message || "Could not upload the resume.");
+      setResumeName("");
+    } finally {
+      setResumeBusy(false);
+    }
   };
 
   const start = () => {
+    if (!resumeName) clearResumeContext();
     localStorage.setItem("genie-interview-setup", JSON.stringify({
       kind: "adaptive",
       domain,
@@ -166,8 +203,8 @@ export default function AdaptiveInterview({ onBack, onStart }) {
           <div className="ai-resume">
             <span className="ai-resume-label">Resume (PDF / DOCX / TXT — optional)</span>
             <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" className="sr-only" onChange={handleResume} />
-            <button type="button" className="ai-upload" onClick={() => fileRef.current?.click()}>
-              {resumeName ? `✓ ${resumeName}` : "Upload Resume"}
+            <button type="button" className="ai-upload" onClick={() => fileRef.current?.click()} disabled={resumeBusy}>
+              {resumeBusy ? "Analyzing…" : resumeName ? `✓ ${resumeName}` : "Upload Resume"}
             </button>
             {resumeError && <p className="ai-resume-error">{resumeError}</p>}
           </div>

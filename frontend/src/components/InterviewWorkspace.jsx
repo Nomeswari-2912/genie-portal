@@ -182,7 +182,7 @@ function ModuleCard({ module, active, onClick }) {
 }
 
 export default function InterviewWorkspace({ onOpenModule }) {
-  const [activeModule, setActiveModule] = useState("session");
+  const [activeModule, setActiveModule] = useState("");
 
   const handleModuleClick = (id) => {
     setActiveModule(id);

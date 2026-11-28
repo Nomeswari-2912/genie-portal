@@ -36,7 +36,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [safetyModule, setSafetyModule] = useState(() => readRoute().module);
-  const [interviewInitialView, setInterviewInitialView] = useState("session");
+  const [interviewInitialView, setInterviewInitialView] = useState("workspace");
   const [interviewRemount, setInterviewRemount] = useState(0);
   const ActiveComponent = components[activeTool];
   const activeSafetyModule = safetyModules.find((module) => module.id === safetyModule);

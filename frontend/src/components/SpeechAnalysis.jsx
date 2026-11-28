@@ -93,7 +93,7 @@ export default function SpeechAnalysis({ onNavigate }) {
     { id: "recordings", label: "Recordings", title: "Interview recordings", onClick: () => onNavigate?.("history") },
     { id: "speech", label: "Speech", title: "Speech analysis", onClick: null, active: true },
     { id: "reports", label: "Reports", title: "Performance reports", onClick: () => onNavigate?.("plan") },
-    { id: "settings", label: "Settings", title: "Trainer settings", onClick: () => onNavigate?.("session") },
+    { id: "settings", label: "Settings", title: "Trainer settings", onClick: () => onNavigate?.("workspace") },
   ];
 
   const metricTile = (label, value, suffix) => (

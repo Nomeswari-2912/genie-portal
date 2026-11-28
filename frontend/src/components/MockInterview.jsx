@@ -142,7 +142,7 @@ function radarPoints(scores) {
   }).join(" ");
 }
 
-export default function MockInterview({ initialView = "session" }) {
+export default function MockInterview({ initialView = "workspace" }) {
   const [view, setView] = useState(initialView);
   const [selectedRole, setSelectedRole] = useState("UI/UX Designer");
   const [chatTab, setChatTab] = useState("chat");
@@ -582,7 +582,6 @@ export default function MockInterview({ initialView = "session" }) {
 
   const handleOpenModule = (moduleId) => {
     const mapping = {
-      session: "session",
       resume: "preparation",
       company: "companysetup",
       coding: "coding",
@@ -595,7 +594,7 @@ export default function MockInterview({ initialView = "session" }) {
       plan: "practicedashboard",
     };
     if (moduleId === "adaptive") setAdaptiveLive(false);
-    setView(mapping[moduleId] || "session");
+    setView(mapping[moduleId] || "workspace");
   };
 
   const handlePreparationSubmit = async (formData) => {
@@ -633,8 +632,8 @@ export default function MockInterview({ initialView = "session" }) {
   };
 
   const handlePreparationNavigate = (itemId) => {
-    const navMap = { start: "session", qa: "session", feedback: "history", prepare: "preparation", workspace: "workspace" };
-    setView(navMap[itemId] || "session");
+    const navMap = { workspace: "workspace", history: "history", preparation: "preparation", session: "workspace" };
+    setView(navMap[itemId] || "workspace");
   };
 
   if (view === "preparation") {
@@ -748,7 +747,6 @@ export default function MockInterview({ initialView = "session" }) {
       <div className="interview-workspace">
         <nav className="interview-view-switch" aria-label="Interview views">
           <button onClick={() => setView("workspace")}>← Back to workspace</button>
-          <button onClick={() => setView("session")}>Interview Session</button>
           <button className="active" aria-current="page" onClick={() => setView("practice")}>Practice Questions</button>
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button onClick={() => setView("coding")}>Coding</button>
@@ -765,7 +763,6 @@ export default function MockInterview({ initialView = "session" }) {
       <div className="interview-workspace">
         <nav className="interview-view-switch" aria-label="Interview views">
           <button onClick={() => setView("workspace")}>← Back to workspace</button>
-          <button onClick={() => setView("session")}>Interview Session</button>
           <button onClick={() => setView("practice")}>Practice Questions</button>
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button onClick={() => setView("coding")}>Coding</button>
@@ -783,7 +780,6 @@ export default function MockInterview({ initialView = "session" }) {
       <div className="interview-workspace">
         <nav className="interview-view-switch" aria-label="Interview views">
           <button onClick={() => setView("workspace")}>← Back to workspace</button>
-          <button onClick={() => setView("session")}>Interview Session</button>
           <button onClick={() => setView("practice")}>Practice Questions</button>
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button className="active" aria-current="page" onClick={() => setView("coding")}>Coding</button>
@@ -800,14 +796,13 @@ export default function MockInterview({ initialView = "session" }) {
       <div className="interview-workspace">
         <nav className="interview-view-switch" aria-label="Interview views">
           <button onClick={() => setView("workspace")}>← Back to workspace</button>
-          <button onClick={() => setView("session")}>Interview Session</button>
           <button onClick={() => setView("practice")}>Practice Questions</button>
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button onClick={() => setView("coding")}>Coding</button>
           <button className="active" aria-current="page" onClick={() => setView("plan")}>Practice Plan</button>
           <button onClick={() => setView("history")}>History</button>
         </nav>
-        <PracticePlan onOpenSession={() => setView("session")} />
+        <PracticePlan onOpenSession={() => setView("workspace")} />
       </div>
     );
   }
@@ -818,7 +813,6 @@ export default function MockInterview({ initialView = "session" }) {
     <div className="interview-workspace">
       <nav className="interview-view-switch" aria-label="Interview views">
         <button onClick={() => setView("workspace")}>← Back to workspace</button>
-        <button className={companyMode ? "" : "active"} aria-current={companyMode ? undefined : "page"} onClick={() => setView("session")}>Interview Session</button>
         <button onClick={() => setView("practice")}>Practice Questions</button>
         <button className={companyMode ? "active" : ""} aria-current={companyMode ? "page" : undefined} onClick={() => setView("companysetup")}>Company Interview</button>
         <button onClick={() => setView("coding")}>Coding</button>

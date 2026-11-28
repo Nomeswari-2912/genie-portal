@@ -121,7 +121,7 @@ export default function PracticePlan({ onOpenSession }) {
         </header>
         <div className="plan-empty panel">
           <strong>No interview data yet</strong>
-          <p>Finish an interview in the Interview Session tab, then come back — your skill scores, weekly progress, and recommended next interview will appear here.</p>
+          <p>Finish an interview from the AI Mock Interview workspace, then come back — your skill scores, weekly progress, and recommended next interview will appear here.</p>
           {onOpenSession && <button type="button" className="primary-button" onClick={onOpenSession}>Start an interview</button>}
         </div>
       </div>

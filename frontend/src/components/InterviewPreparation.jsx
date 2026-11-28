@@ -29,8 +29,8 @@ const modeOptions = [
 const sidebarItems = [
   { id: "dashboard", label: "Dashboard", note: "Overview", target: "workspace" },
   { id: "prepare", label: "Prepare", note: "Upload resume and details", active: true },
-  { id: "mock", label: "Mock Interview", note: "Live AI session", target: "session" },
-  { id: "qa", label: "Q&A", note: "View questions and answers", target: "session" },
+  { id: "mock", label: "Mock Interview", note: "Choose an interview type", target: "workspace" },
+  { id: "qa", label: "Q&A", note: "View questions and answers", target: "history" },
   { id: "feedback", label: "Feedback", note: "View performance", target: "history" },
 ];
 
