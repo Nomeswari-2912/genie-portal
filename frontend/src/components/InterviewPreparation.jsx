@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import LiveInterview, { interviewRoleOptions } from "./LiveInterview.jsx";
 import { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
 import { buildProfileSummary } from "../resumeProfile.js";
@@ -92,21 +92,13 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
   const [handsFree, setHandsFree] = useState(() => {
     try { return localStorage.getItem("genie-hands-free") !== "0"; } catch { return true; }
   });
-  const [submitting, setSubmitting] = useState(false);
-  const [launchStage, setLaunchStage] = useState(0);
+  const [analyzing, setAnalyzing] = useState(false);
   const [interviewActive, setInterviewActive] = useState(false);
   const [interviewEnded, setInterviewEnded] = useState(false);
   const [sessionNonce, setSessionNonce] = useState(0);
   const [analysis, setAnalysis] = useState(null);
   const [prepared, setPrepared] = useState(false);
-
-  const launchStages = [
-    "Uploading your resume…",
-    "Analyzing your resume…",
-    "Generating personalized questions…",
-    "Initializing Genie AI Interviewer…",
-    "Starting your interview…",
-  ];
+  const analyzeSeq = useRef(0);
 
   const handleResumeUpload = (event) => {
     const file = event.target.files?.[0];
@@ -127,6 +119,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     setResumeFile(file);
     setPrepared(false);
     setAnalysis(null);
+    void runAnalysis(file);
   };
 
   const toggleVoice = () => {
@@ -155,35 +148,17 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     mode,
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (!resumeFile) {
-      setResumeError("Required - Please upload your resume in PDF format");
-      return;
-    }
-
-    // Second click — resume already analyzed; launch the interview in place.
-    if (prepared) {
-      try {
-        localStorage.setItem("genie-interview-setup", JSON.stringify(interviewConfig));
-        localStorage.setItem("genie-interview-autostart", "1");
-      } catch {
-        // Storage unavailable — LiveInterview falls back to defaults.
-      }
-      setSessionNonce((n) => n + 1);
-      setInterviewEnded(false);
-      setInterviewActive(true);
-      return;
-    }
-
-    setSubmitting(true);
-    setLaunchStage(0);
-    const stageTimer = window.setInterval(() => {
-      setLaunchStage((stage) => Math.min(stage + 1, launchStages.length - 1));
-    }, 1100);
+  // Upload + analyze the resume and autofill the form. Runs automatically
+  // on file select and can be retried from the submit button.
+  const runAnalysis = async (file) => {
+    const seq = ++analyzeSeq.current;
+    setAnalyzing(true);
+    setPrepared(false);
+    setAnalysis(null);
+    setResumeError("");
     try {
       const formData = new FormData();
-      formData.append("resume", resumeFile);
+      formData.append("resume", file);
       formData.append("linkedin", linkedin.trim());
       formData.append("github", github.trim());
       formData.append("portfolio", portfolio.trim());
@@ -191,6 +166,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       formData.append("jobDescription", jobDescription.trim());
 
       const result = await onSubmit(formData);
+      if (seq !== analyzeSeq.current) return; // a newer upload superseded this one
 
       // Autofill from the extracted resume profile — only empty fields are
       // filled, and only http(s) URLs are accepted (never invented ones).
@@ -242,15 +218,42 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
         // still confirm the upload succeeded and show detected topics.
         setAnalysis(result?.topics?.length
           ? { fileName: result.fileName, profile: {}, topics: result.topics }
-          : { fileName: result?.fileName || resumeFile.name, profile: {} });
+          : { fileName: result?.fileName || file.name, profile: {} });
       }
       setPrepared(true);
     } catch (error) {
-      setResumeError(error?.message || "Preparation failed. Please try again.");
+      if (seq === analyzeSeq.current) {
+        setResumeError(error?.message || "Resume analysis failed. Please try again.");
+      }
     } finally {
-      window.clearInterval(stageTimer);
-      setSubmitting(false);
+      if (seq === analyzeSeq.current) setAnalyzing(false);
     }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!resumeFile) {
+      setResumeError("Required - Please upload your resume in PDF format");
+      return;
+    }
+    if (analyzing) return;
+
+    // Resume not analyzed yet (e.g. auto-analysis failed) — analyze first.
+    if (!prepared) {
+      await runAnalysis(resumeFile);
+      return;
+    }
+
+    // Prepared — launch the interview in place, no route navigation.
+    try {
+      localStorage.setItem("genie-interview-setup", JSON.stringify(interviewConfig));
+      localStorage.setItem("genie-interview-autostart", "1");
+    } catch {
+      // Storage unavailable — LiveInterview falls back to defaults.
+    }
+    setSessionNonce((n) => n + 1);
+    setInterviewEnded(false);
+    setInterviewActive(true);
   };
 
   // Mean of all numeric leaf scores inside evaluation.scores — used for the
@@ -346,15 +349,11 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               />
             </InterviewErrorBoundary>
           </div>
-        ) : submitting ? (
+        ) : analyzing ? (
           <div className="prep-launch-status panel" role="status" aria-live="polite">
             <div className="prep-launch-spinner" aria-hidden="true" />
-            <strong>{launchStages[launchStage]}</strong>
-            <ol className="prep-launch-steps">
-              {launchStages.map((stage, index) => (
-                <li key={stage} className={index < launchStage ? "done" : index === launchStage ? "active" : ""}>{stage}</li>
-              ))}
-            </ol>
+            <strong>Analyzing your resume…</strong>
+            <p className="att-note">Extracting skills, projects, education, experience and professional links.</p>
           </div>
         ) : (
         <>
@@ -619,8 +618,8 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               </details>
 
               <div className="preparation-actions genieview-style">
-                <button type="submit" className="primary-button" disabled={submitting || !resumeFile}>
-                  {submitting ? "Analyzing resume…" : prepared ? "Start AI Interview →" : "Submit & Start Interview"}
+                <button type="submit" className="primary-button" disabled={analyzing || !resumeFile}>
+                  {analyzing ? "Analyzing resume…" : prepared ? "Start AI Interview →" : "Submit & Start Interview"}
                 </button>
                 {prepared && <p className="prep-prepared-hint">Review the extracted details above, adjust anything needed, then start your interview.</p>}
               </div>
