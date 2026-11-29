@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import ResumeBuilder from "./ResumeBuilder.jsx";
+import SmartInterviewTools from "./SmartInterviewTools.jsx";
 
 const icon = (body) => (
   <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>
@@ -228,6 +229,11 @@ export default function InterviewWorkspace({ onOpenModule }) {
     setShowResumeAnalyzer(!showResumeAnalyzer);
   };
 
+  const handleSmartToolClick = (id) => {
+    setActiveModule(id);
+    onOpenModule?.(id);
+  };
+
   return (
     <div className="interview-workspace">
       <header className="interview-workspace-header">
@@ -270,6 +276,8 @@ export default function InterviewWorkspace({ onOpenModule }) {
               ))}
             </div>
           </section>
+
+          <SmartInterviewTools onOpenTool={handleSmartToolClick} activeTool={activeModule} />
 
           <section className="resume-analyzer-section">
             <div className="resume-analyzer-header">

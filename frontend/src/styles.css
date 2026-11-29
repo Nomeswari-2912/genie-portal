@@ -1435,6 +1435,33 @@ button { cursor: pointer; }
 .resume-analyzer-header p { margin: 0; color: #8b8798; font-size: 15px; max-width: 600px; }
 .resume-analyzer-section .secondary-button { white-space: nowrap; }
 
+/* Smart Interview Tools */
+.smart-interview-tools { margin-top: 32px; }
+.smart-tools-header { margin-bottom: 20px; }
+.smart-tools-header h2 { margin: 4px 0 8px; color: #2e2c3a; font-size: 22px; }
+.smart-tools-header p { margin: 0; color: #8b8798; font-size: 15px; }
+.smart-tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.smart-tool-card { display: flex; align-items: center; gap: 16px; padding: 20px; border: 1px solid #eceaf1; border-radius: 16px; background: #fff; text-align: left; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); }
+.smart-tool-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); border-color: #ac9ae6; }
+.smart-tool-card.active { border-color: #7658d5; background: #f4f1fc; }
+.smart-tool-icon { width: 64px; height: 64px; flex-shrink: 0; display: grid; place-items: center; border-radius: 16px; background: transparent; }
+.smart-tool-icon svg { width: 56px; height: 56px; }
+.smart-tool-content { flex: 1; min-width: 0; }
+.smart-tool-content strong { display: block; color: #2e2c3a; font-size: 16px; margin-bottom: 4px; }
+.smart-tool-content p { margin: 0; color: #8b8798; font-size: 14px; line-height: 1.4; }
+
+/* Responsive design */
+@media (max-width: 1024px) {
+  .smart-tools-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .smart-tools-grid { grid-template-columns: 1fr; }
+  .smart-tool-card { padding: 16px; }
+  .smart-tool-icon { width: 56px; height: 56px; }
+  .smart-tool-icon svg { width: 48px; height: 48px; }
+}
+
 /* Interview preparation */
 .interview-preparation { padding: 20px; border-radius: 12px; background: #fff; min-height: 400px; }
 .preparation-header h1 { margin: 4px 0 2px; color: #2e2c3a; font-size: 20px; }
