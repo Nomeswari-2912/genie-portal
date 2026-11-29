@@ -26,21 +26,16 @@ const interviewTypes = [
     description: "Get personalized interview questions based on your uploaded resume, technical skills, projects, internships and experience.",
     benefits: ["Questions from your actual resume", "Skills & projects analyzed by AI", "No company selection needed"],
     icon: icon(<>
-      {defs("g-resume", "#e9d5ff", "#9333ea")}
-      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#f3e8ff" opacity="0.4" />
-      <path d="M10 24 Q10 18 14 14 L18 10 Q22 6 28 6 L34 6 Q38 6 40 10 L40 14 Q42 16 42 20 L42 28 Q42 32 40 34 L36 36 L32 38 L16 38 L12 36 L8 34 Q6 32 6 28 L6 20 Q6 16 8 14 L10 12 Z" fill="#fff" />
-      <path d="M8 20 Q8 16 10 14 L14 10" stroke="#d8b4fe" strokeWidth="3" fill="none" />
-      <path d="M40 14 Q42 16 42 20" stroke="#d8b4fe" strokeWidth="3" fill="none" />
-      <circle cx="24" cy="20" r="9" fill="#a855f7" />
-      <circle cx="24" cy="20" r="6" fill="#7c3aed" />
-      <circle cx="24" cy="20" r="3" fill="#5b21b6" />
-      <circle cx="24" cy="20" r="1.5" fill="#4c1d95" />
-      <circle cx="20" cy="16" r="1.5" fill="#fef08a" opacity="0.9" />
-      <circle cx="16" cy="12" r="1" fill="#fef08a" opacity="0.7" />
-      <circle cx="12" cy="8" r="0.8" fill="#fef08a" opacity="0.5" />
-      <rect x="30" y="28" width="8" height="8" rx="2" fill="#a855f7" />
-      <path d="M32 30 L32 34 L36 32 Z" fill="#fff" />
-      <rect x="16" y="36" width="16" height="4" rx="2" fill="#c084fc" />
+      {defs("g-resume", "#67e8f9", "#2563eb")}
+      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#bae6fd" opacity="0.4" />
+      <rect x="8" y="10" width="32" height="28" rx="4" fill="url(#g-resume)" />
+      <rect x="8" y="10" width="32" height="6" rx="3" fill="#1e3a8a" />
+      <rect x="12" y="20" width="16" height="2" rx="1" fill="#e0f2fe" />
+      <rect x="12" y="25" width="24" height="2" rx="1" fill="#e0f2fe" />
+      <rect x="12" y="30" width="20" height="2" rx="1" fill="#e0f2fe" />
+      <circle cx="34" cy="30" r="8" fill="#fbbf24" />
+      <circle cx="34" cy="30" r="8" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
+      <path d="M34 24 L36 28 L40 28 L37 31 L38 35 L34 33 L30 35 L31 31 L28 28 L32 28 Z" fill="#fff" />
       {gloss("g-resume", 20, 18, 10, 6)}
     </>),
     tone: "blue",
