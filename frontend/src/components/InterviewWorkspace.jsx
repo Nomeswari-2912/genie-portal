@@ -22,7 +22,7 @@ const gloss = (id, cx = 24, cy = 24, rx = 20, ry = 20) => (
 const interviewTypes = [
   {
     id: "resume",
-    title: "Resume-Based Interview",
+    title: "Basic Interview",
     description: "Get personalized interview questions based on your uploaded resume, technical skills, projects, internships and experience.",
     benefits: ["Questions from your actual resume", "Skills & projects analyzed by AI", "No company selection needed"],
     icon: icon(<>

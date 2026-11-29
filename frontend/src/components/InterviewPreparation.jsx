@@ -246,7 +246,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       return;
     }
 
-    // Prepared — pre-generate the resume-based question bank, then launch the
+    // Prepared — pre-generate the basic interview question bank, then launch the
     // interview in place on the same page (no route navigation).
     setGeneratingQuestions(true);
     try {
