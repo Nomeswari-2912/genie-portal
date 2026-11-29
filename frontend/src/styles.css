@@ -2756,3 +2756,5 @@ button:not(.attendance-day):not(.attendance-weekday) { font-size: 15.5px !import
 .live-interview-minimal { border: 0; box-shadow: none; padding: 8px 4px; background: transparent; }
 .live-interview-minimal-title { margin: 0 0 14px; font-size: 22px; color: #332b52; }
 .live-interview-minimal .live-current-question { margin-top: 0; }
+
+.company-sample-context { margin: 0 0 8px; color: #8a86a0; font-size: 13px; }

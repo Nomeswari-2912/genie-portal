@@ -89,8 +89,13 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
   const [sampleBusy, setSampleBusy] = useState(false);
   const [sampleError, setSampleError] = useState("");
   const [generated, setGenerated] = useState(false);
+  const [generatedKey, setGeneratedKey] = useState("");
 
   const effectiveCompany = company || customCompany.trim();
+  const currentConfigKey = JSON.stringify({
+    company: effectiveCompany, role, experience, round, questions,
+    difficulty: difficulty === "Adaptive" ? "" : difficulty, language,
+  });
 
   const generateSamples = async () => {
     if (!effectiveCompany) {
@@ -100,7 +105,14 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
     setSampleBusy(true);
     setSampleError("");
     try {
-      const response = await fetch("/api/company-sample-questions", {
+      // Include the uploaded resume (if any) so questions blend company themes
+      // with the candidate's actual skills and projects.
+      let resumeText = "";
+      try {
+        const saved = JSON.parse(localStorage.getItem("genie-interview-resume") || "null");
+        if (saved && typeof saved.text === "string") resumeText = saved.text.slice(0, 6000);
+      } catch { /* no saved resume */ }
+      const response = await apiFetch("/api/company-sample-questions", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -109,13 +121,19 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
           experience,
           round,
           count: questions,
+          difficulty: difficulty === "Adaptive" ? "" : difficulty,
+          language,
+          resume: resumeText,
         }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error || "Could not generate sample questions.");
       setSampleQuestions(Array.isArray(result?.questions) ? result.questions : []);
       setGenerated(true);
+      setGeneratedKey(currentConfigKey);
     } catch (error) {
+      setSampleQuestions([]);
+      setGenerated(false);
       setSampleError(error.message || "Could not generate sample questions.");
     } finally {
       setSampleBusy(false);
@@ -374,16 +392,25 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
 
       <section className="company-samples">
         <div className="company-samples-head">
-          <h2>Sample questions generated</h2>
+          <h2>{generated ? "Generated interview questions" : "Sample questions"}</h2>
           <button type="button" className="secondary-button" onClick={generateSamples} disabled={sampleBusy || !effectiveCompany}>
             {sampleBusy ? "Generating…" : generated ? "↻ Regenerate" : "Generate sample questions"}
           </button>
         </div>
         {sampleError && <p className="preparation-error" role="alert">{sampleError}</p>}
+        {generated && sampleQuestions.length > 0 && (
+          <p className="company-sample-context">
+            {effectiveCompany} · {role} · {experience} · {round} round · {difficulty} difficulty · {sampleQuestions.length} question{sampleQuestions.length === 1 ? "" : "s"}
+            {resumeName ? " · resume-aware" : ""}
+          </p>
+        )}
         {sampleQuestions.length > 0 && (
           <ol className="company-sample-list">
             {sampleQuestions.map((question, index) => <li key={index}>{question}</li>)}
           </ol>
+        )}
+        {generated && generatedKey !== currentConfigKey && (
+          <p className="company-sample-note">Settings changed — regenerate to match the updated configuration.</p>
         )}
         {generated && sampleQuestions.length > 0 && (
           <p className="company-sample-note">Company-oriented practice questions — inspired by typical {effectiveCompany} interviews, not verified actual questions.</p>
