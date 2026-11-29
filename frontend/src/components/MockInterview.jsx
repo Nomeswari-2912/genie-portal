@@ -423,6 +423,14 @@ export default function MockInterview({ initialView = "workspace" }) {
     setAdaptiveLive(false);
   }, [view]);
 
+  useEffect(() => {
+    const smartToolToOpen = localStorage.getItem("smartToolToOpen");
+    if (smartToolToOpen) {
+      localStorage.removeItem("smartToolToOpen");
+      handleOpenModule(smartToolToOpen);
+    }
+  }, []);
+
   const startNewSession = useCallback((setup, adaptive = false, targetView = "session") => {
     setLiveTurns([]);
     setMessages([]);

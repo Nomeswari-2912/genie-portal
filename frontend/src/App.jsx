@@ -4,19 +4,40 @@ import ResumeBuilder from "./components/ResumeBuilder.jsx";
 import MockInterview from "./components/MockInterview.jsx";
 import AttendanceReport from "./components/AttendanceReport.jsx";
 import AIGuardrails, { SafetyWorkspace, safetyModules } from "./components/AIGuardrails.jsx";
+import SmartInterviewTools from "./components/SmartInterviewTools.jsx";
 
 const tools = [
   { id: "genie", label: "Genie Bot", icon: "✦", note: "Your career copilot" },
-  { id: "resume", label: "Resume Analyzer", icon: "▤", note: "Make your next move" },
   { id: "interview", label: "AI Mock Interview", icon: "◉", note: "Practice with confidence" },
+  { id: "smarttools", label: "Smart Interview Tools", icon: "⚡", note: "Enhance your practice" },
   { id: "attendance", label: "Attendance Report", icon: "▦", note: "See your progress" },
   { id: "guardrails", label: "AI Safety & Guardrails", icon: "⛨", note: "Monitor Genie safety" },
 ];
 
+function SmartToolsWrapper() {
+  const handleOpenTool = (id) => {
+    // Navigate to MockInterview with the specific tool
+    window.location.hash = `#/interview`;
+    // Store the tool ID in localStorage for MockInterview to pick up
+    localStorage.setItem("smartToolToOpen", id);
+  };
+
+  return (
+    <div className="smart-tools-page">
+      <header className="page-header">
+        <span className="section-kicker">SMART INTERVIEW TOOLS</span>
+        <h1>Smart Interview Tools</h1>
+        <p>Access advanced AI-powered tools to enhance your interview practice</p>
+      </header>
+      <SmartInterviewTools onOpenTool={handleOpenTool} />
+    </div>
+  );
+}
+
 const components = {
   genie: GenieBot,
-  resume: ResumeBuilder,
   interview: MockInterview,
+  smarttools: SmartToolsWrapper,
   attendance: AttendanceReport,
   guardrails: AIGuardrails,
 };
@@ -91,8 +112,8 @@ export default function App() {
             >
               <span className={`nav-icon icon-${tool.id}`} aria-hidden="true">
                 {tool.id === "genie" ? <img className="genie-nav-mascot" src="/genie-mascot.png" alt="" /> :
-                  tool.id === "resume" ? <img className="resume-nav-icon" src="/resume-builder-icon.png" alt="" /> :
-                    tool.id === "interview" ? <img className="interview-nav-icon" src="/interview-nav-icon.jpe?v=1" alt="" /> :
+                  tool.id === "interview" ? <img className="interview-nav-icon" src="/interview-nav-icon.jpe?v=1" alt="" /> :
+                    tool.id === "smarttools" ? <span className="icon-smarttools">⚡</span> :
                       tool.id === "attendance" ? <img className="attendance-nav-icon" src="/attendance-report-icon.png?v=5" alt="" /> :
                         tool.id === "guardrails" ? <img className="guardrails-nav-icon" src="/ai-guardrails-icon.png?v=1" alt="" /> : tool.icon}
               </span>
@@ -107,7 +128,7 @@ export default function App() {
             <span className="upgrade-sparkle">✧</span>
             <strong>Big goals, meet Genie.</strong>
             <p>Your next opportunity is closer than you think.</p>
-            <button onClick={() => openTool("resume")}>Explore your tools <span>↗</span></button>
+            <button onClick={() => openTool("interview")}>Explore your tools <span>↗</span></button>
           </div>
           <div className="profile">
             <div className="avatar">V</div>
@@ -123,7 +144,7 @@ export default function App() {
               <section className="profile-details-popover" id="profile-details" aria-label="Profile details">
                 <strong>Vaka Nomeswari</strong>
                 <span>Free plan · Career workspace</span>
-                <button onClick={() => openTool("resume")}>Open Resume Analyzer <span>↗</span></button>
+                <button onClick={() => openTool("interview")}>Open AI Mock Interview <span>↗</span></button>
                 <button className="popover-close" aria-label="Close profile details" onClick={() => setProfileOpen(false)}>Close</button>
               </section>
             )}
