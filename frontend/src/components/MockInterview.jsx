@@ -4,7 +4,7 @@ import LiveInterview, { interviewRoleOptions } from "./LiveInterview.jsx";
 import CodingPractice from "./CodingPractice.jsx";
 import AnswerSuggestions from "./AnswerSuggestions.jsx";
 import PracticePlan from "./PracticePlan.jsx";
-import InterviewWorkspace, { interviewModules } from "./InterviewWorkspace.jsx";
+import InterviewWorkspace from "./InterviewWorkspace.jsx";
 import InterviewPreparation from "./InterviewPreparation.jsx";
 import CompanyInterviewSetup from "./CompanyInterviewSetup.jsx";
 import SpeechAnalysis from "./SpeechAnalysis.jsx";
