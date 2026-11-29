@@ -14,6 +14,8 @@ import PracticeDashboard from "./PracticeDashboard.jsx";
 import AdaptiveInterview from "./AdaptiveInterview.jsx";
 import InterviewHistory, { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
 import InterviewReplay from "./InterviewReplay.jsx";
+import InterviewQA from "./InterviewQA.jsx";
+import InterviewFeedback from "./InterviewFeedback.jsx";
 
 const workmap = [
   { label: "Presentation", color: "violet" },
@@ -632,7 +634,7 @@ export default function MockInterview({ initialView = "workspace" }) {
   };
 
   const handlePreparationNavigate = (itemId) => {
-    const navMap = { workspace: "workspace", history: "history", preparation: "preparation", session: "workspace" };
+    const navMap = { workspace: "workspace", history: "history", preparation: "preparation", qa: "qa", feedback: "feedback", session: "workspace" };
     setView(navMap[itemId] || "workspace");
   };
 
@@ -682,6 +684,22 @@ export default function MockInterview({ initialView = "workspace" }) {
     return (
       <div className="interview-workspace">
         <InterviewReplay onBack={() => setView("workspace")} />
+      </div>
+    );
+  }
+
+  if (view === "qa") {
+    return (
+      <div className="interview-workspace">
+        <InterviewQA onBack={() => setView("workspace")} />
+      </div>
+    );
+  }
+
+  if (view === "feedback") {
+    return (
+      <div className="interview-workspace">
+        <InterviewFeedback onBack={() => setView("workspace")} />
       </div>
     );
   }
@@ -751,6 +769,8 @@ export default function MockInterview({ initialView = "workspace" }) {
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button onClick={() => setView("coding")}>Coding</button>
           <button onClick={() => setView("plan")}>Practice Plan</button>
+          <button onClick={() => setView("qa")}>Q&A</button>
+          <button onClick={() => setView("feedback")}>Feedback</button>
           <button onClick={() => setView("history")}>History</button>
         </nav>
         <MockInterviewPractice />
@@ -767,6 +787,8 @@ export default function MockInterview({ initialView = "workspace" }) {
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button onClick={() => setView("coding")}>Coding</button>
           <button onClick={() => setView("plan")}>Practice Plan</button>
+          <button onClick={() => setView("qa")}>Q&A</button>
+          <button onClick={() => setView("feedback")}>Feedback</button>
           <button className="active" aria-current="page" onClick={() => setView("history")}>History</button>
         </nav>
         <InterviewHistory />
@@ -784,6 +806,8 @@ export default function MockInterview({ initialView = "workspace" }) {
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button className="active" aria-current="page" onClick={() => setView("coding")}>Coding</button>
           <button onClick={() => setView("plan")}>Practice Plan</button>
+          <button onClick={() => setView("qa")}>Q&A</button>
+          <button onClick={() => setView("feedback")}>Feedback</button>
           <button onClick={() => setView("history")}>History</button>
         </nav>
         <CodingPractice />
@@ -800,6 +824,8 @@ export default function MockInterview({ initialView = "workspace" }) {
           <button onClick={() => setView("companysetup")}>Company Interview</button>
           <button onClick={() => setView("coding")}>Coding</button>
           <button className="active" aria-current="page" onClick={() => setView("plan")}>Practice Plan</button>
+          <button onClick={() => setView("qa")}>Q&A</button>
+          <button onClick={() => setView("feedback")}>Feedback</button>
           <button onClick={() => setView("history")}>History</button>
         </nav>
         <PracticePlan onOpenSession={() => setView("workspace")} />
@@ -817,6 +843,8 @@ export default function MockInterview({ initialView = "workspace" }) {
         <button className={companyMode ? "active" : ""} aria-current={companyMode ? "page" : undefined} onClick={() => setView("companysetup")}>Company Interview</button>
         <button onClick={() => setView("coding")}>Coding</button>
         <button onClick={() => setView("plan")}>Practice Plan</button>
+        <button onClick={() => setView("qa")}>Q&A</button>
+        <button onClick={() => setView("feedback")}>Feedback</button>
         <button onClick={() => setView("history")}>History</button>
       </nav>
 

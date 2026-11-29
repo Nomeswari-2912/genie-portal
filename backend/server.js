@@ -91,7 +91,7 @@ async function requestGeminiContent(payload) {
 
 const atsUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1, fieldSize: 100000 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 12, fieldSize: 250 * 1024 },
   fileFilter: (_request, file, callback) => {
     const extension = file.originalname.toLowerCase().split(".").pop();
     const allowed = ["pdf", "docx", "txt"].includes(extension) &&

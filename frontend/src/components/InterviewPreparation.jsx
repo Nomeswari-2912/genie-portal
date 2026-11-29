@@ -30,8 +30,8 @@ const sidebarItems = [
   { id: "dashboard", label: "Dashboard", note: "Overview", target: "workspace" },
   { id: "prepare", label: "Prepare", note: "Upload resume and details", active: true },
   { id: "mock", label: "Mock Interview", note: "Choose an interview type", target: "workspace" },
-  { id: "qa", label: "Q&A", note: "View questions and answers", target: "history" },
-  { id: "feedback", label: "Feedback", note: "View performance", target: "history" },
+  { id: "qa", label: "Q&A", note: "View questions and answers", target: "qa" },
+  { id: "feedback", label: "Feedback", note: "Rate your interview", target: "feedback" },
 ];
 
 export default function InterviewPreparation({ onSubmit, onNavigate, onStartInterview }) {
@@ -58,7 +58,6 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     try { return localStorage.getItem("genie-hands-free") !== "0"; } catch { return true; }
   });
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(null);
 
   const handleResumeUpload = (event) => {
     const file = event.target.files?.[0];
@@ -121,13 +120,8 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       formData.append("additionalInfo", additionalInfo.trim());
       formData.append("jobDescription", jobDescription.trim());
 
-      const result = await onSubmit(formData);
-      setSubmitted({
-        fileName: result?.fileName || resumeFile.name,
-        topics: Array.isArray(result?.topics) ? result.topics : [],
-        hasLinks: Boolean(linkedin.trim() || github.trim() || portfolio.trim()),
-        hasJobDescription: Boolean(jobDescription.trim()),
-      });
+      await onSubmit(formData);
+      onStartInterview?.(interviewConfig);
     } catch (error) {
       setResumeError(error?.message || "Preparation failed. Please try again.");
     } finally {
@@ -158,38 +152,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       </aside>
 
       <main className="prep-main genieview-style">
-        {submitted ? (
-          <div className="prep-success">
-            <div className="prep-success-icon">✓</div>
-            <h1>Interview Preparation Submitted!</h1>
-            <p>Your profile information has been received successfully.</p>
-
-            <section className="prep-analysis panel">
-              <h2>Genie AI Analysis</h2>
-              <p className="prep-analysis-summary">
-                Resume analyzed successfully — {submitted.topics.length} interview topic{submitted.topics.length === 1 ? "" : "s"} found
-                {submitted.hasLinks ? " · professional links saved" : ""}
-                {submitted.hasJobDescription ? " · job description analyzed" : ""}.
-              </p>
-              {submitted.topics.length > 0 && (
-                <div className="prep-topic-chips">
-                  {submitted.topics.map((topic) => <span key={topic} className="prep-topic-chip">{topic}</span>)}
-                </div>
-              )}
-              <p className="prep-analysis-file">Resume: {submitted.fileName}</p>
-            </section>
-
-            <div className="prep-success-actions">
-              <button type="button" className="primary-button" onClick={() => onStartInterview?.(interviewConfig)}>
-                Start AI mock interview →
-              </button>
-              <button type="button" className="secondary-button" onClick={() => setSubmitted(null)}>
-                Edit details
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
+        <>
             <header className="preparation-header genieview-style">
               <span className="section-kicker">INTERVIEW PREPARATION</span>
               <h1>Interview Preparation</h1>
@@ -354,12 +317,11 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
 
               <div className="preparation-actions genieview-style">
                 <button type="submit" className="primary-button" disabled={submitting || !resumeFile}>
-                  {submitting ? "Preparing…" : "Submit Interview Preparation"}
+                  {submitting ? "Starting interview…" : "Submit & Start Interview"}
                 </button>
               </div>
             </form>
-          </>
-        )}
+        </>
       </main>
     </div>
   );
