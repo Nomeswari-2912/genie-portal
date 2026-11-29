@@ -422,7 +422,7 @@ export default function MockInterview({ initialView = "workspace" }) {
     setAdaptiveLive(false);
   }, [view]);
 
-  const startNewSession = useCallback((setup, adaptive = false) => {
+  const startNewSession = useCallback((setup, adaptive = false, targetView = "session") => {
     setLiveTurns([]);
     setMessages([]);
     setCandidateAnswers([]);
@@ -447,7 +447,7 @@ export default function MockInterview({ initialView = "workspace" }) {
       }
     }
     if (adaptive) setAdaptiveLive(true);
-    else { setAdaptiveLive(false); setView("session"); }
+    else { setAdaptiveLive(false); setView(targetView); }
   }, []);
 
   const changeRole = (event) => {
@@ -743,10 +743,7 @@ export default function MockInterview({ initialView = "workspace" }) {
       <div className="interview-workspace">
         <CompanyInterviewSetup
           onBack={() => setView("workspace")}
-          onStart={(config) => {
-            if (config?.role) setSelectedRole(config.role);
-            setView("company");
-          }}
+          onStart={(config) => startNewSession(config, false, "company")}
         />
       </div>
     );

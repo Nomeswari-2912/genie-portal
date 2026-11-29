@@ -149,7 +149,9 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
   };
 
   const removeResume = () => {
-    try { localStorage.removeItem("genie-interview-resume"); } catch { /* ignore */ }
+    ["genie-interview-resume", "genie-resume-details", "genie-resume-skills", "genie-resume-links"].forEach((key) => {
+      try { localStorage.removeItem(key); } catch { /* ignore */ }
+    });
     setResumeName("");
     setResumeError("");
   };
@@ -182,6 +184,13 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
       explanationLanguage,
       mode,
     };
+    // No fresh resume uploaded for this interview — clear any resume context
+    // left behind by a previous session so company questions stay independent.
+    if (!resumeName) {
+      ["genie-interview-resume", "genie-resume-details", "genie-resume-skills", "genie-resume-links"].forEach((key) => {
+        try { localStorage.removeItem(key); } catch { /* ignore */ }
+      });
+    }
     try {
       localStorage.setItem("genie-interview-setup", JSON.stringify(config));
       localStorage.setItem("genie-interview-autostart", "1");
