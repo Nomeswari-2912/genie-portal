@@ -2538,6 +2538,108 @@ button { cursor: pointer; }
   .fb-layout { grid-template-columns: 1fr; }
 }
 
+/* ---------- Attendance dashboard enhancements ---------- */
+.att-header-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.att-month-nav { display: flex; align-items: center; gap: 8px; }
+.att-month-nav button { border: 1px solid #e4e1f0; background: #fff; border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; }
+.att-month-nav button:disabled { opacity: .4; cursor: default; }
+.att-month-nav span { font-size: 12.5px; font-weight: 700; color: #4c4957; min-width: 90px; text-align: center; }
+.att-notice { margin: 0; padding: 10px 14px; border-radius: 10px; background: #ede9fe; color: #5b3df5; font-size: 13px; font-weight: 600; }
+.att-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.att-tabs button { border: 1px solid #e4e1f0; background: #fff; border-radius: 999px; padding: 8px 15px; font-size: 12.5px; font-weight: 600; color: #4c4957; cursor: pointer; }
+.att-tabs button.active { background: #ede9fe; border-color: #7c5cff; color: #5b3df5; }
+.att-section { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.att-section h2 { margin: 0; font-size: 16px; color: #1f2937; }
+.att-section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.att-section-head select, .att-predict-controls select, .att-report-controls select { border: 1px solid #e4e1f0; border-radius: 9px; padding: 8px 11px; font-size: 13px; background: #fff; }
+.att-subhead { margin: 8px 0 0; font-size: 13px; color: #654ac2; }
+.att-note { margin: 0; font-size: 13px; color: #6b7280; }
+.att-empty { color: #9ca3af; font-size: 13px; text-align: center; padding: 18px; }
+.att-day-details { padding: 16px 18px; }
+.att-day-details h2 { margin: 0 0 10px; font-size: 15px; color: #1f2937; }
+.att-day-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.att-day-list li { display: flex; align-items: center; gap: 12px; border: 1px solid #eeeaf5; border-radius: 9px; padding: 9px 12px; }
+.att-day-list strong { font-size: 13px; color: #1f2937; min-width: 90px; }
+.att-day-list small { color: #9ca3af; font-size: 11.5px; margin-left: auto; }
+.att-status { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; text-transform: capitalize; }
+.att-status.status-present { background: #dcfce7; color: #15803d; }
+.att-status.status-absent { background: #fee2e2; color: #b91c1c; }
+.att-status.status-late { background: #fef3c7; color: #b45309; }
+.att-status.status-leave { background: #dbeafe; color: #1d4ed8; }
+.att-status.status-holiday { background: #f3f0fc; color: #654ac2; }
+.att-subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.att-subject-card { border: 1px solid #eeeaf5; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+.att-subject-card.low { border-color: #fecaca; background: #fffafa; }
+.att-subject-head { display: flex; justify-content: space-between; align-items: center; }
+.att-subject-head strong { font-size: 13.5px; color: #1f2937; }
+.att-badge { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+.att-badge.good { background: #dcfce7; color: #15803d; }
+.att-badge.warn { background: #fef3c7; color: #b45309; }
+.att-badge.bad { background: #fee2e2; color: #b91c1c; }
+.att-bar { height: 8px; border-radius: 4px; background: #f0eef8; overflow: hidden; }
+.att-bar span { display: block; height: 100%; border-radius: 4px; background: #c4b5fd; transition: width .4s ease; }
+.att-bar.good span { background: #22c55e; }
+.att-bar.warn span { background: #f59e0b; }
+.att-bar.bad span { background: #ef4444; }
+.att-subject-meta { display: flex; gap: 12px; font-size: 11.5px; color: #9ca3af; }
+.att-semester-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+.att-semester-card { border: 1px solid #eeeaf5; border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+.att-semester-card strong { font-size: 12.5px; color: #1f2937; }
+.att-semester-pct { font-size: 20px; font-weight: 800; color: #5b3df5; }
+.att-semester-card small { color: #9ca3af; font-size: 11.5px; }
+.att-alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.att-alert { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-radius: 12px; padding: 13px 15px; }
+.att-alert.low { background: #fff5f5; border: 1px solid #fecaca; }
+.att-alert strong { font-size: 13.5px; color: #b91c1c; }
+.att-alert p { margin: 3px 0 0; font-size: 12.5px; color: #7f1d1d; }
+.att-alert .secondary-button { flex-shrink: 0; font-size: 11.5px; padding: 7px 11px; }
+.att-alert-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.att-alert-history li { display: flex; justify-content: space-between; font-size: 12.5px; color: #6b7280; border-bottom: 1px solid #f5f3fb; padding: 6px 0; }
+.att-alert-history small { color: #9ca3af; }
+.att-predict-controls { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.att-predict-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 700; color: #4c4957; }
+.att-targets { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #4c4957; }
+.att-targets button { border: 1px solid #e4e1f0; background: #fff; border-radius: 8px; padding: 8px 13px; font-size: 13px; font-weight: 700; color: #4c4957; cursor: pointer; }
+.att-targets button.active { background: #ede9fe; border-color: #7c5cff; color: #5b3df5; }
+.att-predict-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.att-predict-card { border: 1px solid #eeeaf5; border-radius: 12px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.att-predict-card strong { font-size: 26px; color: #5b3df5; }
+.att-predict-card span { font-size: 11.5px; color: #9ca3af; line-height: 1.4; }
+.att-report-controls { display: flex; gap: 16px; flex-wrap: wrap; }
+.att-report-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 700; color: #4c4957; }
+.att-report-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.att-corr-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+.att-corr-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 700; color: #4c4957; }
+.att-corr-form select, .att-corr-form input { border: 1px solid #e4e1f0; border-radius: 9px; padding: 9px 11px; font-size: 13px; }
+.att-corr-reason { grid-column: 1 / -1; }
+.att-corr-form .primary-button { justify-self: start; }
+.att-corr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.att-corr-item { display: flex; align-items: center; gap: 14px; border: 1px solid #eeeaf5; border-radius: 12px; padding: 12px 15px; flex-wrap: wrap; }
+.att-corr-info { flex: 1; min-width: 200px; }
+.att-corr-info strong { font-size: 13px; color: #1f2937; display: block; }
+.att-corr-info span { font-size: 12px; color: #654ac2; font-weight: 700; }
+.att-corr-info p { margin: 4px 0 0; font-size: 12.5px; color: #4c4957; }
+.att-corr-info small { color: #9ca3af; font-size: 11px; }
+.att-corr-status { font-size: 10.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .4px; }
+.att-corr-status.pending { background: #fef3c7; color: #b45309; }
+.att-corr-status.approved { background: #dcfce7; color: #15803d; }
+.att-corr-status.rejected { background: #fee2e2; color: #b91c1c; }
+.att-corr-actions { display: flex; gap: 8px; }
+.att-corr-actions .secondary-button { font-size: 11.5px; padding: 7px 11px; }
+.att-trend { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding-top: 8px; }
+.att-trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.att-trend-bar { width: 100%; max-width: 34px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #7c5cff, #5b3df5); min-height: 4px; }
+.att-trend-col span { font-size: 10.5px; color: #9ca3af; }
+.legend-leave { background: #dbeafe; }
+.legend-holiday { background: #f3f0fc; }
+@media (max-width: 900px) {
+  .att-predict-results { grid-template-columns: 1fr; }
+  .att-corr-item { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 560px) {
+  .att-header-controls { width: 100%; justify-content: space-between; }
+}
+
 /* ---------- Resume prep: optional details ---------- */
 .prep-analysis-summary { margin: 0 0 12px; font-size: 14.5px; color: #4c4957; line-height: 1.6; }
 .prep-optional {
