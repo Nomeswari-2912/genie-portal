@@ -134,6 +134,19 @@ export default function InterviewWorkspace({ onOpenModule }) {
         </div>
       ) : (
         <>
+          <section className="resume-analyzer-section">
+            <div className="resume-analyzer-header">
+              <div>
+                <span className="section-kicker">RESUME ANALYZER</span>
+                <h2>Analyze Your Resume</h2>
+                <p>Upload your resume to get AI-powered analysis, ATS scoring, and personalized interview preparation.</p>
+              </div>
+              <button type="button" className="primary-button" onClick={handleResumeAnalyzerClick}>
+                Open Resume Analyzer →
+              </button>
+            </div>
+          </section>
+
           <section className="interview-types-grid" aria-label="Interview types">
             {interviewTypes.map((option) => (
               <InterviewTypeCard key={option.id} option={option} onStart={handleModuleClick} />
@@ -149,19 +162,6 @@ export default function InterviewWorkspace({ onOpenModule }) {
               </div>
               <button type="button" className="primary-button" onClick={() => handleModuleClick("coding")}>
                 Start Live Coding →
-              </button>
-            </div>
-          </section>
-
-          <section className="resume-analyzer-section">
-            <div className="resume-analyzer-header">
-              <div>
-                <span className="section-kicker">RESUME ANALYZER</span>
-                <h2>Analyze Your Resume</h2>
-                <p>Upload your resume to get AI-powered analysis, ATS scoring, and personalized interview preparation.</p>
-              </div>
-              <button type="button" className="primary-button" onClick={handleResumeAnalyzerClick}>
-                Open Resume Analyzer →
               </button>
             </div>
           </section>
