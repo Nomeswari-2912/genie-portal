@@ -88,21 +88,6 @@ const interviewTypes = [
 
 export const interviewModules = [
   {
-    id: "session", label: "Interview Session", note: "Start and manage interview sessions", tone: "blue",
-    icon: icon(<>
-      {defs("g-session", "#93c5fd", "#2563eb")}
-      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#bfdbfe" opacity="0.4" />
-      <rect x="6" y="10" width="36" height="22" rx="4" fill="url(#g-session)" />
-      <rect x="6" y="30" width="36" height="4" rx="2" fill="#1e3a8a" />
-      <circle cx="24" cy="21" r="7" fill="#1e3a8a" />
-      <circle cx="24" cy="21" r="4" fill="#3b82f6" />
-      <circle cx="24" cy="21" r="2" fill="#60a5fa" />
-      <circle cx="32" cy="21" r="3" fill="#ef4444" />
-      <path d="M32 18 L32 24 L37 21 Z" fill="#fff" />
-      {gloss("g-session", 20, 18, 10, 6)}
-    </>),
-  },
-  {
     id: "coding", label: "Live Coding Round", note: "Code problems with test cases", tone: "teal",
     icon: icon(<>
       {defs("g-coding", "#67e8f9", "#2563eb")}
