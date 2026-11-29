@@ -1,22 +1,41 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import dbApi from "../dbApi.js";
 
 export const INTERVIEW_HISTORY_KEY = "genie-interview-history";
 const HISTORY_LIMIT = 20;
+const USER_ID = "default-user"; // TODO: Replace with actual user ID from auth
 
-export function loadInterviewHistory() {
+export async function loadInterviewHistory() {
   try {
+    const result = await dbApi.getAllInterviewHistory(USER_ID);
+    if (result.success && result.items) {
+      return result.items.map(item => ({
+        id: item.interviewId,
+        ...item,
+      }));
+    }
+    // Fallback to localStorage for migration
     const saved = JSON.parse(localStorage.getItem(INTERVIEW_HISTORY_KEY) || "null");
     return Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry === "object") : [];
   } catch {
-    return [];
+    // Fallback to localStorage
+    const saved = JSON.parse(localStorage.getItem(INTERVIEW_HISTORY_KEY) || "null");
+    return Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry === "object") : [];
   }
 }
 
-export function saveInterviewHistory(entries) {
+export async function saveInterviewHistory(entries) {
   try {
+    // Save to DynamoDB
+    for (const entry of entries.slice(0, HISTORY_LIMIT)) {
+      await dbApi.saveInterviewHistory(entry.id, entry);
+    }
+    // Also save to localStorage as backup
     localStorage.setItem(INTERVIEW_HISTORY_KEY, JSON.stringify(entries.slice(0, HISTORY_LIMIT)));
-  } catch {
-    // Storage may be unavailable; history simply won't persist.
+  } catch (error) {
+    console.error("Error saving interview history:", error);
+    // Fallback to localStorage only
+    localStorage.setItem(INTERVIEW_HISTORY_KEY, JSON.stringify(entries.slice(0, HISTORY_LIMIT)));
   }
 }
 
@@ -35,13 +54,19 @@ function formatDate(isoString) {
 }
 
 export default function InterviewHistory() {
-  const [entries, setEntries] = useState(loadInterviewHistory);
+  const [entries, setEntries] = useState([]);
   const [reportEntry, setReportEntry] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const removeEntry = (id) => {
+  useEffect(() => {
+    loadInterviewHistory().then(setEntries).finally(() => setLoading(false));
+  }, []);
+
+  const removeEntry = async (id) => {
     const next = entries.filter((entry) => entry.id !== id);
     setEntries(next);
-    saveInterviewHistory(next);
+    await saveInterviewHistory(next);
+    await dbApi.deleteInterviewHistory(USER_ID, id);
   };
 
   return (
@@ -55,7 +80,13 @@ export default function InterviewHistory() {
         <span className="history-count">{entries.length} session{entries.length === 1 ? "" : "s"}</span>
       </header>
 
-      {!entries.length ? (
+      {loading ? (
+        <div className="history-empty panel">
+          <span className="history-empty-icon">◷</span>
+          <h2>Loading...</h2>
+          <p>Loading your interview history...</p>
+        </div>
+      ) : !entries.length ? (
         <div className="history-empty panel">
           <span className="history-empty-icon">◷</span>
           <h2>No interviews yet</h2>

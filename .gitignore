@@ -5,3 +5,4 @@ frontend/dist/
 .env
 .env.*
 !.env.example
+dynamodb-data/

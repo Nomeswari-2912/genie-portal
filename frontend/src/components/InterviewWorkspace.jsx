@@ -48,12 +48,15 @@ const interviewTypes = [
     benefits: ["Amazon, Google, Microsoft & more", "Round-wise question sets", "Resume optional"],
     icon: icon(<>
       {defs("g-company", "#fdba74", "#ea580c")}
-      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#fed7aa" opacity="0.4" />
-      <rect x="20" y="6" width="8" height="16" rx="4" fill="url(#g-company)" />
-      <rect x="12" y="14" width="24" height="18" rx="4" fill="url(#g-company)" />
-      <rect x="8" y="28" width="32" height="6" rx="3" fill="#9a3412" />
-      <circle cx="24" cy="14" r="3" fill="#7c2d12" />
-      <path d="M16 32 L16 38 M32 32 L32 38" stroke="#9a3412" strokeWidth="3" strokeLinecap="round" />
+      <ellipse cx="24" cy="42" rx="16" ry="3" fill="#fed7aa" opacity="0.4" />
+      <rect x="6" y="14" width="12" height="16" rx="2" fill="url(#g-company)" />
+      <rect x="6" y="14" width="12" height="4" rx="2" fill="#9a3412" />
+      <rect x="18" y="8" width="12" height="22" rx="2" fill="url(#g-company)" />
+      <rect x="18" y="8" width="12" height="4" rx="2" fill="#9a3412" />
+      <rect x="30" y="18" width="12" height="12" rx="2" fill="url(#g-company)" />
+      <rect x="30" y="18" width="12" height="4" rx="2" fill="#9a3412" />
+      <rect x="22" y="34" width="14" height="4" rx="2" fill="#c2410c" />
+      <path d="M22 34 L23 36 L35 36 L36 34 Z" fill="#7c2d12" />
       {gloss("g-company", 20, 18, 10, 6)}
     </>),
     tone: "orange",

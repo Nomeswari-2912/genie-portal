@@ -1,6 +1,9 @@
 // Shared helpers for the structured resume profile returned by
 // /api/extract-resume — used by all three interview types
 // (Resume-Based, Company-Based, Adaptive).
+import dbApi from "./dbApi.js";
+
+const USER_ID = "default-user"; // TODO: Replace with actual user ID from auth
 
 const str = (value, max = 300) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : "");
 

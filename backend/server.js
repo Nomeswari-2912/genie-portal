@@ -12,6 +12,7 @@ import { resolve, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createGuardrailMonitor, evaluateGuardrailPrompt } from "./guardrails.js";
+import db from "./db.js";
 
 const backendDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(backendDirectory, "..");
@@ -2153,6 +2154,148 @@ if (process.env.NODE_ENV === "production") {
   });
   app.use(vite.middlewares);
 }
+
+// Database API endpoints
+app.get("/api/db/interview-history/:userId", async (req, res) => {
+  try {
+    const result = await db.getAllInterviewHistory();
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/interview-history", async (req, res) => {
+  try {
+    const { interviewId, ...data } = req.body;
+    const result = await db.saveInterviewHistory(interviewId, data);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/interview-history/:userId/:interviewId", async (req, res) => {
+  try {
+    const result = await db.getInterviewHistory(req.params.interviewId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.delete("/api/db/interview-history/:userId/:interviewId", async (req, res) => {
+  try {
+    const result = await db.deleteInterviewHistory(req.params.interviewId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/question-banks/:userId", async (req, res) => {
+  try {
+    const result = await db.getAllQuestionBanks(req.params.userId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/question-banks", async (req, res) => {
+  try {
+    const { userId, sessionId, questions } = req.body;
+    const result = await db.saveQuestionBank(userId, sessionId, questions);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/question-banks/:userId/:sessionId", async (req, res) => {
+  try {
+    const result = await db.getQuestionBank(req.params.userId, req.params.sessionId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/resume-data/:userId", async (req, res) => {
+  try {
+    const result = await db.getResumeData(req.params.userId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/resume-data", async (req, res) => {
+  try {
+    const { userId, ...data } = req.body;
+    const result = await db.saveResumeData(userId, data);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/attendance/:userId", async (req, res) => {
+  try {
+    const result = await db.getAllAttendance(req.params.userId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/attendance", async (req, res) => {
+  try {
+    const { userId, date, ...data } = req.body;
+    const result = await db.saveAttendance(userId, date, data);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/practice-progress/:userId", async (req, res) => {
+  try {
+    const result = await db.getAllPracticeProgress(req.params.userId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/practice-progress", async (req, res) => {
+  try {
+    const { userId, moduleId, ...data } = req.body;
+    const result = await db.savePracticeProgress(userId, moduleId, data);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/interview-settings/:userId", async (req, res) => {
+  try {
+    const result = await db.getInterviewSettings(req.params.userId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/interview-settings", async (req, res) => {
+  try {
+    const { userId, ...data } = req.body;
+    const result = await db.saveInterviewSettings(userId, data);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 const onServerReady = () => {
   const url = `http://127.0.0.1:${port}`;

@@ -30,8 +30,7 @@ button { cursor: pointer; }
 .nav-item.is-active { color: #6b50c6; background: #f2effc; font-weight: 700; }
 .nav-icon { width: 21px; text-align: center; font-size: 17px; color: #87839a; }
 .is-active .nav-icon { color: #7354d2; }
-.is-active .icon-smarttools { color: #f59e0b; }
-.icon-smarttools { font-size: 18px; }
+.smarttools-nav-icon { width: 24px; height: 24px; }
 .icon-genie { display: grid; place-items: center; }
 .genie-nav-mascot { width: 27px; height: 27px; object-fit: contain; }
 .resume-nav-icon { width: 28px; height: 28px; object-fit: contain; }

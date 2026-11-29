@@ -9,7 +9,7 @@ import SmartInterviewTools from "./components/SmartInterviewTools.jsx";
 const tools = [
   { id: "genie", label: "Genie Bot", icon: "✦", note: "Your career copilot" },
   { id: "interview", label: "AI Mock Interview", icon: "◉", note: "Practice with confidence" },
-  { id: "smarttools", label: "Smart Interview Tools", icon: "⚡", note: "Enhance your practice" },
+  { id: "smarttools", label: "Smart Interview Tools", icon: "", note: "Enhance your practice" },
   { id: "attendance", label: "Attendance Report", icon: "▦", note: "See your progress" },
   { id: "guardrails", label: "AI Safety & Guardrails", icon: "⛨", note: "Monitor Genie safety" },
 ];
@@ -113,9 +113,29 @@ export default function App() {
               <span className={`nav-icon icon-${tool.id}`} aria-hidden="true">
                 {tool.id === "genie" ? <img className="genie-nav-mascot" src="/genie-mascot.png" alt="" /> :
                   tool.id === "interview" ? <img className="interview-nav-icon" src="/interview-nav-icon.jpe?v=1" alt="" /> :
-                    tool.id === "smarttools" ? <span className="icon-smarttools">⚡</span> :
+                    tool.id === "smarttools" ? (
+                      <svg className="smarttools-nav-icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                          <linearGradient id="g-smarttools" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#818cf8" />
+                            <stop offset="100%" stopColor="#6366f1" />
+                          </linearGradient>
+                        </defs>
+                        <ellipse cx="24" cy="42" rx="14" ry="3" fill="#c7d2fe" opacity="0.4" />
+                        <rect x="6" y="12" width="36" height="24" rx="4" fill="url(#g-smarttools)" />
+                        <rect x="6" y="8" width="36" height="5" rx="2.5" fill="#4338ca" />
+                        <circle cx="10" cy="10.5" r="1.5" fill="#f87171" />
+                        <circle cx="14" cy="10.5" r="1.5" fill="#fbbf24" />
+                        <circle cx="18" cy="10.5" r="1.5" fill="#34d399" />
+                        <circle cx="30" cy="16" r="6" fill="#a5b4fc" opacity="0.9" />
+                        <circle cx="30" cy="16" r="9" fill="none" stroke="#818cf8" strokeWidth="1.5" opacity="0.5" />
+                        <path d="M22 24 L26 28 L30 22" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                        <circle cx="15" cy="18" r="4" fill="#fcd34d" opacity="0.9" />
+                        <path d="M13 16 L15 14 L17 16 M13 20 L15 22 L17 20" stroke="#fff" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+                      </svg>
+                    ) :
                       tool.id === "attendance" ? <img className="attendance-nav-icon" src="/attendance-report-icon.png?v=5" alt="" /> :
-                        tool.id === "guardrails" ? <img className="guardrails-nav-icon" src="/ai-guardrails-icon.png?v=1" alt="" /> : tool.icon}
+                        tool.id === "guardrails" ? <img className="guardrails-nav-icon" src="/ai-guardrails-icon.png?v=1" alt="" /> : <span>{tool.icon}</span>}
               </span>
               <span>{tool.label}</span>
               {activeTool === tool.id && <span className="nav-indicator" />}
