@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { interviewRoleOptions } from "./LiveInterview.jsx";
+import LiveInterview, { interviewRoleOptions } from "./LiveInterview.jsx";
+import { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
 
 const typeOptions = ["Technical", "HR", "Behavioral", "Coding", "Mixed"];
 const experienceOptions = ["Fresher", "Junior", "Mid-level", "Senior"];
@@ -58,6 +59,18 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     try { return localStorage.getItem("genie-hands-free") !== "0"; } catch { return true; }
   });
   const [submitting, setSubmitting] = useState(false);
+  const [launchStage, setLaunchStage] = useState(0);
+  const [interviewActive, setInterviewActive] = useState(false);
+  const [interviewEnded, setInterviewEnded] = useState(false);
+  const [sessionNonce, setSessionNonce] = useState(0);
+
+  const launchStages = [
+    "Uploading your resume…",
+    "Analyzing your resume…",
+    "Generating personalized questions…",
+    "Initializing Genie AI Interviewer…",
+    "Starting your interview…",
+  ];
 
   const handleResumeUpload = (event) => {
     const file = event.target.files?.[0];
@@ -111,6 +124,10 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       return;
     }
     setSubmitting(true);
+    setLaunchStage(0);
+    const stageTimer = window.setInterval(() => {
+      setLaunchStage((stage) => Math.min(stage + 1, launchStages.length - 1));
+    }, 1100);
     try {
       const formData = new FormData();
       formData.append("resume", resumeFile);
@@ -121,12 +138,65 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       formData.append("jobDescription", jobDescription.trim());
 
       await onSubmit(formData);
-      onStartInterview?.(interviewConfig);
+
+      // Persist the interview config + autostart flag, then mount LiveInterview
+      // on this same page — no route navigation.
+      try {
+        localStorage.setItem("genie-interview-setup", JSON.stringify(interviewConfig));
+        localStorage.setItem("genie-interview-autostart", "1");
+      } catch {
+        // Storage unavailable — LiveInterview falls back to defaults.
+      }
+      setSessionNonce((n) => n + 1);
+      setInterviewEnded(false);
+      setInterviewActive(true);
     } catch (error) {
       setResumeError(error?.message || "Preparation failed. Please try again.");
     } finally {
+      window.clearInterval(stageTimer);
       setSubmitting(false);
     }
+  };
+
+  // Mean of all numeric leaf scores inside evaluation.scores — used for the
+  // overall figure stored on the history entry.
+  const overallFromEvaluations = (evaluations) => {
+    const values = [];
+    const walk = (node) => {
+      if (typeof node === "number" && Number.isFinite(node)) values.push(node);
+      else if (node && typeof node === "object") Object.values(node).forEach(walk);
+    };
+    evaluations.forEach((turn) => walk(turn.evaluation?.scores));
+    return values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
+  };
+
+  const handleInterviewComplete = (turns, meta = {}) => {
+    const evaluations = (turns || []).filter((turn) => turn.evaluation);
+    const transcript = (turns || [])
+      .filter((turn) => turn.text)
+      .map((turn) => ({
+        speaker: turn.speaker === "candidate" ? "candidate" : "interviewer",
+        text: String(turn.text).slice(0, 2000),
+        at: Number.isFinite(turn.at) ? turn.at : null,
+        evaluation: turn.evaluation || null,
+      }));
+    const entry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: new Date().toISOString(),
+      role,
+      company: "",
+      hintsUsed: meta.hintsUsed ?? 0,
+      kind: "resume",
+      type: interviewConfig.type,
+      mode: interviewConfig.mode,
+      language: interviewConfig.language,
+      durationSeconds: Number.isFinite(meta.elapsedSeconds) ? meta.elapsedSeconds : null,
+      questions: evaluations.length,
+      overall: overallFromEvaluations(evaluations),
+      transcript,
+    };
+    saveInterviewHistory([entry, ...loadInterviewHistory()]);
+    setInterviewEnded(true);
   };
 
   return (
@@ -152,6 +222,44 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       </aside>
 
       <main className="prep-main genieview-style">
+        {interviewActive ? (
+          <div className="prep-interview-pane">
+            <div className="prep-interview-toolbar">
+              <button type="button" className="secondary-button" onClick={() => setInterviewActive(false)}>
+                ← Back to Interview Preparation
+              </button>
+              <span className="prep-interview-meta">
+                {role} · {duration} min · {questions} questions · {mode === "text" ? "Text" : mode === "video" ? "Video" : "Audio"}
+              </span>
+            </div>
+            {interviewEnded && (
+              <div className="prep-interview-done panel" role="status">
+                <strong>Interview completed.</strong>
+                <p>Your questions, answers, and Genie feedback were saved to your history.</p>
+                <div className="prep-interview-done-actions">
+                  <button type="button" className="primary-button" onClick={() => onNavigate?.("qa")}>Review Q&amp;A</button>
+                  <button type="button" className="secondary-button" onClick={() => onNavigate?.("feedback")}>Give Feedback</button>
+                </div>
+              </div>
+            )}
+            <LiveInterview
+              key={sessionNonce}
+              role={role}
+              onRoleChange={(value) => setRole(value)}
+              onInterviewComplete={handleInterviewComplete}
+            />
+          </div>
+        ) : submitting ? (
+          <div className="prep-launch-status panel" role="status" aria-live="polite">
+            <div className="prep-launch-spinner" aria-hidden="true" />
+            <strong>{launchStages[launchStage]}</strong>
+            <ol className="prep-launch-steps">
+              {launchStages.map((stage, index) => (
+                <li key={stage} className={index < launchStage ? "done" : index === launchStage ? "active" : ""}>{stage}</li>
+              ))}
+            </ol>
+          </div>
+        ) : (
         <>
             <header className="preparation-header genieview-style">
               <span className="section-kicker">INTERVIEW PREPARATION</span>
@@ -322,6 +430,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               </div>
             </form>
         </>
+        )}
       </main>
     </div>
   );

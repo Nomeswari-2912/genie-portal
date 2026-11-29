@@ -2644,6 +2644,29 @@ button { cursor: pointer; }
   .att-header-controls { width: 100%; justify-content: space-between; }
 }
 
+/* ---------- Same-page interview launch (Interview Preparation) ---------- */
+.prep-interview-pane { display: flex; flex-direction: column; gap: 14px; }
+.prep-interview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.prep-interview-meta { font-size: 12.5px; font-weight: 700; color: #654ac2; }
+.prep-interview-done { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.prep-interview-done strong { font-size: 15px; color: #15803d; }
+.prep-interview-done p { margin: 0; font-size: 13px; color: #6b7280; }
+.prep-interview-done-actions { display: flex; gap: 10px; margin-top: 4px; }
+.prep-launch-status { padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.prep-launch-status strong { font-size: 15px; color: #1f2937; }
+.prep-launch-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ede9fe; border-top-color: #7c5cff; animation: prep-spin .8s linear infinite; }
+@keyframes prep-spin { to { transform: rotate(360deg); } }
+.prep-launch-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.prep-launch-steps li { font-size: 12.5px; color: #9ca3af; display: flex; align-items: center; gap: 8px; }
+.prep-launch-steps li::before { content: "○"; }
+.prep-launch-steps li.active { color: #5b3df5; font-weight: 700; }
+.prep-launch-steps li.active::before { content: "◉"; }
+.prep-launch-steps li.done { color: #15803d; }
+.prep-launch-steps li.done::before { content: "✓"; }
+@media (max-width: 560px) {
+  .prep-interview-toolbar { flex-direction: column; align-items: flex-start; }
+}
+
 /* ---------- Resume prep: optional details ---------- */
 .prep-analysis-summary { margin: 0 0 12px; font-size: 14.5px; color: #4c4957; line-height: 1.6; }
 .prep-optional {
