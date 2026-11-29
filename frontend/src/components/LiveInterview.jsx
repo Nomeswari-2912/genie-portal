@@ -212,6 +212,7 @@ export default function LiveInterview({
   const [micMuted, setMicMuted] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [subtitle, setSubtitle] = useState("");
+  const [genieSpeaking, setGenieSpeaking] = useState(false);
   const [resumeUpload, setResumeUpload] = useState(loadSavedResumeUpload);
   const [resumeBusy, setResumeBusy] = useState(false);
   const [prepLinks, setPrepLinks] = useState(() => {
@@ -563,6 +564,8 @@ export default function LiveInterview({
     recognitionRef.current?.stop();
     discardAudioRecording();
     window.speechSynthesis?.cancel();
+    speakingRef.current = false;
+    setGenieSpeaking(false);
     cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
     cameraStreamRef.current = null;
     window.clearTimeout(subtitleFallbackRef.current);
@@ -576,6 +579,7 @@ export default function LiveInterview({
     const finish = () => {
       if (token !== speechTokenRef.current) return;
       speakingRef.current = false;
+      setGenieSpeaking(false);
       setSubtitle("");
       window.clearTimeout(subtitleFallbackRef.current);
       onSpeakingChange(false);
@@ -596,6 +600,7 @@ export default function LiveInterview({
     if (voice) utterance.voice = voice;
     utterance.onstart = () => {
       onSpeakingChange(true);
+      setGenieSpeaking(true);
       window.clearTimeout(subtitleFallbackRef.current);
       subtitleFallbackRef.current = window.setTimeout(() => {
         setSubtitle((current) => current || text);
@@ -1264,6 +1269,7 @@ export default function LiveInterview({
     audioCaptureStartRef.current = null;
     window.speechSynthesis?.cancel();
     speakingRef.current = false;
+    setGenieSpeaking(false);
     stopCamera();
     onSpeakingChange(false);
     updateListening(false);
@@ -1298,6 +1304,9 @@ export default function LiveInterview({
     finishInterview(historyRef.current);
     return true;
   };
+
+  const latestInterviewerTurn = [...history].reverse().find((turn) => turn.speaker === "interviewer");
+  const answeredCount = history.filter((turn) => turn.speaker === "candidate").length;
 
   if (controlsRef) {
     controlsRef.current = {
@@ -1345,13 +1354,6 @@ export default function LiveInterview({
           </>
         )}
       </header>
-
-      {cameraOn && (
-        <div className="camera-preview">
-          <video ref={cameraVideoRef} autoPlay muted playsInline />
-          <span>You · Camera on</span>
-        </div>
-      )}
 
       {!started ? (
         <div className="live-interview-setup">
@@ -1482,50 +1484,33 @@ export default function LiveInterview({
         </div>
       ) : (
         <>
-          <div className="live-interview-transcript" aria-live="polite">
-            {history.map((turn, index) => (
-              <article className={`live-interview-turn ${turn.speaker}`} key={`${index}-${turn.speaker}`}>
-                <strong>{turn.speaker === "interviewer" ? "Genie AI" : "You"}</strong>
-                <p>{turn.text}</p>
-                {turn.speaker === "candidate" && turn.evaluation && (
-                  <small className="live-interview-evaluation">
-                    <strong>{assessmentLabels[turn.evaluation.assessment]}:</strong> {turn.evaluation.feedback}
-                  </small>
-                )}
-                {turn.speaker === "candidate" && turn.speech && (
-                  <small className="speech-analysis-line">
-                    Speech: {turn.speech.wpm !== null ? `${turn.speech.wpm} WPM` : "—"}
-                    {" · "}{turn.speech.fillerWords} filler{turn.speech.fillerWords === 1 ? "" : "s"}
-                    {turn.speech.longPauses !== null ? ` · ${turn.speech.longPauses} long pause${turn.speech.longPauses === 1 ? "" : "s"}` : ""}
-                    {turn.speech.repeatedWords ? ` · ${turn.speech.repeatedWords} repeated` : ""}
-                    {turn.speech.clarity !== null ? ` · clarity ${turn.speech.clarity}%` : ""}
-                    {turn.speech.score !== null ? ` · score ${turn.speech.score}/100` : ""}
-                  </small>
-                )}
-                {turn.speaker === "candidate" && (
-                  <AnswerSuggestions
-                    question={[...history.slice(0, index)].reverse().find((item) => item.speaker === "interviewer")?.text}
-                    answer={turn.text}
-                    role={role}
-                    evaluation={turn.evaluation}
-                  />
-                )}
-              </article>
-            ))}
-            {busy && <p className="live-interview-thinking" role="status">Genie is thinking…</p>}
-          </div>
-          {subtitle && (
-            <p className="live-interview-subtitle" aria-live="polite"><strong>Genie AI:</strong> {subtitle}</p>
-          )}
-          {listening && setup.mode !== "text" && (
-            <div className="speech-meter" aria-live="polite">
-              <canvas ref={waveCanvasRef} className="speech-waveform" aria-label="Live microphone waveform" />
-              <div className="speech-meter-stats">
-                <span className={`speech-level ${liveWpm !== null ? "speaking" : ""}`} aria-hidden="true" />
-                <strong>{liveWpm !== null ? `~${liveWpm} WPM` : "Listening…"}</strong>
-                <small>speaking pace</small>
-              </div>
+          <div className="live-interview-stage">
+            <div className={`live-genie-avatar${genieSpeaking ? " is-speaking" : ""}`} aria-label="Genie AI interviewer">
+              <span className="live-genie-avatar-orb" aria-hidden="true">G</span>
+              <span className="live-genie-avatar-name">Genie AI</span>
+              <span className="live-genie-avatar-role">{role}</span>
             </div>
+            {cameraOn ? (
+              <div className="live-student-tile">
+                <video ref={cameraVideoRef} autoPlay muted playsInline />
+                <span className="live-student-tag">You</span>
+              </div>
+            ) : (
+              <div className="live-student-tile is-off" aria-label="Camera is off">
+                <span className="live-student-placeholder">You</span>
+                <span className="live-student-tag">Camera off</span>
+              </div>
+            )}
+          </div>
+          {latestInterviewerTurn ? (
+            <section className="live-current-question" aria-live="polite">
+              <span className="live-question-progress">
+                Question {Math.min(answeredCount + 1, setup.questions)} of {setup.questions}
+              </span>
+              <p>{latestInterviewerTurn.text}</p>
+            </section>
+          ) : (
+            <p className="live-interview-thinking" role="status">Genie is thinking…</p>
           )}
           {!ended && (
             <form className="live-interview-compose" onSubmit={sendTypedAnswer}>
@@ -1567,79 +1552,26 @@ export default function LiveInterview({
           )}
           {!ended && (
             <div className="live-interview-controls-row">
-              <button
-                type="button"
-                onClick={() => requestHint(hintLevel)}
-                disabled={busy || paused || history[history.length - 1]?.speaker !== "interviewer"}
-                title="Get a hint for the current question"
-              >
-                💡 Hint{hintCount ? ` (${hintCount})` : ""}
-              </button>
-              <button
-                type="button"
-                onClick={skipQuestion}
-                disabled={busy || paused || history[history.length - 1]?.speaker !== "interviewer"}
-                title="Skip this question and move to the next one"
-              >
-                Skip question
-              </button>
-              <button type="button" onClick={repeatQuestion} disabled={busy || paused}>↺ Repeat question</button>
               {setup.mode !== "text" && (
                 <button type="button" onClick={toggleMicMute} disabled={paused} aria-pressed={micMuted}>
                   {micMuted ? "Unmute mic" : "Mute mic"}
                 </button>
               )}
+              {setup.mode !== "text" && (
+                <button type="button" onClick={toggleCamera} aria-pressed={cameraOn}>
+                  {cameraOn ? "Camera off" : "Camera on"}
+                </button>
+              )}
               <button type="button" onClick={paused ? resumeInterview : pauseInterview} disabled={busy && !paused}>
                 {paused ? "▶ Resume" : "⏸ Pause"}
               </button>
-              {setup.mode !== "text" && (
-                <button type="button" onClick={toggleCamera}>{cameraOn ? "Camera off" : "Camera on"}</button>
-              )}
             </div>
-          )}
-          {hintOpen && !ended && (
-            <aside className="hint-panel" aria-label="Interview hint">
-              <header className="hint-panel-heading">
-                <strong>Genie hint</strong>
-                <span>Hints used: {hintCount}</span>
-                <button type="button" onClick={() => setHintOpen(false)} aria-label="Close hint">×</button>
-              </header>
-              <div className="hint-levels" role="group" aria-label="Hint level">
-                {[["Level 1 · Clue", 1], ["Level 2 · Concepts", 2], ["Level 3 · Approach", 3]].map(([label, level]) => (
-                  <button
-                    key={level}
-                    type="button"
-                    className={hintLevel === level ? "active" : ""}
-                    onClick={() => requestHint(level)}
-                    disabled={hintBusy}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {hintBusy ? (
-                <p className="hint-panel-body">Genie is thinking of a hint…</p>
-              ) : hintFor === [...history].reverse().find((turn) => turn.speaker === "interviewer")?.text && hintText ? (
-                <p className="hint-panel-body">{hintText}</p>
-              ) : (
-                <p className="hint-panel-body hint-empty">Choose a hint level above — Genie will nudge you without giving away the answer.</p>
-              )}
-              <button
-                type="button"
-                className="hint-another"
-                onClick={() => requestHint(hintLevel)}
-                disabled={hintBusy || history[history.length - 1]?.speaker !== "interviewer"}
-              >
-                {hintBusy ? "Getting hint…" : "↻ Get another hint"}
-              </button>
-            </aside>
           )}
           <div className="live-interview-footer">
             {started && !ended && secondsLeft !== null && (
               <span className="interview-time-left" role="timer">Time left {formatListeningDuration(secondsLeft)} · {formatListeningDuration(elapsed)} elapsed</span>
             )}
-            <span>{ended ? "Interview ended. See Chat for your report." : paused ? "Interview paused — Genie and the microphone are off. Resume when you're ready." : setup.mode === "text" ? "Text mode — type your answer above and select Send answer." : transcribing ? "Transcribing your recording… your answer will appear here shortly." : listening ? (autoMode ? "Listening… pause for a moment after you finish and Genie will respond automatically." : "Listening… your words appear in the answer box. Stop listening to review them.") : answerCaptureComplete && !draft.trim() ? "Recording stopped without a transcript. Type your answer or try speaking again." : listeningDuration ? `Listening stopped at ${formatListeningDuration(listeningDuration)}. Review your answer, then send it for feedback.` : autoMode ? "Genie is speaking or waiting — the microphone turns on automatically after each question." : "Use Start speaking to dictate an answer, or type it in the answer box."}</span>
-            {started && <button type="button" onClick={() => onViewTranscript(history)}>View transcript</button>}
+            <span>{ended ? "Interview ended — your report has been saved." : paused ? "Interview paused." : listening ? "Listening… speak your answer, then press Stop listening." : "Answer by voice or text below."}</span>
             {ended ? (
               <button type="button" onClick={startInterview} disabled={busy}>Start again</button>
             ) : (

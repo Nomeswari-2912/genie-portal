@@ -792,7 +792,7 @@ button { cursor: pointer; }
 .session-profile { display: flex; align-items: center; gap: 6px; color: #555362; font-size: 14px; white-space: nowrap; }
 .session-profile > span:last-child { color: #92909e; }
 .session-profile-avatar { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: #775847; background: #f0d7c6; font-size: 14px; }
-.session-grid { display: grid; grid-template-columns: minmax(0,1fr) 245px; align-items: start; gap: 12px; }
+.session-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 12px; }
 .session-center { min-width: 0; }
 .attending-row { min-height: 28px; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 1px 7px; }
 .attending-row > div { display: flex; align-items: center; gap: 6px; color: #626071; font-size: 14px; }
@@ -1068,7 +1068,6 @@ button { cursor: pointer; }
 .participant-list-item > i { width: 6px; height: 6px; border-radius: 50%; background: #49b986; }
 .invite-participant-button { width: 100%; margin-top: 9px; padding: 8px; border: 1px dashed #d7d1e6; border-radius: 7px; color: #7658c9; background: #faf9fd; font-size: 14px; }
 @container (max-width: 860px) {
-  .session-grid { grid-template-columns: minmax(0,1fr) 210px; gap: 9px; }
   .session-toolbar { align-items: flex-start; flex-direction: column; padding: 0 0 8px; }
   .session-toolbar-actions { align-self: flex-end; margin-top: -30px; }
   .call-stage { min-height: 270px; }
@@ -2729,3 +2728,24 @@ input, select, textarea { font-size: 15.5px !important; }
 button:not(.attendance-day):not(.attendance-weekday) { font-size: 15.5px !important; }
 .attendance-day { font-size: 14.5px !important; }
 .attendance-weekday { font-size: 14px !important; }
+
+/* Minimal live interview stage */
+.live-interview-stage { display: flex; gap: 12px; align-items: stretch; margin: 4px 0 10px; }
+.live-genie-avatar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px 12px; border: 1px solid #e9e6f0; border-radius: 12px; background: linear-gradient(160deg, #f6f3ff, #efeaff); }
+.live-genie-avatar-orb { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #7c5ce0, #5a3fd6); font-size: 26px; font-weight: 700; box-shadow: 0 4px 14px #6552c640; transition: transform .2s; }
+.live-genie-avatar.is-speaking .live-genie-avatar-orb { animation: genie-pulse 1s ease-in-out infinite; }
+@keyframes genie-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.live-genie-avatar-name { font-weight: 700; color: #4a3b78; font-size: 15px; }
+.live-genie-avatar-role { color: #8a86a0; font-size: 13px; }
+.live-student-tile { position: relative; width: 200px; flex: none; border-radius: 12px; overflow: hidden; background: #1d1a2e; min-height: 120px; }
+.live-student-tile video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.live-student-tile.is-off { display: grid; place-items: center; background: #241f33; }
+.live-student-placeholder { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #4a3b78; color: #cfc8ee; font-weight: 700; }
+.live-student-tag { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 10px; background: #0008; color: #fff; font-size: 12px; }
+.live-current-question { border: 1px solid #e9e6f0; border-left: 4px solid #7c5ce0; border-radius: 10px; background: #fff; padding: 14px 16px; margin: 0 0 10px; }
+.live-question-progress { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 12px; background: #efeaff; color: #6552c6; font-size: 12.5px; font-weight: 600; }
+.live-current-question p { margin: 0; font-size: 16px; line-height: 1.55; color: #2b2740; }
+@media (max-width: 640px) {
+  .live-interview-stage { flex-direction: column; }
+  .live-student-tile { width: 100%; min-height: 140px; }
+}
