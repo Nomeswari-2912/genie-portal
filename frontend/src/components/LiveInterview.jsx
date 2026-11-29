@@ -172,7 +172,24 @@ function formatListeningDuration(seconds) {
   return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
-export default function LiveInterview({ role, onRoleChange, onSpeakingChange, onListeningChange, onCandidateAnswer, onCandidateEvaluation, onInterviewStart, onInterviewComplete, onViewTranscript, onCameraChange, onHistoryChange, controlsRef, companyMode = false, preparationMode = false }) {
+const noop = () => {};
+
+export default function LiveInterview({
+  role,
+  onRoleChange = noop,
+  onSpeakingChange = noop,
+  onListeningChange = noop,
+  onCandidateAnswer = noop,
+  onCandidateEvaluation = noop,
+  onInterviewStart = noop,
+  onInterviewComplete = noop,
+  onViewTranscript = noop,
+  onCameraChange,
+  onHistoryChange,
+  controlsRef,
+  companyMode = false,
+  preparationMode = false,
+}) {
   const [history, setHistory] = useState([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
