@@ -151,7 +151,7 @@ export default function AdaptiveInterview({ onBack, onStart }) {
           <img src="/genie-mascot.png" alt="Genie" className="ai-mascot" />
           <div>
             <strong>Genie Portal</strong>
-            <small>Adaptive AI Mock Interview</small>
+            <small>Technical AI Mock Interview</small>
           </div>
         </div>
         <div className="ai-header-right">
@@ -169,7 +169,7 @@ export default function AdaptiveInterview({ onBack, onStart }) {
 
       <div className="ai-body ai-body-single">
         <section className="ai-config panel">
-          <h2>Adaptive Interview with Genie</h2>
+          <h2>Technical Interview with Genie</h2>
           <p className="ai-config-sub">Genie AI starts at a moderate difficulty and adjusts every question based on how well you answer.</p>
           <div className="ai-grid">
             {field("Job Role", (
@@ -219,7 +219,7 @@ export default function AdaptiveInterview({ onBack, onStart }) {
           </div>
 
           <div className="ai-intel">
-            <h3>Adaptive Intelligence</h3>
+            <h3>Technical Intelligence</h3>
             <ul>
               <li>Difficulty starts at <strong>{difficulty}</strong> and adjusts per answer quality</li>
               <li>Strong answers → harder follow-ups; weak answers → simpler probes</li>
@@ -228,7 +228,7 @@ export default function AdaptiveInterview({ onBack, onStart }) {
             </ul>
           </div>
 
-          <button type="button" className="ai-start" onClick={start}>▶ Start Adaptive Interview</button>
+          <button type="button" className="ai-start" onClick={start}>▶ Start Technical Interview</button>
         </section>
       </div>
     </div>

@@ -62,7 +62,7 @@ const interviewTypes = [
   },
   {
     id: "adaptive",
-    title: "Adaptive Interview",
+    title: "Technical Interview",
     description: "Experience an intelligent interview where Genie AI adjusts question difficulty based on your previous answers.",
     benefits: ["Difficulty adapts per answer", "Weak areas get easier probes", "Strong answers get harder follow-ups"],
     icon: icon(<>
