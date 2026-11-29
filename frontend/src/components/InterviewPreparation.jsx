@@ -191,7 +191,11 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
         }
         setAnalysis({ fileName: result.fileName, profile });
       } else {
-        setAnalysis(null);
+        // Structured profile unavailable (older backend or extraction miss) —
+        // still confirm the upload succeeded and show detected topics.
+        setAnalysis(result?.topics?.length
+          ? { fileName: result.fileName, profile: {}, topics: result.topics }
+          : { fileName: result?.fileName || resumeFile.name, profile: {} });
       }
       setPrepared(true);
     } catch (error) {
@@ -378,6 +382,14 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                     <div className="resume-analysis-block">
                       <span className="resume-analysis-label">Education</span>
                       <p>{analysis.profile.education}</p>
+                    </div>
+                  )}
+                  {!Object.keys(analysis.profile).length && Array.isArray(analysis.topics) && analysis.topics.length > 0 && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Detected interview topics</span>
+                      <div className="resume-analysis-chips">
+                        {analysis.topics.slice(0, 10).map((topic) => <span key={topic} className="resume-analysis-chip">{topic}</span>)}
+                      </div>
                     </div>
                   )}
                   {(analysis.profile.linkedin || analysis.profile.github || analysis.profile.portfolio) && (
