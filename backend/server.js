@@ -32,7 +32,7 @@ const geminiSafetySettings = [
 ];
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 3, fieldSize: 150 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 6, fieldSize: 150 * 1024 },
   fileFilter: (_request, file, callback) => {
     if (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.mimetype)) {
       callback(null, true);
@@ -1001,6 +1001,9 @@ app.post("/api/interview-chat", (request, response, next) => {
 
 app.post("/api/extract-resume", (request, response, next) => {
   atsUpload.single("resume")(request, response, (error) => {
+    if (error instanceof multer.MulterError) {
+      console.warn(`[upload] extract-resume rejected: ${error.code} — fields=${error.field || "n/a"}`);
+    }
     if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
       response.status(413).json({ error: "That resume is too large. Upload a file under 5 MB." });
       return;
@@ -1009,6 +1012,7 @@ app.post("/api/extract-resume", (request, response, next) => {
       response.status(400).json({ error: error.message || "The resume could not be uploaded." });
       return;
     }
+    console.log(`[upload] extract-resume ok — fields=[${Object.keys(request.body || {}).join(",")}] file=${request.file?.fieldname}:${request.file?.originalname}`);
     next();
   });
 }, async (request, response) => {
