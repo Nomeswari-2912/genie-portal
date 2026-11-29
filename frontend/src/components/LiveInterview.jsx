@@ -225,6 +225,9 @@ export default function LiveInterview({
   const [hintFor, setHintFor] = useState("");
   const [hintBusy, setHintBusy] = useState(false);
   const [hintCount, setHintCount] = useState(0);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [hintLevel, setHintLevel] = useState(1);
+  const [hintText, setHintText] = useState("");
   const [error, setError] = useState("");
   const [resumeContext, setResumeContext] = useState("");
   const recognitionRef = useRef(null);
