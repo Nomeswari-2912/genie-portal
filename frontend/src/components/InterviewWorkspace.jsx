@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ResumeBuilder from "./ResumeBuilder.jsx";
 
 const icon = (body) => (
   <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>
@@ -216,10 +217,15 @@ function ModuleCard({ module, active, onClick }) {
 
 export default function InterviewWorkspace({ onOpenModule }) {
   const [activeModule, setActiveModule] = useState("");
+  const [showResumeAnalyzer, setShowResumeAnalyzer] = useState(false);
 
   const handleModuleClick = (id) => {
     setActiveModule(id);
     onOpenModule?.(id);
+  };
+
+  const handleResumeAnalyzerClick = () => {
+    setShowResumeAnalyzer(!showResumeAnalyzer);
   };
 
   return (
@@ -236,25 +242,49 @@ export default function InterviewWorkspace({ onOpenModule }) {
         </div>
       </header>
 
-      <section className="interview-types-grid" aria-label="Interview types">
-        {interviewTypes.map((option) => (
-          <InterviewTypeCard key={option.id} option={option} onStart={handleModuleClick} />
-        ))}
-      </section>
-
-      <section className="interview-tools-section">
-        <h2 className="interview-tools-heading">More practice tools</h2>
-        <div className="interview-modules-grid">
-          {interviewModules.map((module) => (
-            <ModuleCard
-              key={module.id}
-              module={module}
-              active={activeModule === module.id}
-              onClick={() => handleModuleClick(module.id)}
-            />
-          ))}
+      {showResumeAnalyzer ? (
+        <div className="resume-analyzer-section">
+          <button type="button" className="secondary-button" onClick={() => setShowResumeAnalyzer(false)}>
+            ← Back to Interview Types
+          </button>
+          <ResumeBuilder />
         </div>
-      </section>
+      ) : (
+        <>
+          <section className="interview-types-grid" aria-label="Interview types">
+            {interviewTypes.map((option) => (
+              <InterviewTypeCard key={option.id} option={option} onStart={handleModuleClick} />
+            ))}
+          </section>
+
+          <section className="interview-tools-section">
+            <h2 className="interview-tools-heading">More practice tools</h2>
+            <div className="interview-modules-grid">
+              {interviewModules.map((module) => (
+                <ModuleCard
+                  key={module.id}
+                  module={module}
+                  active={activeModule === module.id}
+                  onClick={() => handleModuleClick(module.id)}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className="resume-analyzer-section">
+            <div className="resume-analyzer-header">
+              <div>
+                <span className="section-kicker">RESUME ANALYZER</span>
+                <h2>Analyze Your Resume</h2>
+                <p>Upload your resume to get AI-powered analysis, ATS scoring, and personalized interview preparation.</p>
+              </div>
+              <button type="button" className="primary-button" onClick={handleResumeAnalyzerClick}>
+                Open Resume Analyzer →
+              </button>
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
