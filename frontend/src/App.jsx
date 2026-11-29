@@ -7,7 +7,7 @@ import AIGuardrails, { SafetyWorkspace, safetyModules } from "./components/AIGua
 
 const tools = [
   { id: "genie", label: "Genie Bot", icon: "✦", note: "Your career copilot" },
-  { id: "resume", label: "Resume Builder", icon: "▤", note: "Make your next move" },
+  { id: "resume", label: "Resume Analyzer", icon: "▤", note: "Make your next move" },
   { id: "interview", label: "AI Mock Interview", icon: "◉", note: "Practice with confidence" },
   { id: "attendance", label: "Attendance Report", icon: "▦", note: "See your progress" },
   { id: "guardrails", label: "AI Safety & Guardrails", icon: "⛨", note: "Monitor Genie safety" },
@@ -123,7 +123,7 @@ export default function App() {
               <section className="profile-details-popover" id="profile-details" aria-label="Profile details">
                 <strong>Vaka Nomeswari</strong>
                 <span>Free plan · Career workspace</span>
-                <button onClick={() => openTool("resume")}>Open Resume Builder <span>↗</span></button>
+                <button onClick={() => openTool("resume")}>Open Resume Analyzer <span>↗</span></button>
                 <button className="popover-close" aria-label="Close profile details" onClick={() => setProfileOpen(false)}>Close</button>
               </section>
             )}

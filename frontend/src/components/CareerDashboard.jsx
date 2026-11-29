@@ -124,7 +124,7 @@ export default function CareerDashboard({ atsScore = null }) {
             <span className="compatibility-icon">↗</span>
             <h2>Resume Match: <strong>{atsScore === null ? "Not calculated" : `${atsScore}%`}</strong></h2>
             <p>{atsScore === null
-              ? "Upload a resume and add a job description in Resume Builder to see your ATS score here."
+              ? "Upload a resume and add a job description in Resume Analyzer to see your ATS score here."
               : "This ATS keyword-match score is from your latest resume and job description."}</p>
           </div>
         </section>

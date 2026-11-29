@@ -652,7 +652,7 @@ export default function LiveInterview({
       }
     } catch (readError) {
       console.error("Could not read saved resume details for the interview.", readError);
-      throw new Error("Could not read your saved resume. Open Resume Builder, check your saved details, and try again.");
+      throw new Error("Could not read your saved resume. Open Resume Analyzer, check your saved details, and try again.");
     }
 
     let savedSkills = "";

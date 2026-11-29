@@ -181,7 +181,7 @@ export default function ResumeBuilder() {
     <div className="career-workspace">
       <nav className="genie-view-switch resume-view-switch" aria-label="Resume workspace views">
         <button className={view === "dashboard" ? "selected" : ""} aria-current={view === "dashboard" ? "page" : undefined} onClick={() => setView("dashboard")}>Skills Dashboard</button>
-        <button className={view === "resume" ? "selected" : ""} aria-current={view === "resume" ? "page" : undefined} onClick={() => setView("resume")}>Resume Builder</button>
+        <button className={view === "resume" ? "selected" : ""} aria-current={view === "resume" ? "page" : undefined} onClick={() => setView("resume")}>Resume Analyzer</button>
       </nav>
       {view === "dashboard" ? <CareerDashboard atsScore={atsScore} /> : <div className="tool-page">
       <div className="page-heading compact-heading">
