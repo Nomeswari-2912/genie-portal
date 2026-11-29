@@ -275,6 +275,8 @@ export default function LiveInterview({
   const cameraVideoRef = useRef(null);
   const resumeFileRef = useRef(null);
   const subtitleFallbackRef = useRef(null);
+  const questionBankRef = useRef(undefined); // undefined = not loaded yet
+  const questionBankLoadedRef = useRef(false);
   startedRef.current = started;
   endedRef.current = ended;
   historyRef.current = history;
@@ -647,13 +649,68 @@ export default function LiveInterview({
       .slice(0, 6000);
   };
 
+  // Resume-based sessions pre-generate their main questions during
+  // preparation; the live interview works through that bank in order and lets
+  // the AI insert follow-ups between main questions. Other interview kinds
+  // (company, adaptive) keep fully dynamic questioning.
+  const getQuestionBank = () => {
+    if (questionBankLoadedRef.current) return questionBankRef.current ?? null;
+    questionBankLoadedRef.current = true;
+    questionBankRef.current = null;
+    if (setup.kind !== "resume") return null;
+    try {
+      const saved = JSON.parse(localStorage.getItem("genie-interview-questions") || "null");
+      if (saved && Array.isArray(saved.questions)) {
+        const questions = saved.questions
+          .filter((item) => typeof item === "string" && item.trim())
+          .map((item) => item.trim().slice(0, 500))
+          .slice(0, 40);
+        const index = Number.isInteger(saved.index)
+          ? Math.max(0, Math.min(saved.index, questions.length))
+          : 0;
+        if (questions.length) questionBankRef.current = { questions, index };
+      }
+    } catch {
+      // Corrupt bank data — fall back to dynamic questioning.
+    }
+    return questionBankRef.current ?? null;
+  };
+
+  const saveQuestionBank = () => {
+    const bank = questionBankRef.current;
+    if (!bank) return;
+    try {
+      localStorage.setItem("genie-interview-questions", JSON.stringify(bank));
+    } catch {
+      // Storage unavailable — progress tracking degrades gracefully.
+    }
+  };
+
+  // A non-follow-up reply consumed the next main question from the bank.
+  const advanceQuestionBank = (result) => {
+    const bank = questionBankRef.current;
+    if (!bank || result?.isFollowUp === true) return;
+    if (bank.index < bank.questions.length) {
+      bank.index += 1;
+      saveQuestionBank();
+    }
+  };
+
   const getInterviewerReply = async (turns, resumeDetails, extra = {}) => {
+    const bank = getQuestionBank();
     let response;
     try {
       response = await apiFetch("/api/interview-turn", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ role, history: turns, resume: resumeDetails, config: setup, ...extra }),
+        body: JSON.stringify({
+          role,
+          history: turns,
+          resume: resumeDetails,
+          config: setup,
+          ...(bank ? { questionBank: bank.questions, mainIndex: bank.index } : {}),
+          ...extra,
+        }),
       });
     } catch (requestError) {
       console.error("Could not reach the live interview endpoint.", requestError);
@@ -712,6 +769,7 @@ export default function LiveInterview({
       const resumeDetails = resumeUpload.text.trim() ? resumeUpload.text : readResumeContext();
       setResumeContext(resumeDetails);
       const result = await getInterviewerReply([], resumeDetails);
+      advanceQuestionBank(result);
       const firstTurn = { speaker: "interviewer", text: result.reply.trim(), at: Date.now() };
       setHistory([firstTurn]);
       setStarted(true);
@@ -767,6 +825,7 @@ export default function LiveInterview({
         !assessmentLabels[result.evaluation.assessment]) {
         throw new Error("Genie could not evaluate that answer. Please try again.");
       }
+      advanceQuestionBank(result);
       candidateTurn.evaluation = result.evaluation;
       candidateAnswerIndexRef.current += 1;
       onCandidateAnswer(answer, candidateTurnIndex);
@@ -1097,6 +1156,7 @@ export default function LiveInterview({
       if (typeof result.reply !== "string" || !result.reply.trim()) {
         throw new Error("Genie could not generate the next question. Please try again.");
       }
+      advanceQuestionBank(result);
       skippedCountRef.current += 1;
       const nextHistory = [...currentHistory, { speaker: "interviewer", text: result.reply.trim(), at: Date.now() }];
       setHistory(nextHistory);
@@ -1208,6 +1268,13 @@ export default function LiveInterview({
     onSpeakingChange(false);
     updateListening(false);
     setEnded(true);
+    questionBankLoadedRef.current = false;
+    questionBankRef.current = undefined;
+    try {
+      localStorage.removeItem("genie-interview-questions");
+    } catch {
+      // Storage unavailable — nothing to clean up.
+    }
     if (!reportSentRef.current) {
       reportSentRef.current = true;
       onInterviewComplete(turns ?? historyRef.current, {

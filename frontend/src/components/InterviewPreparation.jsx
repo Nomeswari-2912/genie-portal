@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import LiveInterview, { interviewRoleOptions } from "./LiveInterview.jsx";
 import { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
 import { buildProfileSummary } from "../resumeProfile.js";
+import { apiFetch } from "../api.js";
 
 const typeOptions = ["Technical", "HR", "Behavioral", "Coding", "Mixed", "Aptitude"];
 const experienceOptions = ["Fresher", "Junior", "Mid-level", "Senior"];
@@ -98,6 +99,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
   const [sessionNonce, setSessionNonce] = useState(0);
   const [analysis, setAnalysis] = useState(null);
   const [prepared, setPrepared] = useState(false);
+  const [generatingQuestions, setGeneratingQuestions] = useState(false);
   const analyzeSeq = useRef(0);
 
   const handleResumeUpload = (event) => {
@@ -212,13 +214,13 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
         if (typeof profile.jobDescription === "string" && profile.jobDescription.trim()) {
           setJobDescription((current) => (current.trim() ? current : profile.jobDescription.trim()));
         }
-        setAnalysis({ fileName: result.fileName, profile });
+        setAnalysis({ fileName: result.fileName, profile, resume: result.resume });
       } else {
         // Structured profile unavailable (older backend or extraction miss) —
         // still confirm the upload succeeded and show detected topics.
         setAnalysis(result?.topics?.length
-          ? { fileName: result.fileName, profile: {}, topics: result.topics }
-          : { fileName: result?.fileName || file.name, profile: {} });
+          ? { fileName: result.fileName, profile: {}, topics: result.topics, resume: result.resume }
+          : { fileName: result?.fileName || file.name, profile: {}, resume: result?.resume });
       }
       setPrepared(true);
     } catch (error) {
@@ -244,12 +246,42 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       return;
     }
 
-    // Prepared — launch the interview in place, no route navigation.
+    // Prepared — pre-generate the resume-based question bank, then launch the
+    // interview in place on the same page (no route navigation).
+    setGeneratingQuestions(true);
     try {
       localStorage.setItem("genie-interview-setup", JSON.stringify(interviewConfig));
+      // Generate the fixed list of main questions now so the live interview
+      // asks exactly these, one at a time, with AI follow-ups in between.
+      // If generation fails the interview still runs with dynamic questions.
+      try {
+        const bankResponse = await apiFetch("/api/interview-questions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            role,
+            resume: String(analysis?.resume || buildProfileSummary(analysis?.profile) || "").slice(0, 8000),
+            config: interviewConfig,
+          }),
+        });
+        const bankResult = await bankResponse.json().catch(() => null);
+        if (bankResponse.ok && Array.isArray(bankResult?.questions) && bankResult.questions.length) {
+          localStorage.setItem("genie-interview-questions", JSON.stringify({
+            sessionId: `${Date.now()}`,
+            questions: bankResult.questions.slice(0, interviewConfig.questions),
+            index: 0,
+          }));
+        } else {
+          console.warn("Question bank generation returned no questions; interview will ask dynamically.", bankResult?.error);
+        }
+      } catch (bankError) {
+        console.warn("Question bank generation failed; interview will ask questions dynamically.", bankError);
+      }
       localStorage.setItem("genie-interview-autostart", "1");
     } catch {
       // Storage unavailable — LiveInterview falls back to defaults.
+    } finally {
+      setGeneratingQuestions(false);
     }
     setSessionNonce((n) => n + 1);
     setInterviewEnded(false);
@@ -618,8 +650,8 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               </details>
 
               <div className="preparation-actions genieview-style">
-                <button type="submit" className="primary-button" disabled={analyzing || !resumeFile}>
-                  {analyzing ? "Analyzing resume…" : prepared ? "Start AI Interview →" : "Submit & Start Interview"}
+                <button type="submit" className="primary-button" disabled={analyzing || generatingQuestions || !resumeFile}>
+                  {analyzing ? "Analyzing resume…" : generatingQuestions ? "Preparing your questions…" : prepared ? "Start AI Interview →" : "Submit & Start Interview"}
                 </button>
                 {prepared && <p className="prep-prepared-hint">Review the extracted details above, adjust anything needed, then start your interview.</p>}
               </div>
