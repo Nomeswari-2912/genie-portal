@@ -108,6 +108,7 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
           role,
           experience,
           round,
+          count: questions,
         }),
       });
       const result = await response.json().catch(() => null);
@@ -202,6 +203,20 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
     }
     try {
       localStorage.setItem("genie-interview-setup", JSON.stringify(config));
+      // Use the questions generated in this section as the live interview's
+      // main question bank — Genie asks them in order with follow-ups between.
+      // If none were generated, the interview falls back to dynamic questions.
+      if (sampleQuestions.length) {
+        const unique = [...new Set(sampleQuestions.map((q) => String(q).trim()).filter(Boolean))];
+        if (unique.length) {
+          localStorage.setItem("genie-interview-questions", JSON.stringify({
+            sessionId: `${Date.now()}`,
+            company: effectiveCompany,
+            questions: unique.slice(0, questions),
+            index: 0,
+          }));
+        }
+      }
       localStorage.setItem("genie-interview-autostart", "1");
     } catch {
       // Storage may be unavailable.

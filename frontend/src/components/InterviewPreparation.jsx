@@ -378,6 +378,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                 role={role}
                 onRoleChange={(value) => setRole(value)}
                 onInterviewComplete={handleInterviewComplete}
+                minimal
               />
             </InterviewErrorBoundary>
           </div>

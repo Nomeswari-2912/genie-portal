@@ -189,6 +189,7 @@ export default function LiveInterview({
   controlsRef,
   companyMode = false,
   preparationMode = false,
+  minimal = false,
 }) {
   const [history, setHistory] = useState([]);
   const [draft, setDraft] = useState("");
@@ -654,15 +655,15 @@ export default function LiveInterview({
       .slice(0, 6000);
   };
 
-  // Resume-based sessions pre-generate their main questions during
-  // preparation; the live interview works through that bank in order and lets
-  // the AI insert follow-ups between main questions. Other interview kinds
-  // (company, adaptive) keep fully dynamic questioning.
+  // Interview sessions pre-generate their main questions beforehand (resume
+  // prep and company setup); the live interview works through that bank in
+  // order and lets the AI insert follow-ups between main questions. Adaptive
+  // interviews keep fully dynamic questioning.
   const getQuestionBank = () => {
     if (questionBankLoadedRef.current) return questionBankRef.current ?? null;
     questionBankLoadedRef.current = true;
     questionBankRef.current = null;
-    if (setup.kind !== "resume") return null;
+    if (setup.kind !== "resume" && setup.kind !== "company") return null;
     try {
       const saved = JSON.parse(localStorage.getItem("genie-interview-questions") || "null");
       if (saved && Array.isArray(saved.questions)) {
@@ -790,7 +791,8 @@ export default function LiveInterview({
   };
 
   useEffect(() => {
-    if (autoStartPendingRef.current && !autoStartFiredRef.current && !busy) {
+    // Minimal mode has no setup screen — always auto-start on mount.
+    if ((autoStartPendingRef.current || minimal) && !autoStartFiredRef.current && !busy && !started) {
       autoStartFiredRef.current = true;
       void startInterview();
     }
@@ -1307,6 +1309,29 @@ export default function LiveInterview({
 
   const latestInterviewerTurn = [...history].reverse().find((turn) => turn.speaker === "interviewer");
   const answeredCount = history.filter((turn) => turn.speaker === "candidate").length;
+
+  // Ultra-minimal mode: heading + current question only. All interview logic
+  // (question bank, voice answers, follow-ups, evaluation) keeps running.
+  if (minimal) {
+    return (
+      <section className="live-interview-panel live-interview-minimal" aria-label="Live AI interview">
+        <h2 className="live-interview-minimal-title">Live AI Interview</h2>
+        {!started ? (
+          <p className="live-interview-thinking" role="status">{busy ? "Starting interview…" : "Preparing interview…"}</p>
+        ) : latestInterviewerTurn ? (
+          <div className="live-current-question" aria-live="polite">
+            <span className="live-question-progress">
+              Question {Math.min(answeredCount + 1, setup.questions)} of {setup.questions}
+            </span>
+            <p>{latestInterviewerTurn.text}</p>
+          </div>
+        ) : (
+          <p className="live-interview-thinking" role="status">Genie is thinking…</p>
+        )}
+        {error && <p className="live-interview-error" role="alert">{error}</p>}
+      </section>
+    );
+  }
 
   if (controlsRef) {
     controlsRef.current = {

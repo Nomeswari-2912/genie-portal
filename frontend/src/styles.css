@@ -2749,3 +2749,10 @@ button:not(.attendance-day):not(.attendance-weekday) { font-size: 15.5px !import
   .live-interview-stage { flex-direction: column; }
   .live-student-tile { width: 100%; min-height: 140px; }
 }
+
+/* Ultra-minimal live interview */
+.session-page-minimal { max-width: 860px; margin: 0 auto; padding: 12px 4px 40px; }
+.session-back-button { margin-bottom: 14px; }
+.live-interview-minimal { border: 0; box-shadow: none; padding: 8px 4px; background: transparent; }
+.live-interview-minimal-title { margin: 0 0 14px; font-size: 22px; color: #332b52; }
+.live-interview-minimal .live-current-question { margin-top: 0; }

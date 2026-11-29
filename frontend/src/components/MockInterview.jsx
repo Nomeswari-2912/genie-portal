@@ -849,101 +849,25 @@ export default function MockInterview({ initialView = "workspace" }) {
 
   return (
     <div className="interview-workspace">
-      <nav className="interview-view-switch" aria-label="Interview views">
-        <button onClick={() => setView("workspace")}>← Back to workspace</button>
-        <button onClick={() => setView("practice")}>Practice Questions</button>
-        <button className={companyMode ? "active" : ""} aria-current={companyMode ? "page" : undefined} onClick={() => setView("companysetup")}>Company Interview</button>
-        <button onClick={() => setView("coding")}>Coding</button>
-        <button onClick={() => setView("plan")}>Practice Plan</button>
-        <button onClick={() => setView("qa")}>Q&A</button>
-        <button onClick={() => setView("feedback")}>Feedback</button>
-        <button onClick={() => setView("history")}>History</button>
-      </nav>
-
-      <div className="session-page">
-        <header className="session-toolbar">
-          <div className="session-title-group">
-            <span className="session-brand-mark">H</span>
-            <div className="session-heading-copy">
-              <span className="section-kicker">{companyMode ? "COMPANY-SPECIFIC INTERVIEW" : "AI MOCK INTERVIEW"}</span>
-              <label className="session-role-label">
-                <span className="sr-only">Interview role</span>
-                <select value={selectedRole} onChange={changeRole} aria-label="Interview role">
-                  {interviewRoleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
-                </select>
-              </label>
-            </div>
-            <span className="session-host">with Genie AI</span>
-          </div>
-          <div className="session-toolbar-actions">
-            <span className="session-live-badge"><i /> {callActive ? "Live session" : "Session ended"}</span>
-            <span className="session-profile"><span className="session-profile-avatar">V</span> Vaka Nomeswari <span>⌄</span></span>
-          </div>
-        </header>
-
-        <div className="session-grid">
-          <main className="session-center">
-            <section className={`call-stage ${!callActive ? "call-ended" : ""}`} aria-label="Interview call">
-              {callActive ? (
-                <>
-                  <div className="call-stage-background" />
-                  <div className="call-watermark">G</div>
-                  <div className="candidate-heading">
-                    <span className="candidate-avatar">G</span>
-                    <span><strong>Genie AI</strong><small>AI interviewer · {selectedRole}</small></span>
-                    {recording && <span className="recording-badge"><i /> Recording</span>}
-                  </div>
-                  <div className={`candidate-scene ${interviewerSpeaking ? "is-speaking" : ""}`} aria-label="AI interviewer avatar">
-                    <div className="scene-window window-left" />
-                    <div className="scene-window window-right" />
-                    <div className="scene-plant"><i /><i /><i /><b /></div>
-                    <div className="scene-table" />
-                    <div className="candidate-body"><div className="candidate-neck" /><div className="candidate-shirt" /><div className="candidate-head"><div className="candidate-hair" /><i className="candidate-eye eye-left" /><i className="candidate-eye eye-right" /><span className="candidate-smile" /><i className="candidate-glasses glasses-left" /><i className="candidate-glasses glasses-right" /><span className="glasses-bridge" /></div></div>
-                    <div className="candidate-hand hand-left"><i /><i /><i /><i /></div>
-                    <div className="candidate-hand hand-right"><i /><i /><i /></div>
-                    <span className="scene-caption">Genie AI <i>·</i> Interviewer</span>
-                  </div>
-
-                  <div className="participant-thumbnails">
-                    <button className="participant-tile participant-tile-one" onClick={() => setCameraOn((current) => !current)} aria-label="Toggle your camera preview"><span className="tile-avatar">V</span><small>You <i>{cameraOn ? "●" : "○"}</i></small></button>
-                    <button className="participant-tile participant-tile-two" onClick={() => setChatTab("participants")} aria-label="View Genie AI interviewer"><span className="tile-avatar selena-avatar">G</span><small>Genie AI <i>●</i></small></button>
-                  </div>
-
-                  <div className="call-controls" aria-label="Call controls">
-                    <button className={micOn ? "" : "control-muted"} aria-label={micOn ? "Stop listening" : "Start speaking"} onClick={() => liveInterviewControls.current?.toggleListening()}><span>{micOn ? "♩" : "♩̸"}</span></button>
-                    <button className="control-end-call" aria-label="End call" onClick={endCall}><span>☎</span></button>
-                    <button className={cameraOn ? "" : "control-muted"} aria-label={cameraOn ? "Turn camera off" : "Turn camera on"} onClick={() => {
-                      if (liveInterviewControls.current?.toggleCamera) liveInterviewControls.current.toggleCamera();
-                      else setCameraOn((current) => !current);
-                    }}><span>▣</span></button>
-                    <button className={recording ? "control-recording" : ""} aria-label={recording ? "Stop recording" : "Start recording"} onClick={() => setRecording((current) => !current)}><span>◉</span></button>
-                  </div>
-                </>
-              ) : (
-                <div className="call-ended-message"><span>☎</span><h2>The interview session has ended.</h2><p>Your feedback and scorecard are ready to review.</p><button onClick={() => { setCallActive(true); setMicOn(false); setCameraOn(true); }}>Rejoin session</button></div>
-              )}
-            </section>
-
-            <LiveInterview
-              key={`${selectedRole}-${sessionNonce}`}
-              role={selectedRole}
-              onRoleChange={changeRole}
-              onSpeakingChange={setInterviewerSpeaking}
-              onListeningChange={setMicOn}
-              onCandidateAnswer={recordCandidateAnswer}
-              onCandidateEvaluation={recordCandidateEvaluation}
-              onInterviewStart={resetInterviewScores}
-              onInterviewComplete={completeInterview}
-              onViewTranscript={viewTranscript}
-              onCameraChange={setCameraOn}
-              onHistoryChange={setLiveTurns}
-              controlsRef={liveInterviewControls}
-              companyMode={companyMode}
-            />
-
-          </main>
-
-        </div>
+      <div className="session-page session-page-minimal">
+        <button type="button" className="secondary-button session-back-button" onClick={() => setView("workspace")}>← Back to workspace</button>
+        <LiveInterview
+          key={`${selectedRole}-${sessionNonce}`}
+          role={selectedRole}
+          onRoleChange={changeRole}
+          onSpeakingChange={setInterviewerSpeaking}
+          onListeningChange={setMicOn}
+          onCandidateAnswer={recordCandidateAnswer}
+          onCandidateEvaluation={recordCandidateEvaluation}
+          onInterviewStart={resetInterviewScores}
+          onInterviewComplete={completeInterview}
+          onViewTranscript={viewTranscript}
+          onCameraChange={setCameraOn}
+          onHistoryChange={setLiveTurns}
+          controlsRef={liveInterviewControls}
+          companyMode={companyMode}
+          minimal
+        />
       </div>
     </div>
   );
