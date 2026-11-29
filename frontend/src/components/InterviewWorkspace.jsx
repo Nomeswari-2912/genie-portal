@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { FileUser, Building2, BrainCircuit } from "lucide-react";
 
 const icon = (body) => (
   <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>
@@ -26,7 +25,19 @@ const interviewTypes = [
     title: "Resume-Based Interview",
     description: "Get personalized interview questions based on your uploaded resume, technical skills, projects, internships and experience.",
     benefits: ["Questions from your actual resume", "Skills & projects analyzed by AI", "No company selection needed"],
-    icon: FileUser,
+    icon: icon(<>
+      {defs("g-resume", "#67e8f9", "#2563eb")}
+      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#bae6fd" opacity="0.4" />
+      <rect x="8" y="10" width="32" height="28" rx="4" fill="url(#g-resume)" />
+      <rect x="8" y="10" width="32" height="6" rx="3" fill="#1e3a8a" />
+      <rect x="12" y="20" width="16" height="2" rx="1" fill="#e0f2fe" />
+      <rect x="12" y="25" width="24" height="2" rx="1" fill="#e0f2fe" />
+      <rect x="12" y="30" width="20" height="2" rx="1" fill="#e0f2fe" />
+      <circle cx="34" cy="30" r="8" fill="#fbbf24" />
+      <circle cx="34" cy="30" r="8" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
+      <path d="M34 24 L36 28 L40 28 L37 31 L38 35 L34 33 L30 35 L31 31 L28 28 L32 28 Z" fill="#fff" />
+      {gloss("g-resume", 20, 18, 10, 6)}
+    </>),
     tone: "blue",
   },
   {
@@ -34,7 +45,19 @@ const interviewTypes = [
     title: "Company-Based Interview",
     description: "Prepare for interviews at your dream companies with company-specific technical, HR and behavioral questions.",
     benefits: ["Amazon, Google, Microsoft & more", "Round-wise question sets", "Resume optional"],
-    icon: Building2,
+    icon: icon(<>
+      {defs("g-company", "#fdba74", "#ea580c")}
+      <ellipse cx="24" cy="42" rx="16" ry="3" fill="#fed7aa" opacity="0.4" />
+      <rect x="6" y="14" width="12" height="16" rx="2" fill="url(#g-company)" />
+      <rect x="6" y="14" width="12" height="4" rx="2" fill="#9a3412" />
+      <rect x="18" y="8" width="12" height="22" rx="2" fill="url(#g-company)" />
+      <rect x="18" y="8" width="12" height="4" rx="2" fill="#9a3412" />
+      <rect x="30" y="18" width="12" height="12" rx="2" fill="url(#g-company)" />
+      <rect x="30" y="18" width="12" height="4" rx="2" fill="#9a3412" />
+      <rect x="22" y="34" width="14" height="4" rx="2" fill="#c2410c" />
+      <path d="M22 34 L23 36 L35 36 L36 34 Z" fill="#7c2d12" />
+      {gloss("g-company", 20, 18, 10, 6)}
+    </>),
     tone: "orange",
   },
   {
@@ -42,12 +65,38 @@ const interviewTypes = [
     title: "Adaptive Interview",
     description: "Experience an intelligent interview where Genie AI adjusts question difficulty based on your previous answers.",
     benefits: ["Difficulty adapts per answer", "Weak areas get easier probes", "Strong answers get harder follow-ups"],
-    icon: BrainCircuit,
+    icon: icon(<>
+      {defs("g-adaptive", "#fca5a5", "#dc2626")}
+      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#fecaca" opacity="0.4" />
+      <rect x="8" y="16" width="6" height="20" rx="3" fill="url(#g-adaptive)" />
+      <rect x="16" y="12" width="6" height="24" rx="3" fill="url(#g-adaptive)" />
+      <rect x="24" y="8" width="6" height="28" rx="3" fill="url(#g-adaptive)" />
+      <rect x="32" y="20" width="6" height="16" rx="3" fill="url(#g-adaptive)" />
+      <path d="M8 36 L38 36" stroke="#991b1b" strokeWidth="2" strokeLinecap="round" />
+      <path d="M27 6 L30 2 L33 6 L29 5 Z" fill="#fef08a" />
+      <circle cx="29" cy="4" r="1.5" fill="#fef3c7" />
+      {gloss("g-adaptive", 20, 18, 10, 6)}
+    </>),
     tone: "red",
   },
 ];
 
 export const interviewModules = [
+  {
+    id: "session", label: "Interview Session", note: "Start and manage interview sessions", tone: "blue",
+    icon: icon(<>
+      {defs("g-session", "#93c5fd", "#2563eb")}
+      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#bfdbfe" opacity="0.4" />
+      <rect x="6" y="10" width="36" height="22" rx="4" fill="url(#g-session)" />
+      <rect x="6" y="30" width="36" height="4" rx="2" fill="#1e3a8a" />
+      <circle cx="24" cy="21" r="7" fill="#1e3a8a" />
+      <circle cx="24" cy="21" r="4" fill="#3b82f6" />
+      <circle cx="24" cy="21" r="2" fill="#60a5fa" />
+      <circle cx="32" cy="21" r="3" fill="#ef4444" />
+      <path d="M32 18 L32 24 L37 21 Z" fill="#fff" />
+      {gloss("g-session", 20, 18, 10, 6)}
+    </>),
+  },
   {
     id: "coding", label: "Live Coding Round", note: "Code problems with test cases", tone: "teal",
     icon: icon(<>
@@ -147,11 +196,10 @@ export const interviewModules = [
 ];
 
 function InterviewTypeCard({ option, onStart }) {
-  const Icon = option.icon;
   return (
     <article className={`interview-type-card panel ${option.tone}`}>
       <div className={`interview-type-icon ${option.tone}`} aria-hidden="true">
-        <Icon size={30} strokeWidth={1.8} />
+        {option.icon}
       </div>
       <h3>{option.title}</h3>
       <p className="interview-type-desc">{option.description}</p>
