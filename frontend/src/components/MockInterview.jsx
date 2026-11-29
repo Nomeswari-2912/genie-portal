@@ -389,6 +389,11 @@ export default function MockInterview({ initialView = "workspace" }) {
         })),
       performance,
       report,
+      status: meta.status || "Completed",
+      terminationReason: meta.terminationReason || "",
+      malpracticeEvents: meta.malpracticeEvents || [],
+      tabSwitchCount: meta.tabSwitchCount || 0,
+      windowBlurCount: meta.windowBlurCount || 0,
     }, ...loadInterviewHistory()]);
 
     setMessages((current) => [...current, {

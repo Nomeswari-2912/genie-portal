@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { analyzeAnswerSpeech } from "../speechAnalysis.js";
 import AnswerSuggestions from "./AnswerSuggestions.jsx";
+import InterviewCompletionPopup from "./InterviewCompletionPopup.jsx";
+import { useTabSwitchDetection } from "../hooks/useTabSwitchDetection.js";
+import { useMalpracticeDetection } from "../hooks/useMalpracticeDetection.js";
 import { apiFetch } from "../api.js";
 
 const assessmentLabels = {
@@ -299,11 +302,145 @@ export default function LiveInterview({
   const questionBankRef = useRef(undefined); // undefined = not loaded yet
   const questionBankLoadedRef = useRef(false);
   const recognitionDeadRef = useRef(false); // browser speech service unavailable — audio-only mode
+  const [isTerminated, setIsTerminated] = useState(false);
+  const [terminationReason, setTerminationReason] = useState("");
+  const [showCompletionPopup, setShowCompletionPopup] = useState(false);
+  const [malpracticeEvents, setMalpracticeEvents] = useState([]);
   startedRef.current = started;
   endedRef.current = ended;
   historyRef.current = history;
   pausedRef.current = paused;
   micMutedRef.current = micMuted;
+
+  // Tab switch detection
+  const { tabSwitchCount, windowBlurCount } = useTabSwitchDetection({
+    enabled: started && !ended && !isTerminated,
+    onTabSwitch: (event) => {
+      console.log("Tab switch detected:", event);
+      handleMalpractice("tab_switch", event);
+    },
+    onWindowBlur: (event) => {
+      console.log("Window blur detected:", event);
+      // Only trigger on excessive blur events
+      if (windowBlurCount > 3) {
+        handleMalpractice("window_blur", event);
+      }
+    },
+  });
+
+  // Malpractice detection
+  const { malpracticeEvents: detectedMalpractices } = useMalpracticeDetection({
+    enabled: started && !ended && !isTerminated,
+    onMalpractice: (event) => {
+      console.log("Malpractice detected:", event);
+      handleMalpractice(event.type, event);
+    },
+  });
+
+  useEffect(() => {
+    if (detectedMalpractices.length > 0) {
+      setMalpracticeEvents((prev) => [...prev, ...detectedMalpractices]);
+    }
+  }, [detectedMalpractices]);
+
+  const handleMalpractice = (type, event) => {
+    if (isTerminated || ended) return;
+
+    const reason = getMalpracticeReason(type);
+    terminateInterview(reason, type, event);
+  };
+
+  const getMalpracticeReason = (type) => {
+    switch (type) {
+      case "tab_switch":
+      case "visibility_change":
+        return "Tab switching detected during interview";
+      case "window_blur":
+        return "Window focus lost repeatedly during interview";
+      case "fullscreen_exit":
+        return "Exited fullscreen mode during interview";
+      case "before_unload":
+        return "Attempted to leave the interview page";
+      case "copy":
+        return "Copying content detected during interview";
+      case "paste":
+        return "Pasting content detected during interview";
+      case "context_menu":
+        return "Right-click context menu detected during interview";
+      case "keyboard_shortcut":
+        return "Suspicious keyboard shortcut detected during interview";
+      default:
+        return "Suspicious activity detected during interview";
+    }
+  };
+
+  const terminateInterview = (reason, type, event) => {
+    if (isTerminated || endedRef.current) return;
+
+    setIsTerminated(true);
+    setTerminationReason(reason);
+
+    // Stop all interview processes
+    continueListeningRef.current = false;
+    window.clearTimeout(recognitionRestartRef.current);
+    recognitionRestartRef.current = null;
+    recognitionRef.current?.stop();
+    discardAudioRecording();
+    audioCaptureStartRef.current = null;
+    window.speechSynthesis?.cancel();
+    speakingRef.current = false;
+    setGenieSpeaking(false);
+    stopCamera();
+    onSpeakingChange(false);
+    updateListening(false);
+
+    // Save interview progress
+    const turns = historyRef.current;
+    const candidateAnswers = turns.filter((t) => t.speaker === "candidate");
+    const questionsAttempted = turns.filter((t) => t.speaker === "interviewer").length;
+
+    // Save to interview history with termination status
+    const interviewData = {
+      id: `interview-${Date.now()}`,
+      role: role || "Mock Interview",
+      type: setup.type,
+      company: setup.company,
+      mode: setup.mode,
+      language: setup.language,
+      date: new Date().toISOString(),
+      durationSeconds: Math.max(0, Math.round(elapsed)),
+      questions: questionsAttempted,
+      answers: candidateAnswers.length,
+      status: "Terminated - Policy Violation",
+      terminationReason: reason,
+      malpracticeEvents: [...malpracticeEvents, { type, timestamp: new Date().toISOString(), ...event }],
+      tabSwitchCount,
+      windowBlurCount,
+      report: `Interview terminated due to: ${reason}`,
+    };
+
+    // Save to history
+    onInterviewComplete(turns, {
+      kind: setup.kind,
+      type: setup.type,
+      company: setup.company,
+      hintsUsed: hintCount,
+      mode: setup.mode,
+      language: setup.language,
+      elapsedSeconds: Math.max(0, Math.round(elapsed)),
+      status: "Terminated - Policy Violation",
+      terminationReason: reason,
+    });
+
+    // Show completion popup
+    setShowCompletionPopup(true);
+
+    // Redirect to home after a short delay
+    setTimeout(() => {
+      window.location.hash = "#/interview";
+    }, 3000);
+  };
+
   const updateListening = (active) => {
     if (active && listeningStartedAtRef.current === null) {
       listeningStartedAtRef.current = Date.now();
@@ -1347,8 +1484,11 @@ export default function LiveInterview({
         mode: setup.mode,
         language: setup.language,
         elapsedSeconds: Math.max(0, Math.round(elapsed)),
+        status: "Completed",
       });
     }
+    // Show completion popup for normal completion
+    setShowCompletionPopup(true);
   };
 
   const endInterview = () => {
@@ -1805,6 +1945,20 @@ export default function LiveInterview({
         </>
       )}
       {error && <p className="live-interview-error" role="alert">{error}</p>}
+
+      <InterviewCompletionPopup
+        isOpen={showCompletionPopup}
+        onClose={() => {
+          setShowCompletionPopup(false);
+          window.location.hash = "#/interview";
+        }}
+        status={isTerminated ? "Terminated - Policy Violation" : "Completed"}
+        reason={terminationReason}
+        questionsAttempted={history.filter((t) => t.speaker === "interviewer").length}
+        answersSubmitted={history.filter((t) => t.speaker === "candidate").length}
+        duration={elapsed}
+        isTerminated={isTerminated}
+      />
     </section>
   );
 }
