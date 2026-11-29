@@ -2630,6 +2630,10 @@ button { cursor: pointer; }
 .att-trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
 .att-trend-bar { width: 100%; max-width: 34px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #7c5cff, #5b3df5); min-height: 4px; }
 .att-trend-col span { font-size: 10.5px; color: #9ca3af; }
+.att-clock { margin: 6px 0 0; font-size: 12.5px; color: #6b7280; }
+.att-clock strong { color: #4c4957; }
+.att-today-btn { border: 1px solid #7c5cff; background: #ede9fe; color: #5b3df5; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.att-day.is-today { outline: 2px solid #7c5cff; outline-offset: 1px; font-weight: 800; }
 .legend-leave { background: #dbeafe; }
 .legend-holiday { background: #f3f0fc; }
 @media (max-width: 900px) {

@@ -7,6 +7,7 @@ import {
   dayRecords, predict, attendanceAlerts,
   downloadCSV, openPrintReport,
 } from "../attendanceStore.js";
+import { useNow, localDateKey } from "../useNow.js";
 
 const weekdayNames = ["Mon", "Tue", "Wed", "Thurs", "Fri", "Sat", "Sun"];
 const STATUS_LABEL = { present: "Present", absent: "Absent", late: "Late", leave: "Leave", holiday: "Holiday" };
@@ -32,7 +33,7 @@ function monthStatuses(records, monthKey) {
   return map;
 }
 
-function AttendanceCalendar({ monthDef, statuses, selectedDate, onSelectDate }) {
+function AttendanceCalendar({ monthDef, statuses, selectedDate, todayKey, onSelectDate }) {
   const firstWeekday = (new Date(monthDef.year, monthDef.month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(monthDef.year, monthDef.month + 1, 0).getDate();
   const cells = [
@@ -50,12 +51,14 @@ function AttendanceCalendar({ monthDef, statuses, selectedDate, onSelectDate }) 
           if (!day) return <span className="attendance-day is-empty" role="gridcell" key={`empty-${index}`} />;
           const status = statuses[day];
           const isSelected = selectedDate.month === monthDef.key && selectedDate.day === day;
-          const label = status ? `${monthDef.name} ${day}: ${STATUS_LABEL[status]}` : `${monthDef.name} ${day}: no class`;
+          const dayKey = `${monthDef.year}-${String(monthDef.month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const isToday = dayKey === todayKey;
+          const label = `${isToday ? "Today, " : ""}${monthDef.name} ${day}: ${status ? STATUS_LABEL[status] : "no class"}`;
           return (
             <span className="attendance-day-cell" role="gridcell" key={day}>
               <button
                 type="button"
-                className={`attendance-day ${status ? `status-${status}` : ""} ${isSelected ? "is-selected" : ""}`}
+                className={`attendance-day ${status ? `status-${status}` : ""} ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""}`}
                 aria-label={label}
                 aria-pressed={isSelected}
                 onClick={() => onSelectDate({ month: monthDef.key, day })}
@@ -81,6 +84,8 @@ function ProgressBar({ percent }) {
 }
 
 export default function AttendanceReport() {
+  const now = useNow(1000);
+  const todayKey = localDateKey(now);
   const [records, setRecords] = useState(loadRecords);
   const [corrections, setCorrections] = useState(loadCorrections);
   const [dismissedAlerts, setDismissedAlerts] = useState(loadAlerts);
@@ -213,6 +218,18 @@ export default function AttendanceReport() {
 
   const navMonth = (dir) => setMonthIndex((i) => Math.min(MONTHS.length - 2, Math.max(0, i + dir)));
 
+  const goToday = () => {
+    const monthName = now.toLocaleDateString(undefined, { month: "long" });
+    const year = now.getFullYear();
+    const idx = MONTHS.findIndex((m) => m.name === monthName && m.year === year);
+    if (idx >= 0) {
+      setMonthIndex(Math.min(idx, MONTHS.length - 2));
+      setSelectedDate({ month: MONTHS[idx].key, day: now.getDate() });
+    } else {
+      setNotice(`No attendance records exist for ${monthName} ${year} — records cover ${MONTHS[0].name}–${MONTHS[MONTHS.length - 1].name} ${MONTHS[0].year}.`);
+    }
+  };
+
   return (
     <div className="tool-page attendance-page">
       <header className="attendance-header">
@@ -228,12 +245,18 @@ export default function AttendanceReport() {
             <span><i className="legend-leave" />Leave</span>
             <span><i className="legend-holiday" />Holiday</span>
           </div>
+          <p className="att-clock" aria-live="off">
+            <strong>Today:</strong> {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            <span aria-hidden="true"> · </span>
+            {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          </p>
         </div>
         <div className="att-header-controls">
           <div className="att-month-nav">
             <button type="button" onClick={() => navMonth(-1)} disabled={monthIndex === 0} aria-label="Previous months">‹</button>
             <span>{visibleMonths.map((m) => m.key).join(" – ")}</span>
             <button type="button" onClick={() => navMonth(1)} disabled={monthIndex >= MONTHS.length - 2} aria-label="Next months">›</button>
+            <button type="button" className="att-today-btn" onClick={goToday}>Today</button>
           </div>
           <label className="attendance-range">
             <span className="attendance-range-icon" aria-hidden="true">▦</span>
@@ -258,7 +281,7 @@ export default function AttendanceReport() {
         <>
           <section className="attendance-calendars" aria-label="Monthly attendance calendars">
             {visibleMonths.map((m) => (
-              <AttendanceCalendar key={m.key} monthDef={m} statuses={statusesCache[m.key]} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+              <AttendanceCalendar key={m.key} monthDef={m} statuses={statusesCache[m.key]} selectedDate={selectedDate} todayKey={todayKey} onSelectDate={setSelectedDate} />
             ))}
           </section>
 
