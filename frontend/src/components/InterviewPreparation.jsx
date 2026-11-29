@@ -36,6 +36,39 @@ const sidebarItems = [
   { id: "feedback", label: "Feedback", note: "Rate your interview", target: "feedback" },
 ];
 
+// Catches render errors inside the embedded interview so a crash shows a
+// readable message instead of a blank white page.
+class InterviewErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error("Interview render failed:", error, info?.componentStack);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="prep-interview-error panel" role="alert">
+          <strong>The interview could not be displayed.</strong>
+          <p>{this.state.error?.message || "An unexpected error occurred."}</p>
+          <div className="prep-interview-done-actions">
+            <button type="button" className="secondary-button" onClick={() => window.location.reload()}>Reload app</button>
+            <button type="button" className="secondary-button" onClick={() => this.setState({ error: null })}>Try again</button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function InterviewPreparation({ onSubmit, onNavigate, onStartInterview }) {
   const [resumeFile, setResumeFile] = useState(null);
   const [resumeError, setResumeError] = useState("");
@@ -290,12 +323,14 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                 </div>
               </div>
             )}
-            <LiveInterview
-              key={sessionNonce}
-              role={role}
-              onRoleChange={(value) => setRole(value)}
-              onInterviewComplete={handleInterviewComplete}
-            />
+            <InterviewErrorBoundary>
+              <LiveInterview
+                key={sessionNonce}
+                role={role}
+                onRoleChange={(value) => setRole(value)}
+                onInterviewComplete={handleInterviewComplete}
+              />
+            </InterviewErrorBoundary>
           </div>
         ) : submitting ? (
           <div className="prep-launch-status panel" role="status" aria-live="polite">

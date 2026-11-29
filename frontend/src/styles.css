@@ -2676,6 +2676,9 @@ button { cursor: pointer; }
 .prep-interview-done strong { font-size: 15px; color: #15803d; }
 .prep-interview-done p { margin: 0; font-size: 15px; color: #6b7280; }
 .prep-interview-done-actions { display: flex; gap: 10px; margin-top: 4px; }
+.prep-interview-error { padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.prep-interview-error strong { font-size: 15px; color: #b91c1c; }
+.prep-interview-error p { margin: 0; font-size: 13.5px; color: #7f1d1d; word-break: break-word; }
 .prep-launch-status { padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .prep-launch-status strong { font-size: 15px; color: #1f2937; }
 .prep-launch-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ede9fe; border-top-color: #7c5cff; animation: prep-spin .8s linear infinite; }
