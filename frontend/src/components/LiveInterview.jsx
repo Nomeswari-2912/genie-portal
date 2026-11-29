@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { analyzeAnswerSpeech } from "../speechAnalysis.js";
 import AnswerSuggestions from "./AnswerSuggestions.jsx";
+import { apiFetch } from "../api.js";
 
 const assessmentLabels = {
   correct: "Correct",
@@ -323,7 +324,7 @@ export default function LiveInterview({ role, onRoleChange, onSpeakingChange, on
     try {
       const formData = new FormData();
       formData.append("resume", file);
-      const response = await fetch("/api/extract-resume", { method: "POST", body: formData });
+      const response = await apiFetch("/api/extract-resume", { method: "POST", body: formData });
       const result = await response.json().catch(() => null);
       if (!response.ok || typeof result?.resume !== "string" || !result.resume.trim()) {
         throw new Error(result?.error || "Could not read that resume. Try a PDF, DOCX, or TXT file.");
@@ -629,14 +630,14 @@ export default function LiveInterview({ role, onRoleChange, onSpeakingChange, on
   const getInterviewerReply = async (turns, resumeDetails, extra = {}) => {
     let response;
     try {
-      response = await fetch("/api/interview-turn", {
+      response = await apiFetch("/api/interview-turn", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ role, history: turns, resume: resumeDetails, config: setup, ...extra }),
       });
     } catch (requestError) {
       console.error("Could not reach the live interview endpoint.", requestError);
-      throw new Error("Could not reach the live interviewer. Check that GenieBot is running and try again.");
+      throw new Error(requestError?.message || "Could not reach the live interviewer. Check that GenieBot is running and try again.");
     }
 
     let result;

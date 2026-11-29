@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { interviewRoleOptions } from "./LiveInterview.jsx";
+import { apiFetch } from "../api.js";
 
 const roles = interviewRoleOptions;
 const domains = [
@@ -85,7 +86,7 @@ export default function AdaptiveInterview({ onBack, onStart }) {
     try {
       const formData = new FormData();
       formData.append("resume", file);
-      const response = await fetch("/api/extract-resume", { method: "POST", body: formData });
+      const response = await apiFetch("/api/extract-resume", { method: "POST", body: formData });
       const result = await response.json().catch(() => null);
       if (!response.ok || typeof result?.resume !== "string" || !result.resume.trim()) {
         throw new Error(result?.error || "Could not read that resume. Try a PDF, DOCX, or TXT file.");

@@ -16,6 +16,7 @@ import InterviewHistory, { loadInterviewHistory, saveInterviewHistory } from "./
 import InterviewReplay from "./InterviewReplay.jsx";
 import InterviewQA from "./InterviewQA.jsx";
 import InterviewFeedback from "./InterviewFeedback.jsx";
+import { apiFetch } from "../api.js";
 
 const workmap = [
   { label: "Presentation", color: "violet" },
@@ -600,7 +601,7 @@ export default function MockInterview({ initialView = "workspace" }) {
   };
 
   const handlePreparationSubmit = async (formData) => {
-    const response = await fetch("/api/extract-resume", { method: "POST", body: formData });
+    const response = await apiFetch("/api/extract-resume", { method: "POST", body: formData });
     const result = await response.json().catch(() => null);
     if (!response.ok) throw new Error(result?.error || "Could not analyze your resume.");
 
