@@ -609,7 +609,12 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
       contents: [{
         parts: [
           {
-            text: "Transcribe the spoken interview answer verbatim in the language spoken. Return only the transcript, without labels, explanations, or markdown. If there is no intelligible speech, return an empty response.",
+            text: [
+              "Transcribe the spoken interview answer verbatim. Return only the transcript, without labels, explanations, or markdown. If there is no intelligible speech, return an empty response.",
+              typeof request.body?.language === "string" && request.body.language.trim()
+                ? `The interview language is ${request.body.language.trim().slice(0, 60)} — if the speech is in that language, transcribe it in that language's script; if it is in another language, transcribe exactly what was said without translating.`
+                : "",
+            ].filter(Boolean).join("\n\n"),
           },
           {
             inline_data: {

@@ -172,6 +172,23 @@ function formatListeningDuration(seconds) {
   return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
+// Counts candidate answers that answered a MAIN interview question. Follow-up
+// questions are tagged isMain:false on the interviewer turn, so their answers
+// never inflate progress or end the interview early.
+function countAnsweredMainQuestions(turns) {
+  let awaitingMain = false;
+  let done = 0;
+  for (const turn of turns) {
+    if (turn.speaker === "interviewer") {
+      if (turn.isMain !== false) awaitingMain = true;
+    } else if (turn.speaker === "candidate" && awaitingMain) {
+      done += 1;
+      awaitingMain = false;
+    }
+  }
+  return done;
+}
+
 const noop = () => {};
 
 export default function LiveInterview({
@@ -281,6 +298,7 @@ export default function LiveInterview({
   const subtitleFallbackRef = useRef(null);
   const questionBankRef = useRef(undefined); // undefined = not loaded yet
   const questionBankLoadedRef = useRef(false);
+  const recognitionDeadRef = useRef(false); // browser speech service unavailable — audio-only mode
   startedRef.current = started;
   endedRef.current = ended;
   historyRef.current = history;
@@ -372,11 +390,12 @@ export default function LiveInterview({
     setTranscribing(true);
     try {
       const formData = new FormData();
+      formData.append("language", speechLanguages[setup.language] || setup.language || "en");
       formData.append("audio", audioBlob, "interview-answer.webm");
-      const response = await fetch("/api/transcribe-interview-audio", {
+      const response = await apiFetch("/api/transcribe-interview-audio", {
         method: "POST",
         body: formData,
-      });
+      }, 45000);
       let result;
       try {
         result = await response.json();
@@ -778,7 +797,7 @@ export default function LiveInterview({
       setResumeContext(resumeDetails);
       const result = await getInterviewerReply([], resumeDetails);
       advanceQuestionBank(result);
-      const firstTurn = { speaker: "interviewer", text: result.reply.trim(), at: Date.now() };
+      const firstTurn = { speaker: "interviewer", text: result.reply.trim(), at: Date.now(), isMain: result.isFollowUp !== true };
       setHistory([firstTurn]);
       setStarted(true);
       startedRef.current = true;
@@ -839,14 +858,14 @@ export default function LiveInterview({
       candidateAnswerIndexRef.current += 1;
       onCandidateAnswer(answer, candidateTurnIndex);
       onCandidateEvaluation(candidateTurnIndex, result.evaluation);
-      const nextHistory = [...turns, { speaker: "interviewer", text: result.reply.trim(), at: Date.now() }];
+      const nextHistory = [...turns, { speaker: "interviewer", text: result.reply.trim(), at: Date.now(), isMain: result.isFollowUp !== true }];
       setHistory(nextHistory);
       setDraft("");
       setAnswerCaptureComplete(false);
-      const answeredCount = nextHistory.filter((turn) => turn.speaker === "candidate").length;
+      const mainDone = countAnsweredMainQuestions(nextHistory);
       const assessmentSpeech = setup.language === "en" ? `${spokenAssessments[result.evaluation.assessment]} ` : "";
       const afterSpeech = () => {
-        if (answeredCount >= setup.questions || Date.now() >= endsAtRef.current) {
+        if (mainDone >= setup.questions || Date.now() >= endsAtRef.current) {
           finishInterview(nextHistory);
         } else if (!micMutedRef.current && !pausedRef.current) {
           toggleListening(true);
@@ -867,7 +886,7 @@ export default function LiveInterview({
     }
   };
 
-  const toggleListening = (forceStart = false) => {
+  const toggleListening = async (forceStart = false) => {
     if (setup.mode === "text") {
       if (!forceStart) setError("Text mode is on — type your answer and select Send answer.");
       return;
@@ -906,6 +925,16 @@ export default function LiveInterview({
       setError("Genie is still speaking. Wait for the question to finish, then answer.");
       return;
     }
+    // Request microphone permission up front so a denial is reported clearly
+    // before any capture starts, instead of surfacing mid-recording.
+    try {
+      const permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permissionStream.getTracks().forEach((track) => track.stop());
+    } catch (permissionError) {
+      console.warn("Microphone permission was not granted.", permissionError);
+      setError("Microphone access was denied or is unavailable. Allow microphone permission in your browser, or type your answer.");
+      return;
+    }
     const SpeechRecognition = getSpeechRecognition();
     if (!SpeechRecognition && (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)) {
       setError("Voice input is not supported in this browser. Type your answer and select Send answer.");
@@ -913,9 +942,11 @@ export default function LiveInterview({
     }
 
     continueListeningRef.current = true;
+    recognitionDeadRef.current = false;
     if (!preserveTranscriptRef.current) {
       recognitionTranscriptRef.current = "";
       recognitionInterimRef.current = "";
+      setDraft(""); // clear the previous answer/transcript — show only this recording
     }
     preserveTranscriptRef.current = false;
     networkRetryCountRef.current = 0;
@@ -954,6 +985,17 @@ export default function LiveInterview({
         if (event.error === "aborted" && !continueListeningRef.current) return;
         if (event.error === "no-speech" && continueListeningRef.current) return;
 
+        // The browser's speech service refused the session (service-not-allowed)
+        // or mic permission was revoked mid-session. Keep recording audio with
+        // MediaRecorder — the backend transcribes it when the candidate stops.
+        if ((event.error === "service-not-allowed" || event.error === "not-allowed") &&
+          continueListeningRef.current) {
+          recognitionDeadRef.current = true;
+          recognitionRef.current = null;
+          setError("Browser voice recognition is unavailable — recording audio instead. It will be transcribed when you stop.");
+          return;
+        }
+
         if (event.error === "network" &&
           continueListeningRef.current &&
           networkRetryCountRef.current < 2) {
@@ -984,6 +1026,9 @@ export default function LiveInterview({
         stopAudioRecording();
       };
       recognition.onend = () => {
+        // Speech service is dead — stay in audio-only recording mode until the
+        // candidate presses stop; MediaRecorder keeps capturing for transcription.
+        if (recognitionDeadRef.current) return;
         const answer = getRecognitionTranscript();
         if (continueListeningRef.current && startedRef.current && !endedRef.current) {
           recognitionRestartRef.current = window.setTimeout(() => {
@@ -1167,7 +1212,7 @@ export default function LiveInterview({
       }
       advanceQuestionBank(result);
       skippedCountRef.current += 1;
-      const nextHistory = [...currentHistory, { speaker: "interviewer", text: result.reply.trim(), at: Date.now() }];
+      const nextHistory = [...currentHistory, { speaker: "interviewer", text: result.reply.trim(), at: Date.now(), isMain: result.isFollowUp !== true }];
       setHistory(nextHistory);
       setDraft("");
       setAnswerCaptureComplete(false);
@@ -1319,7 +1364,8 @@ export default function LiveInterview({
     const bank = questionBankRef.current;
     const bankTotal = Array.isArray(bank?.questions) ? bank.questions.length : 0;
     const progressTotal = bankTotal || setup.questions;
-    const progressDone = bankTotal ? Math.min(bank.index ?? 0, bankTotal) : answeredCount;
+    const mainDone = countAnsweredMainQuestions(history);
+    const progressDone = mainDone;
     const currentQuestionNumber = bankTotal
       ? Math.min(Math.max(bank.index ?? 1, 1), progressTotal)
       : Math.min(answeredCount + 1, progressTotal);
@@ -1332,6 +1378,22 @@ export default function LiveInterview({
             {[role, setup.company, `${setup.duration} min`].filter(Boolean).join("  |  ")}
           </p>
         </header>
+
+        {setup.mode !== "text" && (
+          <div className={`live-camera-bar${cameraOn ? " is-on" : ""}`}>
+            {cameraOn ? (
+              <div className="live-camera-tile">
+                <video ref={cameraVideoRef} autoPlay muted playsInline />
+                <span className="live-student-tag">You</span>
+              </div>
+            ) : (
+              <span className="live-camera-off">Camera is off</span>
+            )}
+            <button type="button" className="live-camera-toggle" onClick={toggleCamera} aria-pressed={cameraOn}>
+              {cameraOn ? "Turn camera off" : "Turn camera on"}
+            </button>
+          </div>
+        )}
 
         {!started ? (
           <p className="live-interview-thinking" role="status">{busy ? "Starting interview…" : "Preparing interview…"}</p>
@@ -1411,6 +1473,9 @@ export default function LiveInterview({
               </button>
               <button type="button" onClick={() => setTranscriptOpen((open) => !open)}>
                 {transcriptOpen ? "Hide Transcript" : "View Transcript"}
+              </button>
+              <button type="button" onClick={repeatQuestion} disabled={busy || paused} title="Ask Genie to repeat the current question">
+                ↺ Repeat
               </button>
               {confirmEnd ? (
                 <span className="live-end-confirm" role="alert">

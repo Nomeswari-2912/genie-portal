@@ -2799,3 +2799,12 @@ button:not(.attendance-day):not(.attendance-weekday) { font-size: 15.5px !import
 .live-transcript-eval { display: block; color: #6d6890; font-size: 13px; margin-top: 2px; }
 .live-minimal-ended { border: 1px solid #e9e6f0; border-radius: 12px; background: #fff; padding: 18px; text-align: center; }
 .live-minimal-ended p { margin: 6px 0 0; color: #8a86a0; font-size: 14px; }
+
+.live-camera-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-height: 34px; }
+.live-camera-bar.is-on { min-height: 0; }
+.live-camera-tile { position: relative; width: 160px; height: 90px; border-radius: 10px; overflow: hidden; background: #1d1a2e; flex: none; }
+.live-camera-tile video { width: 100%; height: 100%; object-fit: cover; }
+.live-camera-off { color: #8a86a0; font-size: 13px; }
+.live-camera-toggle { padding: 6px 12px; border: 1px solid #ddd8ee; border-radius: 8px; background: #fff; color: #4a3b78; font-size: 13px; font-weight: 600; cursor: pointer; }
+.live-camera-toggle[aria-pressed='true'] { border-color: #7c5ce0; color: #6552c6; }
+@media (max-width: 640px) { .live-camera-tile { width: 120px; height: 70px; } }
