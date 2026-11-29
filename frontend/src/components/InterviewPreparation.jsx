@@ -3,7 +3,7 @@ import LiveInterview, { interviewRoleOptions } from "./LiveInterview.jsx";
 import { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
 import { buildProfileSummary } from "../resumeProfile.js";
 
-const typeOptions = ["Technical", "HR", "Behavioral", "Coding", "Mixed"];
+const typeOptions = ["Technical", "HR", "Behavioral", "Coding", "Mixed", "Aptitude"];
 const experienceOptions = ["Fresher", "Junior", "Mid-level", "Senior"];
 const difficultyOptions = ["Easy", "Medium", "Hard", "Adaptive"];
 const durationOptions = [15, 30, 45, 60];
@@ -222,6 +222,20 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
         if (typeof profile.suggestedRole === "string" && interviewRoleOptions.includes(profile.suggestedRole)) {
           setRole(profile.suggestedRole);
         }
+        // Suggest interview settings from the resume — only applied while the
+        // field still holds its default, so manual choices are never overwritten.
+        if (["Fresher", "Junior", "Mid-level", "Senior"].includes(profile.suggestedExperience)) {
+          setExperience((current) => (current === "Fresher" ? profile.suggestedExperience : current));
+        }
+        if (typeOptions.includes(profile.suggestedType)) {
+          setInterviewType((current) => (current === "Technical" ? profile.suggestedType : current));
+        }
+        if (["Easy", "Medium", "Hard"].includes(profile.suggestedDifficulty)) {
+          setDifficulty((current) => (current === "Adaptive" ? profile.suggestedDifficulty : current));
+        }
+        if (typeof profile.jobDescription === "string" && profile.jobDescription.trim()) {
+          setJobDescription((current) => (current.trim() ? current : profile.jobDescription.trim()));
+        }
         setAnalysis({ fileName: result.fileName, profile });
       } else {
         // Structured profile unavailable (older backend or extraction miss) —
@@ -370,6 +384,12 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                     <div className="resume-analysis-block">
                       <span className="resume-analysis-label">Suggested job role</span>
                       <p><strong>{analysis.profile.suggestedRole}</strong> — editable below</p>
+                    </div>
+                  )}
+                  {(analysis.profile.suggestedExperience || analysis.profile.suggestedType || analysis.profile.suggestedDifficulty) && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Suggested interview settings</span>
+                      <p>{[analysis.profile.suggestedExperience, analysis.profile.suggestedType, analysis.profile.suggestedDifficulty].filter(Boolean).join(" · ")} — editable below</p>
                     </div>
                   )}
                   {analysis.profile.title && (

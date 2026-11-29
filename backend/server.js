@@ -1115,8 +1115,8 @@ app.post("/api/extract-resume", (request, response, next) => {
           parts: [{
             text: [
               "Extract structured information from this resume. Return ONLY a JSON object, no markdown, using exactly these keys:",
-              '{"name":string|null,"email":string|null,"phone":string|null,"location":string|null,"linkedin":string|null,"github":string|null,"portfolio":string|null,"title":string|null,"summary":string|null,"skills":[string],"projects":[{"title":string,"description":string,"technologies":[string]}],"experience":[{"company":string,"role":string,"duration":string,"description":string}],"internships":[{"company":string,"role":string,"duration":string}],"education":string|null,"certifications":string|null,"suggestedRole":string|null}',
-              "Rules: use only information actually present in the resume — null or [] when absent. URLs must be exact http(s) URLs copied verbatim from the text; never invent or guess URLs. suggestedRole must be one of: UI/UX Designer, Software Developer, Python Developer, Java Developer, Frontend Developer, Backend Developer, Full Stack Developer, Data Analyst, AI/ML Engineer, Database Administrator, Cloud Engineer, Cybersecurity Engineer — or null if none fits.",
+              '{"name":string|null,"email":string|null,"phone":string|null,"location":string|null,"linkedin":string|null,"github":string|null,"portfolio":string|null,"title":string|null,"summary":string|null,"skills":[string],"projects":[{"title":string,"description":string,"technologies":[string]}],"experience":[{"company":string,"role":string,"duration":string,"description":string}],"internships":[{"company":string,"role":string,"duration":string}],"education":string|null,"certifications":string|null,"suggestedRole":string|null,"suggestedExperience":"Fresher"|"Junior"|"Mid-level"|"Senior"|null,"suggestedType":"HR"|"Technical"|"Coding"|"Behavioral"|"Mixed"|"Aptitude"|null,"suggestedDifficulty":"Easy"|"Medium"|"Hard"|null,"jobDescription":string|null}',
+              "Rules: use only information actually present in the resume — null or [] when absent. URLs must be exact http(s) URLs copied verbatim from the text; never invent or guess URLs. suggestedRole must be one of: UI/UX Designer, Software Developer, Python Developer, Java Developer, Frontend Developer, Backend Developer, Full Stack Developer, Data Analyst, AI/ML Engineer, Database Administrator, Cloud Engineer, Cybersecurity Engineer — or null if none fits. Infer suggestedExperience/suggestedType/suggestedDifficulty from the resume's seniority, skills, and project depth. jobDescription must be null unless the resume literally contains a job description — never fabricate one.",
               `Resume text:\n${resumeText.slice(0, 30000)}`,
             ].join("\n\n"),
           }],
@@ -1175,6 +1175,10 @@ app.post("/api/extract-resume", (request, response, next) => {
             education: clean(parsed.education, 800),
             certifications: clean(parsed.certifications, 500),
             suggestedRole: clean(parsed.suggestedRole, 80),
+            suggestedExperience: ["Fresher", "Junior", "Mid-level", "Senior"].includes(parsed.suggestedExperience) ? parsed.suggestedExperience : null,
+            suggestedType: ["HR", "Technical", "Coding", "Behavioral", "Mixed", "Aptitude"].includes(parsed.suggestedType) ? parsed.suggestedType : null,
+            suggestedDifficulty: ["Easy", "Medium", "Hard"].includes(parsed.suggestedDifficulty) ? parsed.suggestedDifficulty : null,
+            jobDescription: clean(parsed.jobDescription, 8000),
           };
         }
       } else {
