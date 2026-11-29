@@ -689,8 +689,15 @@ export default function LiveInterview({
       const saved = JSON.parse(localStorage.getItem("genie-interview-questions") || "null");
       if (saved && Array.isArray(saved.questions)) {
         const questions = saved.questions
-          .filter((item) => typeof item === "string" && item.trim())
-          .map((item) => item.trim().slice(0, 500))
+          .map((item) => {
+            if (typeof item === "string") return item.trim().slice(0, 500);
+            if (typeof item === "object" && item.question) {
+              const category = item.category ? `[${item.category}] ` : "";
+              return `${category}${String(item.question).trim().slice(0, 500)}`;
+            }
+            return "";
+          })
+          .filter((item) => item && item.trim())
           .slice(0, 40);
         const index = Number.isInteger(saved.index)
           ? Math.max(0, Math.min(saved.index, questions.length))
