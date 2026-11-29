@@ -230,6 +230,8 @@ export default function LiveInterview({
   const [hintOpen, setHintOpen] = useState(false);
   const [hintLevel, setHintLevel] = useState(1);
   const [hintText, setHintText] = useState("");
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState("");
   const [resumeContext, setResumeContext] = useState("");
   const recognitionRef = useRef(null);
@@ -1310,23 +1312,148 @@ export default function LiveInterview({
   const latestInterviewerTurn = [...history].reverse().find((turn) => turn.speaker === "interviewer");
   const answeredCount = history.filter((turn) => turn.speaker === "candidate").length;
 
-  // Ultra-minimal mode: heading + current question only. All interview logic
-  // (question bank, voice answers, follow-ups, evaluation) keeps running.
+  // Compact mode: heading + meta + question + functional controls only.
+  // All interview logic (question bank, voice answers, follow-ups,
+  // evaluation, transcript) keeps running unchanged.
   if (minimal) {
+    const bank = questionBankRef.current;
+    const bankTotal = Array.isArray(bank?.questions) ? bank.questions.length : 0;
+    const progressTotal = bankTotal || setup.questions;
+    const progressDone = bankTotal ? Math.min(bank.index ?? 0, bankTotal) : answeredCount;
+    const currentQuestionNumber = bankTotal
+      ? Math.min(Math.max(bank.index ?? 1, 1), progressTotal)
+      : Math.min(answeredCount + 1, progressTotal);
+    const progressPct = Math.min(100, Math.round((progressDone / Math.max(1, progressTotal)) * 100));
     return (
       <section className="live-interview-panel live-interview-minimal" aria-label="Live AI interview">
-        <h2 className="live-interview-minimal-title">Live AI Interview</h2>
+        <header className="live-minimal-head">
+          <h2 className="live-interview-minimal-title">Live AI Interview</h2>
+          <p className="live-minimal-meta">
+            {[role, setup.company, `${setup.duration} min`].filter(Boolean).join("  |  ")}
+          </p>
+        </header>
+
         {!started ? (
           <p className="live-interview-thinking" role="status">{busy ? "Starting interview…" : "Preparing interview…"}</p>
-        ) : latestInterviewerTurn ? (
-          <div className="live-current-question" aria-live="polite">
-            <span className="live-question-progress">
-              Question {Math.min(answeredCount + 1, setup.questions)} of {setup.questions}
-            </span>
-            <p>{latestInterviewerTurn.text}</p>
+        ) : ended ? (
+          <div className="live-minimal-ended" role="status">
+            <strong>Interview ended.</strong>
+            <p>Your questions, answers and Genie feedback were saved to your history.</p>
           </div>
         ) : (
-          <p className="live-interview-thinking" role="status">Genie is thinking…</p>
+          <>
+            <div className="live-question-card">
+              <div className="live-question-card-head">
+                <span className="live-question-progress">Question {currentQuestionNumber} of {progressTotal}</span>
+                <span className="live-progress-pct">{progressPct}%</span>
+              </div>
+              <div className="live-progress-track" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}>
+                <i style={{ width: `${progressPct}%` }} />
+              </div>
+              {latestInterviewerTurn ? (
+                <p className="live-current-question-text">{latestInterviewerTurn.text}</p>
+              ) : (
+                <p className="live-interview-thinking">Genie is thinking…</p>
+              )}
+            </div>
+
+            {hintOpen && hintFor === latestInterviewerTurn?.text && hintText && (
+              <aside className="live-hint-box" aria-label="Interview hint">
+                <div className="live-hint-box-head">
+                  <strong>Genie hint</strong>
+                  <button type="button" onClick={() => setHintOpen(false)}>Hide hint</button>
+                </div>
+                <p>{hintText}</p>
+              </aside>
+            )}
+
+            <form className="live-interview-compose" onSubmit={sendTypedAnswer}>
+              <label className="sr-only" htmlFor="live-interview-answer-minimal">Your answer</label>
+              <textarea
+                id="live-interview-answer-minimal"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Speak your answer or type your answer here..."
+                rows="3"
+                disabled={busy || paused}
+              />
+              <div className="live-interview-actions">
+                {setup.mode !== "text" && (
+                  <>
+                    <button
+                      type="button"
+                      className={`primary-button live-interview-mic-button${listening ? " is-recording" : ""}`}
+                      onClick={() => (micMuted ? toggleMicMute() : toggleListening())}
+                      disabled={busy || paused}
+                    >
+                      {listening ? "■ Stop recording" : micMuted ? "Mic muted — tap to unmute" : "● Start recording"}
+                    </button>
+                    {listening && (
+                      <span className="live-rec-timer" role="timer">
+                        <i aria-hidden="true">●</i> {formatListeningDuration(listeningDuration)}
+                      </span>
+                    )}
+                  </>
+                )}
+                <button type="submit" className="primary-button" disabled={(!draft.trim() && !answerCaptureComplete) || busy || listening || transcribing || paused}>
+                  {busy ? "Sending…" : transcribing ? "Transcribing…" : "Send Answer"}
+                </button>
+              </div>
+            </form>
+
+            <div className="live-minimal-actions">
+              <button
+                type="button"
+                onClick={() => requestHint(hintLevel)}
+                disabled={busy || paused || !latestInterviewerTurn || hintBusy}
+              >
+                {hintBusy ? "Getting hint…" : "Get Hint"}
+              </button>
+              <button type="button" onClick={() => setTranscriptOpen((open) => !open)}>
+                {transcriptOpen ? "Hide Transcript" : "View Transcript"}
+              </button>
+              {confirmEnd ? (
+                <span className="live-end-confirm" role="alert">
+                  End this interview?
+                  <button type="button" className="live-end-yes" onClick={() => { setConfirmEnd(false); endInterview(); }} disabled={busy}>Yes, end</button>
+                  <button type="button" onClick={() => setConfirmEnd(false)}>Cancel</button>
+                </span>
+              ) : (
+                <button type="button" className="live-end-button" onClick={() => setConfirmEnd(true)} disabled={busy}>
+                  End Interview
+                </button>
+              )}
+            </div>
+
+            {transcriptOpen && (
+              <div className="live-transcript-panel" role="region" aria-label="Interview transcript">
+                <div className="live-transcript-head">
+                  <strong>Transcript</strong>
+                  <button type="button" onClick={() => setTranscriptOpen(false)}>Close</button>
+                </div>
+                {!history.length ? (
+                  <p className="live-transcript-empty">No questions asked yet.</p>
+                ) : (
+                  <div className="live-transcript-list">
+                    {history.map((turn, index) => (
+                      <article className={`live-transcript-turn ${turn.speaker}`} key={`${index}-${turn.speaker}-${turn.at ?? 0}`}>
+                        <div className="live-transcript-turn-meta">
+                          <strong>{turn.speaker === "interviewer" ? "Genie AI" : "You"}</strong>
+                          {Number.isFinite(turn.at) && <time>{new Date(turn.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>}
+                        </div>
+                        <p>{turn.text}</p>
+                        {turn.evaluation && (
+                          <small className="live-transcript-eval">
+                            <strong>{assessmentLabels[turn.evaluation.assessment] || "Evaluated"}:</strong> {turn.evaluation.feedback}
+                          </small>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
         {error && <p className="live-interview-error" role="alert">{error}</p>}
       </section>
