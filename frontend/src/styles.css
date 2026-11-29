@@ -1451,7 +1451,7 @@ button { cursor: pointer; }
 .smart-tools-header { margin-bottom: 20px; }
 .smart-tools-header h2 { margin: 4px 0 8px; color: #2e2c3a; font-size: 22px; }
 .smart-tools-header p { margin: 0; color: #8b8798; font-size: 15px; }
-.smart-tools-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.smart-tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .smart-tool-card { display: flex; align-items: center; gap: 16px; padding: 20px; border: 1px solid #eceaf1; border-radius: 16px; background: #fff; text-align: left; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); }
 .smart-tool-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); border-color: #ac9ae6; }
 .smart-tool-card.active { border-color: #7658d5; background: #f4f1fc; }

@@ -135,31 +135,6 @@ const smartTools = [
       </svg>
     ),
   },
-  {
-    id: "coding",
-    label: "Live Coding Round",
-    note: "Practice coding with AI-powered evaluation",
-    tone: "teal",
-    icon: (
-      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="g-coding" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#5eead4" />
-            <stop offset="100%" stopColor="#0d9488" />
-          </linearGradient>
-        </defs>
-        <ellipse cx="24" cy="42" rx="14" ry="3" fill="#99f6e4" opacity="0.4" />
-        <rect x="6" y="8" width="36" height="28" rx="4" fill="url(#g-coding)" />
-        <rect x="6" y="4" width="36" height="6" rx="3" fill="#115e59" />
-        {[12, 16, 20].map((x, i) => (
-          <circle key={x} cx={x} cy="7" r="2" fill={i === 0 ? "#f87171" : i === 1 ? "#fbbf24" : "#34d399"} />
-        ))}
-        <path d="M16 20 L12 24 L16 28" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M32 20 L36 24 L32 28" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <line x1="18" y1="30" x2="30" y2="18" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    ),
-  },
 ];
 
 function SmartToolCard({ tool, onClick, active }) {
@@ -191,8 +166,8 @@ export default function SmartInterviewTools({ onOpenTool, activeTool }) {
       <div className="smart-tools-header">
         <div>
           <span className="section-kicker">SMART INTERVIEW TOOLS</span>
-          <h2>7 AI-Powered Tools</h2>
-          <p>Access advanced AI-powered tools to enhance your interview practice</p>
+          <h2>Enhance Your Interview Practice</h2>
+          <p>Access advanced AI-powered tools to improve your interview performance</p>
         </div>
       </div>
       <div className="smart-tools-grid">
