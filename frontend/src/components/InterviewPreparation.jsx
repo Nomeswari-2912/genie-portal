@@ -63,6 +63,8 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
   const [interviewActive, setInterviewActive] = useState(false);
   const [interviewEnded, setInterviewEnded] = useState(false);
   const [sessionNonce, setSessionNonce] = useState(0);
+  const [analysis, setAnalysis] = useState(null);
+  const [prepared, setPrepared] = useState(false);
 
   const launchStages = [
     "Uploading your resume…",
@@ -89,6 +91,8 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     }
     setResumeError("");
     setResumeFile(file);
+    setPrepared(false);
+    setAnalysis(null);
   };
 
   const toggleVoice = () => {
@@ -123,6 +127,21 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       setResumeError("Required - Please upload your resume in PDF format");
       return;
     }
+
+    // Second click — resume already analyzed; launch the interview in place.
+    if (prepared) {
+      try {
+        localStorage.setItem("genie-interview-setup", JSON.stringify(interviewConfig));
+        localStorage.setItem("genie-interview-autostart", "1");
+      } catch {
+        // Storage unavailable — LiveInterview falls back to defaults.
+      }
+      setSessionNonce((n) => n + 1);
+      setInterviewEnded(false);
+      setInterviewActive(true);
+      return;
+    }
+
     setSubmitting(true);
     setLaunchStage(0);
     const stageTimer = window.setInterval(() => {
@@ -137,19 +156,28 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
       formData.append("additionalInfo", additionalInfo.trim());
       formData.append("jobDescription", jobDescription.trim());
 
-      await onSubmit(formData);
+      const result = await onSubmit(formData);
 
-      // Persist the interview config + autostart flag, then mount LiveInterview
-      // on this same page — no route navigation.
-      try {
-        localStorage.setItem("genie-interview-setup", JSON.stringify(interviewConfig));
-        localStorage.setItem("genie-interview-autostart", "1");
-      } catch {
-        // Storage unavailable — LiveInterview falls back to defaults.
+      // Autofill from the extracted resume profile — only empty fields are
+      // filled, and only http(s) URLs are accepted (never invented ones).
+      const profile = result?.profile;
+      if (profile && typeof profile === "object") {
+        const fillLink = (setter, value) => {
+          if (typeof value === "string" && /^https?:\/\//i.test(value.trim())) {
+            setter((current) => (current.trim() ? current : value.trim()));
+          }
+        };
+        fillLink(setLinkedin, profile.linkedin);
+        fillLink(setGithub, profile.github);
+        fillLink(setPortfolio, profile.portfolio);
+        if (typeof profile.suggestedRole === "string" && interviewRoleOptions.includes(profile.suggestedRole)) {
+          setRole(profile.suggestedRole);
+        }
+        setAnalysis({ fileName: result.fileName, profile });
+      } else {
+        setAnalysis(null);
       }
-      setSessionNonce((n) => n + 1);
-      setInterviewEnded(false);
-      setInterviewActive(true);
+      setPrepared(true);
     } catch (error) {
       setResumeError(error?.message || "Preparation failed. Please try again.");
     } finally {
@@ -266,6 +294,90 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               <h1>Interview Preparation</h1>
               <p>Upload your resume and provide additional information to prepare for your interview.</p>
             </header>
+
+            {analysis && (
+              <section className="resume-analysis" aria-label="Resume analysis result">
+                <div className="resume-analysis-head">
+                  <span className="resume-analysis-check" aria-hidden="true">✓</span>
+                  <div>
+                    <strong>Resume Successfully Analyzed</strong>
+                    <small>{analysis.fileName}{analysis.profile.name ? ` · ${analysis.profile.name}` : ""}</small>
+                  </div>
+                </div>
+                <div className="resume-analysis-grid">
+                  {(analysis.profile.email || analysis.profile.phone || analysis.profile.location) && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Contact</span>
+                      <p>{[analysis.profile.email, analysis.profile.phone, analysis.profile.location].filter(Boolean).join(" · ")}</p>
+                    </div>
+                  )}
+                  {analysis.profile.suggestedRole && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Suggested job role</span>
+                      <p><strong>{analysis.profile.suggestedRole}</strong> — editable below</p>
+                    </div>
+                  )}
+                  {analysis.profile.title && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Professional title</span>
+                      <p>{analysis.profile.title}</p>
+                    </div>
+                  )}
+                  {Array.isArray(analysis.profile.skills) && analysis.profile.skills.length > 0 && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Skills ({analysis.profile.skills.length})</span>
+                      <div className="resume-analysis-chips">
+                        {analysis.profile.skills.slice(0, 14).map((skill) => <span key={skill} className="resume-analysis-chip">{skill}</span>)}
+                      </div>
+                    </div>
+                  )}
+                  {Array.isArray(analysis.profile.projects) && analysis.profile.projects.length > 0 && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Projects ({analysis.profile.projects.length})</span>
+                      <ul className="resume-analysis-projects">
+                        {analysis.profile.projects.slice(0, 5).map((project, index) => (
+                          <li key={`${project.title}-${index}`}>
+                            <strong>{project.title}</strong>
+                            {project.technologies?.length > 0 && <small>{project.technologies.join(", ")}</small>}
+                            {project.description && <p>{project.description}</p>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {(Array.isArray(analysis.profile.experience) && analysis.profile.experience.length > 0) || (Array.isArray(analysis.profile.internships) && analysis.profile.internships.length > 0) ? (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Experience &amp; internships</span>
+                      <ul className="resume-analysis-projects">
+                        {[...(analysis.profile.experience || []), ...(analysis.profile.internships || [])].slice(0, 5).map((item, index) => (
+                          <li key={`${item.company}-${index}`}>
+                            <strong>{[item.role, item.company].filter(Boolean).join(" — ") || "Role"}</strong>
+                            {item.duration && <small>{item.duration}</small>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {analysis.profile.education && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Education</span>
+                      <p>{analysis.profile.education}</p>
+                    </div>
+                  )}
+                  {(analysis.profile.linkedin || analysis.profile.github || analysis.profile.portfolio) && (
+                    <div className="resume-analysis-block">
+                      <span className="resume-analysis-label">Professional links found</span>
+                      <p className="resume-analysis-links">
+                        {analysis.profile.linkedin && <a href={analysis.profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
+                        {analysis.profile.github && <a href={analysis.profile.github} target="_blank" rel="noreferrer">GitHub</a>}
+                        {analysis.profile.portfolio && <a href={analysis.profile.portfolio} target="_blank" rel="noreferrer">Portfolio</a>}
+                        <small> — autofilled into the links below; edit if needed</small>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
 
             <form className="preparation-form" onSubmit={handleSubmit}>
               <section className="preparation-section genieview-style">
@@ -425,8 +537,9 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
 
               <div className="preparation-actions genieview-style">
                 <button type="submit" className="primary-button" disabled={submitting || !resumeFile}>
-                  {submitting ? "Starting interview…" : "Submit & Start Interview"}
+                  {submitting ? "Analyzing resume…" : prepared ? "Start AI Interview →" : "Submit & Start Interview"}
                 </button>
+                {prepared && <p className="prep-prepared-hint">Review the extracted details above, adjust anything needed, then start your interview.</p>}
               </div>
             </form>
         </>

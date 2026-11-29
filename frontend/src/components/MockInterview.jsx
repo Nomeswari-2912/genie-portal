@@ -609,6 +609,12 @@ export default function MockInterview({ initialView = "workspace" }) {
       text: resumeText.slice(0, 6000),
       name: result?.fileName || formData.get("resume")?.name || "Uploaded resume",
     };
+    const profile = result?.profile && typeof result.profile === "object" && !Array.isArray(result.profile)
+      ? result.profile
+      : null;
+    const projectsText = Array.isArray(profile?.projects) && profile.projects.length
+      ? profile.projects.map((p) => `${p.title}${p.technologies?.length ? ` (${p.technologies.join(", ")})` : ""}${p.description ? ` — ${p.description}` : ""}`).join("; ")
+      : "";
     const resumeDetails = {
       linkedin: String(formData.get("linkedin") || "").trim(),
       github: String(formData.get("github") || "").trim(),
@@ -620,17 +626,25 @@ export default function MockInterview({ initialView = "workspace" }) {
     try {
       localStorage.setItem("genie-interview-resume", JSON.stringify(resumeUpload));
       localStorage.setItem("genie-resume-details", JSON.stringify({
-        skills: resumeDetails.topics,
-        projects: [],
-        experience: "",
-        education: "",
+        role: typeof profile?.title === "string" ? profile.title : "",
+        summary: [typeof profile?.summary === "string" ? profile.summary : "", projectsText].filter(Boolean).join("\n").slice(0, 1500),
+        skills: Array.isArray(profile?.skills) && profile.skills.length ? profile.skills : resumeDetails.topics,
+        projects: Array.isArray(profile?.projects) ? profile.projects : [],
+        experience: Array.isArray(profile?.experience)
+          ? profile.experience.map((e) => [e.role, e.company, e.duration].filter(Boolean).join(" at ")).filter(Boolean).join("; ")
+          : "",
+        internships: Array.isArray(profile?.internships)
+          ? profile.internships.map((i) => [i.role, i.company, i.duration].filter(Boolean).join(" at ")).filter(Boolean).join("; ")
+          : "",
+        education: typeof profile?.education === "string" ? profile.education : "",
+        certifications: typeof profile?.certifications === "string" ? profile.certifications : "",
         rawText: resumeUpload.text.slice(0, 4000),
       }));
       localStorage.setItem("genie-resume-links", JSON.stringify(resumeDetails));
     } catch {
       // Storage may be unavailable; interview still proceeds with in-memory data.
     }
-    return { fileName: resumeUpload.name, topics: resumeDetails.topics };
+    return { fileName: resumeUpload.name, topics: resumeDetails.topics, profile };
   };
 
   const handlePreparationNavigate = (itemId) => {

@@ -1105,7 +1105,87 @@ app.post("/api/extract-resume", (request, response, next) => {
     }
   }
 
-  response.json({ resume: summary, fileName: request.file.originalname || "resume", topics });
+  // Structured profile extraction — personal info, links, education, skills,
+  // projects, experience, and a suggested role for form autofill.
+  let profile = null;
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const upstream = await requestGeminiContent({
+        contents: [{
+          parts: [{
+            text: [
+              "Extract structured information from this resume. Return ONLY a JSON object, no markdown, using exactly these keys:",
+              '{"name":string|null,"email":string|null,"phone":string|null,"location":string|null,"linkedin":string|null,"github":string|null,"portfolio":string|null,"title":string|null,"summary":string|null,"skills":[string],"projects":[{"title":string,"description":string,"technologies":[string]}],"experience":[{"company":string,"role":string,"duration":string,"description":string}],"internships":[{"company":string,"role":string,"duration":string}],"education":string|null,"certifications":string|null,"suggestedRole":string|null}',
+              "Rules: use only information actually present in the resume — null or [] when absent. URLs must be exact http(s) URLs copied verbatim from the text; never invent or guess URLs. suggestedRole must be one of: UI/UX Designer, Software Developer, Python Developer, Java Developer, Frontend Developer, Backend Developer, Full Stack Developer, Data Analyst, AI/ML Engineer, Database Administrator, Cloud Engineer, Cybersecurity Engineer — or null if none fits.",
+              `Resume text:\n${resumeText.slice(0, 30000)}`,
+            ].join("\n\n"),
+          }],
+        }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 2500 },
+      });
+      if (upstream.ok) {
+        const result = await upstream.json();
+        const text = result?.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text || "")
+          .join("\n")
+          .trim();
+        const parsed = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim());
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = (value, max = 300) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+          const cleanUrl = (value) => {
+            const url = clean(value, 500);
+            return url && /^https?:\/\//i.test(url) ? url : null;
+          };
+          const cleanList = (value, max = 30) => Array.isArray(value)
+            ? value.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim().slice(0, 160)).slice(0, max)
+            : [];
+          profile = {
+            name: clean(parsed.name, 120),
+            email: clean(parsed.email, 160),
+            phone: clean(parsed.phone, 60),
+            location: clean(parsed.location, 160),
+            linkedin: cleanUrl(parsed.linkedin),
+            github: cleanUrl(parsed.github),
+            portfolio: cleanUrl(parsed.portfolio),
+            title: clean(parsed.title, 120),
+            summary: clean(parsed.summary, 1200),
+            skills: cleanList(parsed.skills),
+            projects: Array.isArray(parsed.projects)
+              ? parsed.projects.slice(0, 8).map((p) => ({
+                  title: clean(p?.title, 120) || "Project",
+                  description: clean(p?.description, 400) || "",
+                  technologies: cleanList(p?.technologies, 15),
+                }))
+              : [],
+            experience: Array.isArray(parsed.experience)
+              ? parsed.experience.slice(0, 8).map((e) => ({
+                  company: clean(e?.company, 120) || "",
+                  role: clean(e?.role, 120) || "",
+                  duration: clean(e?.duration, 60) || "",
+                  description: clean(e?.description, 400) || "",
+                }))
+              : [],
+            internships: Array.isArray(parsed.internships)
+              ? parsed.internships.slice(0, 6).map((i) => ({
+                  company: clean(i?.company, 120) || "",
+                  role: clean(i?.role, 120) || "",
+                  duration: clean(i?.duration, 60) || "",
+                }))
+              : [],
+            education: clean(parsed.education, 800),
+            certifications: clean(parsed.certifications, 500),
+            suggestedRole: clean(parsed.suggestedRole, 80),
+          };
+        }
+      } else {
+        console.warn("Gemini resume profile extraction returned", upstream.status);
+      }
+    } catch (error) {
+      console.warn("Gemini resume profile extraction failed; continuing without profile.", error);
+    }
+  }
+
+  response.json({ resume: summary, fileName: request.file.originalname || "resume", topics, profile });
 });
 
 app.post("/api/interview-practice-questions", (request, response, next) => {
