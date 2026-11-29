@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { interviewRoleOptions } from "./LiveInterview.jsx";
 import { apiFetch } from "../api.js";
+import { saveResumeProfile } from "../resumeProfile.js";
 
 const roles = interviewRoleOptions;
 const domains = [
@@ -96,6 +97,13 @@ export default function AdaptiveInterview({ onBack, onStart }) {
         localStorage.setItem("genie-interview-resume", JSON.stringify(payload));
         localStorage.setItem("genie-interview-resume-name", JSON.stringify(payload.name));
       } catch { /* ignore */ }
+      // Persist the structured profile so adaptive questions use real
+      // skills/projects/experience.
+      saveResumeProfile(result?.profile, {
+        resumeText: payload.text,
+        fileName: payload.name,
+        topics: Array.isArray(result?.topics) ? result.topics : [],
+      });
       setResumeName(payload.name);
     } catch (error) {
       setResumeError(error.message || "Could not upload the resume.");

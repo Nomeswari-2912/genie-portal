@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { interviewRoleOptions } from "./LiveInterview.jsx";
 import { apiFetch } from "../api.js";
+import { saveResumeProfile } from "../resumeProfile.js";
 
 const companies = [
   { name: "Deloitte", domain: "deloitte.com" },
@@ -140,6 +141,13 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
       } catch {
         // Storage may be unavailable.
       }
+      // Persist the structured profile so the interview uses real
+      // skills/projects/experience for question generation.
+      saveResumeProfile(result?.profile, {
+        resumeText: payload.text,
+        fileName: payload.name,
+        topics: Array.isArray(result?.topics) ? result.topics : [],
+      });
       setResumeName(payload.name);
     } catch (error) {
       setResumeError(error.message || "Could not upload the resume.");

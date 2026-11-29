@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import LiveInterview, { interviewRoleOptions } from "./LiveInterview.jsx";
 import { loadInterviewHistory, saveInterviewHistory } from "./InterviewHistory.jsx";
+import { buildProfileSummary } from "../resumeProfile.js";
 
 const typeOptions = ["Technical", "HR", "Behavioral", "Coding", "Mixed"];
 const experienceOptions = ["Fresher", "Junior", "Mid-level", "Senior"];
@@ -170,6 +171,21 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
         fillLink(setLinkedin, profile.linkedin);
         fillLink(setGithub, profile.github);
         fillLink(setPortfolio, profile.portfolio);
+        // Auto-fill Additional Information with a formatted profile summary —
+        // only when the user hasn't typed anything themselves.
+        const summary = buildProfileSummary(profile);
+        if (summary) {
+          setAdditionalInfo((current) => {
+            if (current.trim()) return current;
+            try {
+              const links = JSON.parse(localStorage.getItem("genie-resume-links") || "null");
+              if (links && typeof links === "object") {
+                localStorage.setItem("genie-resume-links", JSON.stringify({ ...links, additionalInfo: summary }));
+              }
+            } catch { /* ignore */ }
+            return summary;
+          });
+        }
         if (typeof profile.suggestedRole === "string" && interviewRoleOptions.includes(profile.suggestedRole)) {
           setRole(profile.suggestedRole);
         }
