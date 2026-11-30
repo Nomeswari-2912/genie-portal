@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createGuardrailMonitor, evaluateGuardrailPrompt } from "./guardrails.js";
 import { requestAiContent, isAiConfigured } from "./perplexity.js";
+import { buildUsageStats, buildUsageRecords, makeRange, RECORD_TYPES, filterSortPaginate } from "../shared/usageModel.js";
 import db from "./db.js";
 
 const backendDirectory = dirname(fileURLToPath(import.meta.url));
@@ -2597,179 +2598,80 @@ app.delete("/api/db/resumes/:userId/:resumeId", async (req, res) => {
 });
 
 // Usage Report — aggregates real activity across all DynamoDB tables.
-app.get("/api/usage/stats", async (req, res) => {
-  try {
-    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 0, 0), 3650);
-    const since = days > 0 ? Date.now() - days * 86400000 : 0;
-    const inRange = (iso) => {
-      if (!since) return true;
-      const time = new Date(iso || 0).getTime();
-      return Number.isFinite(time) && time >= since;
-    };
-    const userOf = (item) => (typeof item?.userId === "string" && item.userId.trim() ? item.userId : "default-user");
-    const stampOf = (item, fields) => {
-      for (const field of fields) {
-        const value = item?.[field];
-        const time = new Date(value || 0).getTime();
-        if (Number.isFinite(time) && time > 0) return value;
-      }
-      return null;
-    };
-
-    const [history, resumes, banks, progress, attendance, settings] = await Promise.all([
-      db.scanItems(db.TABLES.INTERVIEW_HISTORY),
-      db.scanItems(db.TABLES.RESUMES),
-      db.scanItems(db.TABLES.QUESTION_BANKS),
-      db.scanItems(db.TABLES.PRACTICE_PROGRESS),
-      db.scanItems(db.TABLES.ATTENDANCE),
-      db.scanItems(db.TABLES.INTERVIEW_SETTINGS),
-    ]);
-
-    const dbOnline = [history, resumes, banks, progress, attendance, settings]
-      .every((r) => r?.success !== false);
-
-    const items = {
+// Shared scans for the usage dashboard — both /api/usage/stats and
+// /api/usage/records read the same tables so numbers always match.
+async function scanUsageItems() {
+  const [history, resumes, banks, progress, attendance, settings] = await Promise.all([
+    db.scanItems(db.TABLES.INTERVIEW_HISTORY),
+    db.scanItems(db.TABLES.RESUMES),
+    db.scanItems(db.TABLES.QUESTION_BANKS),
+    db.scanItems(db.TABLES.PRACTICE_PROGRESS),
+    db.scanItems(db.TABLES.ATTENDANCE),
+    db.scanItems(db.TABLES.INTERVIEW_SETTINGS),
+  ]);
+  const results = [history, resumes, banks, progress, attendance, settings];
+  return {
+    dbOnline: results.every((r) => r?.success !== false),
+    items: {
       interviews: history?.items || [],
       resumes: resumes?.items || [],
       banks: banks?.items || [],
       progress: progress?.items || [],
       attendance: attendance?.items || [],
       settings: settings?.items || [],
-    };
+    },
+  };
+}
 
-    // Registered users = distinct userIds across every table (all-time).
-    const userPlans = new Map(); // userId -> plan
-    const notePlan = (userId, plan) => {
-      if (!userPlans.has(userId)) userPlans.set(userId, "free");
-      const current = userPlans.get(userId);
-      const isPaid = ["paid", "pro", "premium", "enterprise"].includes(String(plan || "").toLowerCase());
-      if (isPaid) userPlans.set(userId, "paid");
-      else if (current !== "paid") userPlans.set(userId, "free");
-    };
-    for (const item of items.settings) {
-      notePlan(userOf(item), item?.plan || item?.subscription || item?.tier);
-    }
-    for (const list of [items.interviews, items.resumes, items.banks, items.progress, items.attendance]) {
-      for (const item of list) notePlan(userOf(item), item?.plan);
-    }
-    if (!userPlans.size) userPlans.set("default-user", "free");
+function usageRangeFromQuery(req) {
+  const days = Math.min(Math.max(parseInt(req.query.days, 10) || 0, 0), 3650);
+  const from = req.query.from || null;
+  const to = req.query.to || null;
+  // No range requested -> null means "all time" (no filtering).
+  if (!days && !from && !to) return null;
+  return makeRange({ days, from, to });
+}
 
-    const users = {
-      total: userPlans.size,
-      free: [...userPlans.values()].filter((p) => p === "free").length,
-      paid: [...userPlans.values()].filter((p) => p === "paid").length,
-    };
-
-    // Voice/video interview users — closest real signal to "active listening" sessions.
-    const voiceUsers = new Set(
-      items.interviews
-        .filter((i) => ["voice", "video"].includes(String(i?.mode || "").toLowerCase()))
-        .map(userOf)
-    );
-
-    // Range-filtered metrics.
-    const metrics = {
-      interviews: items.interviews.filter((i) => inRange(stampOf(i, ["createdAt", "date", "updatedAt"]))).length,
-      resumes: items.resumes.filter((i) => inRange(stampOf(i, ["updatedAt", "createdAt"]))).length,
-      questionBanks: items.banks.filter((i) => inRange(stampOf(i, ["createdAt", "updatedAt"]))).length,
-      practiceModules: items.progress.filter((i) => inRange(stampOf(i, ["updatedAt"]))).length,
-      attendanceRecords: items.attendance.filter((i) => inRange(stampOf(i, ["updatedAt", "date"]))).length,
-    };
-
-    // Ratings from interview overall scores (all-time for stable average).
-    const scored = items.interviews.filter((i) => Number.isFinite(Number(i?.overall)));
-    const ratings = {
-      count: scored.length,
-      average: scored.length
-        ? Math.round((scored.reduce((sum, i) => sum + Number(i.overall), 0) / scored.length) * 10) / 10
-        : null,
-      distribution: [0, 0, 0, 0, 0], // 0-20, 21-40, 41-60, 61-80, 81-100
-    };
-    for (const i of scored) {
-      const bucket = Math.min(4, Math.floor(Number(i.overall) / 20));
-      ratings.distribution[bucket] += 1;
-    }
-
-    // Feedback — recent interviews that saved a detailed report.
-    const feedback = items.interviews
-      .filter((i) => typeof i?.report === "string" && i.report.trim())
-      .sort((a, b) => new Date(stampOf(b, ["createdAt", "date"]) || 0) - new Date(stampOf(a, ["createdAt", "date"]) || 0))
-      .slice(0, 8)
-      .map((i) => ({
-        id: i.interviewId || i.id,
-        role: i.role || "Mock Interview",
-        score: Number.isFinite(Number(i.overall)) ? Number(i.overall) : null,
-        date: stampOf(i, ["createdAt", "date"]),
-        snippet: i.report.trim().slice(0, 220),
-      }));
-
-    // Daily activity timeline — last 14 days.
-    const dayMs = 86400000;
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const timeline = [];
-    for (let d = 13; d >= 0; d--) {
-      const dayStart = todayStart.getTime() - d * dayMs;
-      const dayEnd = dayStart + dayMs;
-      const inDay = (iso) => {
-        const t = new Date(iso || 0).getTime();
-        return Number.isFinite(t) && t >= dayStart && t < dayEnd;
-      };
-      timeline.push({
-        date: new Date(dayStart).toISOString().slice(0, 10),
-        interviews: items.interviews.filter((i) => inDay(stampOf(i, ["createdAt", "date"]))).length,
-        resumes: items.resumes.filter((i) => inDay(stampOf(i, ["updatedAt", "createdAt"]))).length,
-        practice: items.progress.filter((i) => inDay(stampOf(i, ["updatedAt"]))).length,
-        attendance: items.attendance.filter((i) => inDay(stampOf(i, ["updatedAt", "date"]))).length,
-      });
-    }
-
-    // Recent activity feed across all tables.
-    const activity = [];
-    for (const i of items.interviews) {
-      const at = stampOf(i, ["createdAt", "date"]);
-      if (!at) continue;
-      activity.push({
-        type: "interview",
-        label: `Interview ${i.status === "terminated" || i.terminationReason ? "terminated" : "completed"} — ${i.role || "Mock Interview"}`,
-        userId: userOf(i),
-        at,
-        score: Number.isFinite(Number(i.overall)) ? Number(i.overall) : null,
-      });
-    }
-    for (const r of items.resumes) {
-      const at = stampOf(r, ["updatedAt", "createdAt"]);
-      if (!at) continue;
-      activity.push({ type: "resume", label: `Resume saved — ${r.title || "Untitled"}`, userId: userOf(r), at });
-    }
-    for (const b of items.banks) {
-      const at = stampOf(b, ["createdAt", "updatedAt"]);
-      if (!at) continue;
-      activity.push({ type: "questions", label: "Question bank generated", userId: userOf(b), at });
-    }
-    for (const p of items.progress) {
-      const at = stampOf(p, ["updatedAt"]);
-      if (!at) continue;
-      activity.push({ type: "practice", label: `Practice updated — ${p.moduleId || "module"}`, userId: userOf(p), at });
-    }
-    for (const a of items.attendance) {
-      const at = stampOf(a, ["updatedAt", "date"]);
-      if (!at) continue;
-      activity.push({ type: "attendance", label: `Attendance marked — ${a.date || ""}`, userId: userOf(a), at });
-    }
-    activity.sort((a, b) => new Date(b.at) - new Date(a.at));
-
+app.get("/api/usage/stats", async (req, res) => {
+  try {
+    const range = usageRangeFromQuery(req);
+    const { dbOnline, items } = await scanUsageItems();
+    const stats = buildUsageStats(items, range);
     res.json({
       generatedAt: new Date().toISOString(),
-      days: days || "all",
+      days: req.query.days || "all",
       dbOnline,
-      users,
-      voiceVideoUsers: voiceUsers.size,
-      metrics,
-      ratings,
-      feedback,
-      timeline,
-      activity: activity.slice(0, 20),
+      ...stats,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Drill-down records for every dashboard card/chart. Same range semantics
+// as /api/usage/stats; users/subscriptions are always all-time.
+app.get("/api/usage/records", async (req, res) => {
+  try {
+    const type = String(req.query.type || "");
+    if (!RECORD_TYPES[type]) {
+      res.status(400).json({ error: `Unknown record type "${type}". Valid: ${Object.keys(RECORD_TYPES).join(", ")}` });
+      return;
+    }
+    const range = usageRangeFromQuery(req);
+    const { dbOnline, items } = await scanUsageItems();
+    const records = buildUsageRecords(items, type, range) || [];
+    const q = typeof req.query.q === "string" ? req.query.q : "";
+    const sortKey = typeof req.query.sort === "string" ? req.query.sort : null;
+    const sortDir = req.query.dir === "asc" ? "asc" : "desc";
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(200, Math.max(1, parseInt(req.query.pageSize, 10) || 10));
+    const result = filterSortPaginate(records, { q, sortKey, sortDir, page, pageSize });
+    res.json({
+      type,
+      label: RECORD_TYPES[type].label,
+      dbOnline,
+      generatedAt: new Date().toISOString(),
+      ...result,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
