@@ -17,6 +17,7 @@
     "@aws-sdk/client-dynamodb": "^3.1179.0",
     "@aws-sdk/credential-providers": "^3.1179.0",
     "@aws-sdk/lib-dynamodb": "^3.1179.0",
+    "@ryoppippi/zig-win32-x64": "^0.14.0-dev.2456",
     "@vitejs/plugin-react": "^4.3.4",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

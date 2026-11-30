@@ -1320,6 +1320,42 @@ button { cursor: pointer; }
 .coding-complexity strong { color: #654ac2; }
 .coding-evaluation ul { margin: 8px 0 0; padding-left: 18px; color: #4c4957; font-size: 15.5px; line-height: 1.7; }
 
+/* Submission dashboard */
+.coding-submission { padding: 16px; display: grid; gap: 12px; }
+.coding-submission-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.coding-submission-heading h3 { margin: 0; color: #2e2c3a; font-size: 15.5px; }
+.coding-submission-heading h4 { margin: 0 0 8px; color: #2e2c3a; font-size: 15.5px; }
+.coding-submission-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.coding-lang-badge { padding: 3px 10px; border-radius: 999px; color: #654ac2; background: #f1ebfc; font-size: 14px; font-weight: 700; }
+.coding-compile-status { padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.coding-compile-status.passed { color: #3c7a58; background: #e9f6ee; }
+.coding-compile-status.failed { color: #a34a2a; background: #fdf0ea; }
+.coding-verdict-badge { padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.coding-verdict-badge.correct { color: #3c7a58; background: #e9f6ee; }
+.coding-verdict-badge.partially_correct { color: #9a6b1f; background: #fdf3e0; }
+.coding-verdict-badge.incorrect { color: #a34a2a; background: #fdf0ea; }
+.coding-submission-code { display: grid; gap: 6px; }
+.coding-submission-code > strong { color: #4c4957; font-size: 14px; }
+.coding-code-view { margin: 0; padding: 10px 0; border: 1px solid #eceaf1; border-radius: 9px; background: #1d1b2e; overflow-x: auto; }
+.coding-code-view code { display: block; font-family: "Consolas", "Courier New", monospace; font-size: 14px; line-height: 1.55; }
+.coding-code-line { display: flex; min-width: max-content; }
+.coding-line-no { flex: 0 0 38px; padding-right: 10px; text-align: right; color: #5a5870; user-select: none; }
+.coding-line-text { white-space: pre; color: #e8e6f2; }
+.tok-keyword { color: #c792ea; }
+.tok-string { color: #c3e88d; }
+.tok-number { color: #f78c6c; }
+.tok-comment { color: #676e95; font-style: italic; }
+.coding-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.coding-stat { padding: 9px 11px; border: 1px solid #eceaf1; border-radius: 9px; background: #faf9fd; display: grid; gap: 2px; }
+.coding-stat span { color: #a5a1b0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.coding-stat strong { color: #2e2c3a; font-size: 15.5px; }
+.coding-stat.passed strong { color: #3c7a58; }
+.coding-stat.failed strong { color: #a34a2a; }
+.coding-compile-error { padding: 10px 12px; border: 1px solid #f3d2c8; border-radius: 9px; background: #fdf3ee; display: grid; gap: 6px; }
+.coding-compile-error > strong { color: #a34a2a; font-size: 14px; }
+.coding-compile-error pre { margin: 0; padding: 8px 10px; border-radius: 7px; color: #a34a2a; background: #fff; font-family: "Consolas", "Courier New", monospace; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.coding-hint-text { margin: 0 !important; color: #8b8798 !important; font-size: 14px !important; }
+
 /* Speech analysis */
 .speech-meter { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 12px; border: 1px solid #eceaf1; border-radius: 10px; background: #faf9fd; }
 .speech-waveform { flex: 1 1 auto; width: 100%; height: 44px; display: block; }

@@ -7,3 +7,6 @@ frontend/dist/
 !.env.example
 dynamodb-data/
 .env-*
+
+# Local dev server log
+server.log
