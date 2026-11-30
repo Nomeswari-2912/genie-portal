@@ -6,8 +6,8 @@ echo ""
 # Check if .env exists
 if [ ! -f .env ]; then
     echo "ERROR: .env file not found!"
-    echo "Please create a .env file with your GEMINI_API_KEY."
-    echo "Example: GEMINI_API_KEY=\"your-api-key-here\""
+    echo "Please create a .env file with your MOONSHOT_API_KEY."
+    echo "Example: MOONSHOT_API_KEY=\"your-api-key-here\""
     exit 1
 fi
 

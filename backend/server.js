@@ -12,6 +12,7 @@ import { resolve, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createGuardrailMonitor, evaluateGuardrailPrompt } from "./guardrails.js";
+import { requestAiContent, isAiConfigured } from "./moonshot.js";
 import db from "./db.js";
 
 const backendDirectory = dirname(fileURLToPath(import.meta.url));
@@ -22,15 +23,7 @@ dotenv.config({ path: resolve(projectRoot, ".env") });
 
 const app = express();
 const httpServer = createHttpServer(app);
-const geminiRequestTimeoutMs = 20 * 1000;
-const geminiModels = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
 const guardrailMonitor = createGuardrailMonitor();
-const geminiSafetySettings = [
-  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-];
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 6, fieldSize: 150 * 1024 },
@@ -54,41 +47,6 @@ const interviewAudioUpload = multer({
     callback(new Error("Record your answer in a supported audio format and try again."));
   },
 });
-
-async function requestGeminiContent(payload) {
-  for (const [index, model] of geminiModels.entries()) {
-    let upstream;
-    try {
-      upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": process.env.GEMINI_API_KEY,
-        },
-        signal: AbortSignal.timeout(geminiRequestTimeoutMs),
-        body: JSON.stringify({
-          ...payload,
-          safetySettings: payload.safetySettings ?? geminiSafetySettings,
-        }),
-      });
-    } catch (error) {
-      if (index === 0 && error instanceof Error && error.name === "TimeoutError") {
-        console.warn(`Gemini model ${model} timed out; retrying with ${geminiModels[index + 1]}.`);
-        continue;
-      }
-      throw error;
-    }
-
-    if (![429, 503].includes(upstream.status) || index === geminiModels.length - 1) {
-      return upstream;
-    }
-
-    console.warn(`Gemini model ${model} returned HTTP ${upstream.status}; retrying with ${geminiModels[index + 1]}.`);
-    await upstream.body?.cancel();
-  }
-
-  throw new Error("Gemini request ended without a response.");
-}
 
 const atsUpload = multer({
   storage: multer.memoryStorage(),
@@ -433,8 +391,8 @@ app.post("/api/guardrails/playground", (request, response, next) => {
 });
 
 app.post("/api/solve-image", (request, response, next) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Genie answers are not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Genie answers are not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
   upload.single("image")(request, response, (error) => {
@@ -519,7 +477,7 @@ app.post("/api/solve-image", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [
         ...history.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] })),
         { role: "user", parts: userParts },
@@ -527,12 +485,12 @@ app.post("/api/solve-image", (request, response, next) => {
       generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
     });
   } catch (error) {
-    console.error("Could not reach the Gemini API.", error);
+    console.error("Could not reach the Moonshot API.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
         ? "Genie could not finish in time. Please try again shortly."
-        : "Could not reach Gemini. Check the server connection and try again.",
+        : "Could not reach Moonshot. Check the server connection and try again.",
     });
     return;
   }
@@ -541,20 +499,20 @@ app.post("/api/solve-image", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable response.", error);
-    response.status(502).json({ error: "Gemini returned an unreadable response. Please try again." });
+    console.error("Moonshot returned an unreadable response.", error);
+    response.status(502).json({ error: "Moonshot returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Gemini rejected the Genie answer request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the Genie answer request.", result.error?.message || upstream.statusText);
     response.status(502).json({
       error: upstream.status === 401 || upstream.status === 403
-        ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+        ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
         : hasImage
-          ? "Gemini could not answer this image. Try again with a clearer screenshot."
+          ? "Moonshot could not answer this image. Try again with a clearer screenshot."
           : "Genie could not answer this question. Please try again.",
     });
     return;
@@ -566,7 +524,7 @@ app.post("/api/solve-image", (request, response, next) => {
     .trim();
 
   if (!answer) {
-    console.error("Gemini returned no answer text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Moonshot returned no answer text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "Genie did not return an answer. Please try again." });
     return;
   }
@@ -628,8 +586,8 @@ app.post("/api/ats-score", (request, response, next) => {
 });
 
 app.post("/api/transcribe-interview-audio", (request, response, next) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Voice transcription is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Voice transcription is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
   interviewAudioUpload.single("audio")(request, response, (error) => {
@@ -651,7 +609,7 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{
         parts: [
           {
@@ -673,7 +631,7 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
       generationConfig: { temperature: 0, maxOutputTokens: 1200 },
     });
   } catch (error) {
-    console.error("Could not reach Gemini to transcribe the interview answer.", error);
+    console.error("Could not reach Moonshot to transcribe the interview answer.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -687,13 +645,13 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable audio transcription response.", error);
+    console.error("Moonshot returned an unreadable audio transcription response.", error);
     response.status(502).json({ error: "The transcription service returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Gemini rejected the interview audio.", result?.error?.message || upstream.status);
+    console.error("Moonshot rejected the interview audio.", result?.error?.message || upstream.status);
     response.status(upstream.status === 429 || upstream.status === 503 ? 503 : 502).json({
       error: "The transcription service could not process this recording. Try again or type your answer.",
     });
@@ -725,8 +683,8 @@ app.post("/api/interview-turn", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Live AI interviewing is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Live AI interviewing is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -901,7 +859,7 @@ app.post("/api/interview-turn", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.5,
@@ -910,7 +868,7 @@ app.post("/api/interview-turn", (request, response, next) => {
       },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for the live interview.", error);
+    console.error("Could not reach Moonshot for the live interview.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -924,16 +882,16 @@ app.post("/api/interview-turn", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable live interview response.", error);
+    console.error("Moonshot returned an unreadable live interview response.", error);
     response.status(502).json({ error: "The AI interviewer returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Gemini rejected the live interview request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the live interview request.", result.error?.message || upstream.statusText);
     response.status(502).json({
       error: upstream.status === 401 || upstream.status === 403
-        ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+        ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
         : "The AI interviewer could not respond. Please try again.",
@@ -946,7 +904,7 @@ app.post("/api/interview-turn", (request, response, next) => {
     .join("\n")
     .trim();
   if (!responseText) {
-    console.error("Gemini returned no live interview text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Moonshot returned no live interview text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "The AI interviewer did not return a response. Please try again." });
     return;
   }
@@ -955,12 +913,12 @@ app.post("/api/interview-turn", (request, response, next) => {
   try {
     interviewResult = JSON.parse(responseText);
   } catch (error) {
-    console.error("Gemini returned invalid JSON for a live interview turn.", error);
+    console.error("Moonshot returned invalid JSON for a live interview turn.", error);
     response.status(502).json({ error: "The AI interviewer returned an invalid evaluation. Please try again." });
     return;
   }
   if (typeof interviewResult.reply !== "string" || !interviewResult.reply.trim()) {
-    console.error("Gemini returned an invalid interviewer reply.");
+    console.error("Moonshot returned an invalid interviewer reply.");
     response.status(502).json({ error: "The AI interviewer did not return a valid question. Please try again." });
     return;
   }
@@ -986,7 +944,7 @@ app.post("/api/interview-turn", (request, response, next) => {
       Array.isArray(candidateEvaluation.improvements) &&
       candidateEvaluation.improvements.every((item) => typeof item === "string" && item.trim());
     if (!validAssessment || !validScores || !validText) {
-      console.error("Gemini returned an incomplete evaluation for a candidate answer.");
+      console.error("Moonshot returned an incomplete evaluation for a candidate answer.");
       response.status(502).json({ error: "Genie could not evaluate that answer. Please try again." });
       return;
     }
@@ -1018,8 +976,8 @@ app.post("/api/interview-questions", (request, response, next) => {
     next();
   });
 }, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Question generation is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Question generation is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -1090,12 +1048,12 @@ app.post("/api/interview-questions", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.6, maxOutputTokens: 3000, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for interview question generation.", error);
+    console.error("Could not reach Moonshot for interview question generation.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -1109,15 +1067,15 @@ app.post("/api/interview-questions", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable question-generation response.", error);
+    console.error("Moonshot returned an unreadable question-generation response.", error);
     response.status(502).json({ error: "The AI service returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Gemini rejected the question-generation request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the question-generation request.", result.error?.message || upstream.statusText);
     response.status(502).json({
       error: upstream.status === 401 || upstream.status === 403
-        ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+        ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
           : "The AI service could not generate questions. Please try again.",
@@ -1130,7 +1088,7 @@ app.post("/api/interview-questions", (request, response, next) => {
     .join("\n")
     .trim();
   if (!responseText) {
-    console.error("Gemini returned no question-generation text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Moonshot returned no question-generation text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "The AI service did not return any questions. Please try again." });
     return;
   }
@@ -1139,7 +1097,7 @@ app.post("/api/interview-questions", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText.replace(/^```(?:json)?|```$/g, "").trim());
   } catch (error) {
-    console.error("Gemini returned invalid JSON for question generation.", error);
+    console.error("Moonshot returned invalid JSON for question generation.", error);
     response.status(502).json({ error: "The AI service returned an invalid question list. Please try again." });
     return;
   }
@@ -1177,8 +1135,8 @@ app.post("/api/interview-chat", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "AI chat is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "AI chat is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -1226,12 +1184,12 @@ app.post("/api/interview-chat", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.4, maxOutputTokens: 800 },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for the interview chat.", error);
+    console.error("Could not reach Moonshot for the interview chat.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -1245,16 +1203,16 @@ app.post("/api/interview-chat", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable interview chat response.", error);
+    console.error("Moonshot returned an unreadable interview chat response.", error);
     response.status(502).json({ error: "Genie returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Gemini rejected the interview chat request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the interview chat request.", result.error?.message || upstream.statusText);
     response.status(502).json({
       error: upstream.status === 401 || upstream.status === 403
-        ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+        ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
         : "Genie could not respond. Please try again.",
@@ -1267,7 +1225,7 @@ app.post("/api/interview-chat", (request, response, next) => {
     .join("\n")
     .trim();
   if (!reply) {
-    console.error("Gemini returned no interview chat text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Moonshot returned no interview chat text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "Genie did not return a response. Please try again." });
     return;
   }
@@ -1314,9 +1272,9 @@ app.post("/api/extract-resume", (request, response, next) => {
   }
 
   let summary = resumeText.slice(0, 5500);
-  if (process.env.GEMINI_API_KEY) {
+  if (isAiConfigured()) {
     try {
-      const upstream = await requestGeminiContent({
+      const upstream = await requestAiContent({
         contents: [{
           parts: [{
             text: [
@@ -1338,10 +1296,10 @@ app.post("/api/extract-resume", (request, response, next) => {
           .trim();
         if (summarized) summary = summarized.slice(0, 5500);
       } else {
-        console.warn("Gemini could not summarize the resume; using extracted text.", upstream.status);
+        console.warn("Moonshot could not summarize the resume; using extracted text.", upstream.status);
       }
     } catch (error) {
-      console.warn("Gemini resume summary failed; using extracted text.", error);
+      console.warn("Moonshot resume summary failed; using extracted text.", error);
     }
   }
 
@@ -1349,9 +1307,9 @@ app.post("/api/extract-resume", (request, response, next) => {
   const jobDescription = typeof request.body?.jobDescription === "string"
     ? request.body.jobDescription.trim().slice(0, 8000)
     : "";
-  if (process.env.GEMINI_API_KEY) {
+  if (isAiConfigured()) {
     try {
-      const upstream = await requestGeminiContent({
+      const upstream = await requestAiContent({
         contents: [{
           parts: [{
             text: [
@@ -1377,16 +1335,16 @@ app.post("/api/extract-resume", (request, response, next) => {
         }
       }
     } catch (error) {
-      console.warn("Gemini interview topics generation failed.", error);
+      console.warn("Moonshot interview topics generation failed.", error);
     }
   }
 
   // Structured profile extraction — personal info, links, education, skills,
   // projects, experience, and a suggested role for form autofill.
   let profile = null;
-  if (process.env.GEMINI_API_KEY) {
+  if (isAiConfigured()) {
     try {
-      const upstream = await requestGeminiContent({
+      const upstream = await requestAiContent({
         contents: [{
           parts: [{
             text: [
@@ -1458,10 +1416,10 @@ app.post("/api/extract-resume", (request, response, next) => {
           };
         }
       } else {
-        console.warn("Gemini resume profile extraction returned", upstream.status);
+        console.warn("Moonshot resume profile extraction returned", upstream.status);
       }
     } catch (error) {
-      console.warn("Gemini resume profile extraction failed; continuing without profile.", error);
+      console.warn("Moonshot resume profile extraction failed; continuing without profile.", error);
     }
   }
 
@@ -1481,8 +1439,8 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Practice question generation is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Practice question generation is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -1510,12 +1468,12 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.7, maxOutputTokens: 500, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for practice questions.", error);
+    console.error("Could not reach Moonshot for practice questions.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -1529,13 +1487,13 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable practice-questions response.", error);
+    console.error("Moonshot returned an unreadable practice-questions response.", error);
     response.status(502).json({ error: "The practice generator returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Gemini rejected the practice-questions request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the practice-questions request.", result.error?.message || upstream.statusText);
     response.status(502).json({ error: "The practice generator could not respond. Please try again." });
     return;
   }
@@ -1548,7 +1506,7 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Gemini returned invalid JSON for practice questions.", error);
+    console.error("Moonshot returned invalid JSON for practice questions.", error);
     response.status(502).json({ error: "The practice generator returned an invalid response. Please try again." });
     return;
   }
@@ -1575,7 +1533,7 @@ app.post("/api/company-sample-questions", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
+  if (!isAiConfigured()) {
     response.status(503).json({ error: "Sample question generation is not configured." });
     return;
   }
@@ -1614,12 +1572,12 @@ app.post("/api/company-sample-questions", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for company sample questions.", error);
+    console.error("Could not reach Moonshot for company sample questions.", error);
     response.status(502).json({ error: "Could not reach the question generator. Please try again." });
     return;
   }
@@ -1810,8 +1768,8 @@ app.post("/api/code-problem", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Problem generation is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Problem generation is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { language, difficulty, topic } = request.body ?? {};
@@ -1834,12 +1792,12 @@ app.post("/api/code-problem", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.8, maxOutputTokens: 3000, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for code problem generation.", error);
+    console.error("Could not reach Moonshot for code problem generation.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "Problem generation timed out. Please try again." : "Could not reach the problem generator. Check the server connection and try again.",
@@ -1851,12 +1809,12 @@ app.post("/api/code-problem", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable code-problem response.", error);
+    console.error("Moonshot returned an unreadable code-problem response.", error);
     response.status(502).json({ error: "The problem generator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Gemini rejected the code-problem request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the code-problem request.", result.error?.message || upstream.statusText);
     response.status(502).json({ error: "The problem generator could not respond. Please try again." });
     return;
   }
@@ -1869,7 +1827,7 @@ app.post("/api/code-problem", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Gemini returned invalid JSON for code problem.", error);
+    console.error("Moonshot returned invalid JSON for code problem.", error);
     response.status(502).json({ error: "The problem generator returned an invalid response. Please try again." });
     return;
   }
@@ -1906,8 +1864,8 @@ app.post("/api/evaluate-code", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Code evaluation is not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Code evaluation is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { problem, language, code, results } = request.body ?? {};
@@ -1943,12 +1901,12 @@ app.post("/api/evaluate-code", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.4, maxOutputTokens: 1200, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for code evaluation.", error);
+    console.error("Could not reach Moonshot for code evaluation.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "Evaluation timed out. Please try again." : "Could not reach the evaluator. Check the server connection and try again.",
@@ -1960,12 +1918,12 @@ app.post("/api/evaluate-code", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable evaluation response.", error);
+    console.error("Moonshot returned an unreadable evaluation response.", error);
     response.status(502).json({ error: "The evaluator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Gemini rejected the code-evaluation request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the code-evaluation request.", result.error?.message || upstream.statusText);
     response.status(502).json({ error: "The evaluator could not respond. Please try again." });
     return;
   }
@@ -1978,7 +1936,7 @@ app.post("/api/evaluate-code", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Gemini returned invalid JSON for code evaluation.", error);
+    console.error("Moonshot returned invalid JSON for code evaluation.", error);
     response.status(502).json({ error: "The evaluator returned an invalid response. Please try again." });
     return;
   }
@@ -2009,8 +1967,8 @@ app.post("/api/interview-hint", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Hints are not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Hints are not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { question, role, level } = request.body ?? {};
@@ -2031,12 +1989,12 @@ app.post("/api/interview-hint", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.7, maxOutputTokens: 300, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for interview hint.", error);
+    console.error("Could not reach Moonshot for interview hint.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "The hint took too long. Please try again." : "Could not reach the hint generator. Check the server connection and try again.",
@@ -2048,12 +2006,12 @@ app.post("/api/interview-hint", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable hint response.", error);
+    console.error("Moonshot returned an unreadable hint response.", error);
     response.status(502).json({ error: "The hint generator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Gemini rejected the hint request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the hint request.", result.error?.message || upstream.statusText);
     response.status(502).json({ error: "The hint generator could not respond. Please try again." });
     return;
   }
@@ -2066,7 +2024,7 @@ app.post("/api/interview-hint", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Gemini returned invalid JSON for hint.", error);
+    console.error("Moonshot returned invalid JSON for hint.", error);
     response.status(502).json({ error: "The hint generator returned an invalid response. Please try again." });
     return;
   }
@@ -2089,8 +2047,8 @@ app.post("/api/answer-suggestions", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "Answer suggestions are not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "Answer suggestions are not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { question, answer, role, evaluation } = request.body ?? {};
@@ -2118,12 +2076,12 @@ app.post("/api/answer-suggestions", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.4, maxOutputTokens: 1600, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for answer suggestions.", error);
+    console.error("Could not reach Moonshot for answer suggestions.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "Suggestions took too long. Please try again." : "Could not reach the suggestion generator. Check the server connection and try again.",
@@ -2135,12 +2093,12 @@ app.post("/api/answer-suggestions", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Gemini returned an unreadable suggestions response.", error);
+    console.error("Moonshot returned an unreadable suggestions response.", error);
     response.status(502).json({ error: "The suggestion generator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Gemini rejected the suggestions request.", result.error?.message || upstream.statusText);
+    console.error("Moonshot rejected the suggestions request.", result.error?.message || upstream.statusText);
     response.status(502).json({ error: "The suggestion generator could not respond. Please try again." });
     return;
   }
@@ -2153,7 +2111,7 @@ app.post("/api/answer-suggestions", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Gemini returned invalid JSON for suggestions.", error);
+    console.error("Moonshot returned invalid JSON for suggestions.", error);
     response.status(502).json({ error: "The suggestion generator returned an invalid response. Please try again." });
     return;
   }
@@ -2212,8 +2170,8 @@ app.post("/api/resume/assist", (request, response, next) => {
     next();
   });
 }, async (request, response) => {
-  if (!process.env.GEMINI_API_KEY) {
-    response.status(503).json({ error: "AI resume tools are not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+  if (!isAiConfigured()) {
+    response.status(503).json({ error: "AI resume tools are not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -2300,12 +2258,12 @@ app.post("/api/resume/assist", (request, response, next) => {
 
     let upstream;
     try {
-      upstream = await requestGeminiContent({
+      upstream = await requestAiContent({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens },
       });
     } catch (error) {
-      console.error("Could not reach Gemini for resume assist.", error);
+      console.error("Could not reach Moonshot for resume assist.", error);
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       response.status(timedOut ? 504 : 502).json({
         error: timedOut ? "The AI request timed out. Try again shortly." : "Could not reach the AI service. Check the server connection and try again.",
@@ -2321,10 +2279,10 @@ app.post("/api/resume/assist", (request, response, next) => {
       return;
     }
     if (!upstream.ok) {
-      console.error("Gemini rejected the resume assist request.", result?.error?.message || upstream.status);
+      console.error("Moonshot rejected the resume assist request.", result?.error?.message || upstream.status);
       response.status(502).json({
         error: upstream.status === 401 || upstream.status === 403
-          ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+          ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
           : upstream.status === 429 || upstream.status === 503
             ? "The AI service is temporarily busy. Please try again shortly."
             : "The AI service could not process this request. Please try again.",
@@ -2360,12 +2318,12 @@ app.post("/api/resume/assist", (request, response, next) => {
 
   let upstream;
   try {
-    upstream = await requestGeminiContent({
+    upstream = await requestAiContent({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
     });
   } catch (error) {
-    console.error("Could not reach Gemini for resume assist.", error);
+    console.error("Could not reach Moonshot for resume assist.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "The AI request timed out. Try again shortly." : "Could not reach the AI service. Check the server connection and try again.",
@@ -2381,10 +2339,10 @@ app.post("/api/resume/assist", (request, response, next) => {
     return;
   }
   if (!upstream.ok) {
-    console.error("Gemini rejected the resume assist request.", result?.error?.message || upstream.status);
+    console.error("Moonshot rejected the resume assist request.", result?.error?.message || upstream.status);
     response.status(502).json({
       error: upstream.status === 401 || upstream.status === 403
-        ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+        ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "The AI service is temporarily busy. Please try again shortly."
           : "The AI service could not process this request. Please try again.",
