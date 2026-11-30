@@ -18,6 +18,9 @@ const DEFAULT_MODEL = "kimi-k3"; // current recommended model; supports image in
 const DEFAULT_TIMEOUT_MS = 30 * 1000;
 const MAX_ATTEMPTS = 3; // initial try + 2 retries for transient failures
 const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
+// Account-level billing/quota problems are not transient — they must not be
+// retried and should surface to the user as a clear "top up" message.
+const BILLING_PATTERN = /insufficient balance|suspended|recharge|billing|arrears|payment|no available quota|quota.{0,20}exceed/i;
 
 export function isAiConfigured() {
   return Boolean(process.env.MOONSHOT_API_KEY && process.env.MOONSHOT_API_KEY.trim());
@@ -191,6 +194,13 @@ export async function requestAiContent(payload = {}) {
     const status = upstream.status;
     const message = result?.error?.message || upstream.statusText || "Moonshot request failed.";
     console.warn(`Moonshot returned HTTP ${status}: ${message}`);
+
+    if (BILLING_PATTERN.test(message)) {
+      return jsonResponse(
+        { error: { message, type: "billing_error", code: result?.error?.code } },
+        402
+      );
+    }
 
     // Non-retryable client errors surface immediately.
     if (!RETRYABLE_STATUSES.has(status) || attempt === MAX_ATTEMPTS - 1) {

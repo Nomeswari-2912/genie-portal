@@ -506,8 +506,10 @@ app.post("/api/solve-image", (request, response, next) => {
 
   if (!upstream.ok) {
     console.error("Moonshot rejected the Genie answer request.", result.error?.message || upstream.statusText);
-    response.status(502).json({
-      error: upstream.status === 401 || upstream.status === 403
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : upstream.status === 401 || upstream.status === 403
         ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
@@ -652,8 +654,10 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
 
   if (!upstream.ok) {
     console.error("Moonshot rejected the interview audio.", result?.error?.message || upstream.status);
-    response.status(upstream.status === 429 || upstream.status === 503 ? 503 : 502).json({
-      error: "The transcription service could not process this recording. Try again or type your answer.",
+    response.status(upstream.status === 402 ? 402 : upstream.status === 429 || upstream.status === 503 ? 503 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The transcription service is unavailable. Check your Moonshot billing."
+        : "The transcription service could not process this recording. Try again or type your answer.",
     });
     return;
   }
@@ -889,8 +893,10 @@ app.post("/api/interview-turn", (request, response, next) => {
 
   if (!upstream.ok) {
     console.error("Moonshot rejected the live interview request.", result.error?.message || upstream.statusText);
-    response.status(502).json({
-      error: upstream.status === 401 || upstream.status === 403
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : upstream.status === 401 || upstream.status === 403
         ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
@@ -1073,8 +1079,10 @@ app.post("/api/interview-questions", (request, response, next) => {
   }
   if (!upstream.ok) {
     console.error("Moonshot rejected the question-generation request.", result.error?.message || upstream.statusText);
-    response.status(502).json({
-      error: upstream.status === 401 || upstream.status === 403
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : upstream.status === 401 || upstream.status === 403
         ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
@@ -1210,8 +1218,10 @@ app.post("/api/interview-chat", (request, response, next) => {
 
   if (!upstream.ok) {
     console.error("Moonshot rejected the interview chat request.", result.error?.message || upstream.statusText);
-    response.status(502).json({
-      error: upstream.status === 401 || upstream.status === 403
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : upstream.status === 401 || upstream.status === 403
         ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
@@ -1494,7 +1504,11 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
 
   if (!upstream.ok) {
     console.error("Moonshot rejected the practice-questions request.", result.error?.message || upstream.statusText);
-    response.status(502).json({ error: "The practice generator could not respond. Please try again." });
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : "The practice generator could not respond. Please try again.",
+    });
     return;
   }
 
@@ -1590,7 +1604,11 @@ app.post("/api/company-sample-questions", (request, response, next) => {
     return;
   }
   if (!upstream.ok) {
-    response.status(502).json({ error: "The question generator could not respond. Please try again." });
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : "The question generator could not respond. Please try again.",
+    });
     return;
   }
 
@@ -1815,7 +1833,11 @@ app.post("/api/code-problem", (request, response, next) => {
   }
   if (!upstream.ok) {
     console.error("Moonshot rejected the code-problem request.", result.error?.message || upstream.statusText);
-    response.status(502).json({ error: "The problem generator could not respond. Please try again." });
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : "The problem generator could not respond. Please try again.",
+    });
     return;
   }
 
@@ -1924,7 +1946,11 @@ app.post("/api/evaluate-code", (request, response, next) => {
   }
   if (!upstream.ok) {
     console.error("Moonshot rejected the code-evaluation request.", result.error?.message || upstream.statusText);
-    response.status(502).json({ error: "The evaluator could not respond. Please try again." });
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : "The evaluator could not respond. Please try again.",
+    });
     return;
   }
 
@@ -2012,7 +2038,11 @@ app.post("/api/interview-hint", (request, response, next) => {
   }
   if (!upstream.ok) {
     console.error("Moonshot rejected the hint request.", result.error?.message || upstream.statusText);
-    response.status(502).json({ error: "The hint generator could not respond. Please try again." });
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : "The hint generator could not respond. Please try again.",
+    });
     return;
   }
 
@@ -2099,7 +2129,11 @@ app.post("/api/answer-suggestions", (request, response, next) => {
   }
   if (!upstream.ok) {
     console.error("Moonshot rejected the suggestions request.", result.error?.message || upstream.statusText);
-    response.status(502).json({ error: "The suggestion generator could not respond. Please try again." });
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : "The suggestion generator could not respond. Please try again.",
+    });
     return;
   }
 
@@ -2280,8 +2314,10 @@ app.post("/api/resume/assist", (request, response, next) => {
     }
     if (!upstream.ok) {
       console.error("Moonshot rejected the resume assist request.", result?.error?.message || upstream.status);
-      response.status(502).json({
-        error: upstream.status === 401 || upstream.status === 403
+      response.status(upstream.status === 402 ? 402 : 502).json({
+        error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : upstream.status === 401 || upstream.status === 403
           ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
           : upstream.status === 429 || upstream.status === 503
             ? "The AI service is temporarily busy. Please try again shortly."
@@ -2340,8 +2376,10 @@ app.post("/api/resume/assist", (request, response, next) => {
   }
   if (!upstream.ok) {
     console.error("Moonshot rejected the resume assist request.", result?.error?.message || upstream.status);
-    response.status(502).json({
-      error: upstream.status === 401 || upstream.status === 403
+    response.status(upstream.status === 402 ? 402 : 502).json({
+      error: upstream.status === 402
+        ? result?.error?.message || "The AI service account needs attention. Check your Moonshot billing."
+        : upstream.status === 401 || upstream.status === 403
         ? "Moonshot could not authorize this request. Check MOONSHOT_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "The AI service is temporarily busy. Please try again shortly."
