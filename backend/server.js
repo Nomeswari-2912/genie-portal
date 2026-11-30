@@ -10,7 +10,7 @@ import { resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createGuardrailMonitor, evaluateGuardrailPrompt } from "./guardrails.js";
-import { requestAiContent, isAiConfigured } from "./perplexity.js";
+import { requestAiContent, isAiConfigured } from "./sarvam.js";
 import { CODE_LANGUAGE_IDS, CODE_LIMITS, executeSnippet, submitSnippet } from "./codeRunner.js";
 import { buildUsageStats, buildUsageRecords, makeRange, RECORD_TYPES, filterSortPaginate } from "../shared/usageModel.js";
 import db from "./db.js";
@@ -392,7 +392,7 @@ app.post("/api/guardrails/playground", (request, response, next) => {
 
 app.post("/api/solve-image", (request, response, next) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Genie answers are not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Genie answers are not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
   upload.single("image")(request, response, (error) => {
@@ -485,12 +485,12 @@ app.post("/api/solve-image", (request, response, next) => {
       generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
     });
   } catch (error) {
-    console.error("Could not reach the Perplexity API.", error);
+    console.error("Could not reach the Sarvam API.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
         ? "Genie could not finish in time. Please try again shortly."
-        : "Could not reach Perplexity. Check the server connection and try again.",
+        : "Could not reach Sarvam. Check the server connection and try again.",
     });
     return;
   }
@@ -499,22 +499,22 @@ app.post("/api/solve-image", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable response.", error);
-    response.status(502).json({ error: "Perplexity returned an unreadable response. Please try again." });
+    console.error("Sarvam returned an unreadable response.", error);
+    response.status(502).json({ error: "Sarvam returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Perplexity rejected the Genie answer request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the Genie answer request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : upstream.status === 401 || upstream.status === 403
-        ? "Perplexity could not authorize this request. Check PERPLEXITY_API_KEY in your local .env file."
+        ? "Sarvam could not authorize this request. Check SARVAM_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
         : hasImage
-          ? "Perplexity could not answer this image. Try again with a clearer screenshot."
+          ? "Sarvam could not answer this image. Try again with a clearer screenshot."
           : "Genie could not answer this question. Please try again.",
     });
     return;
@@ -526,7 +526,7 @@ app.post("/api/solve-image", (request, response, next) => {
     .trim();
 
   if (!answer) {
-    console.error("Perplexity returned no answer text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Sarvam returned no answer text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "Genie did not return an answer. Please try again." });
     return;
   }
@@ -589,7 +589,7 @@ app.post("/api/ats-score", (request, response, next) => {
 
 app.post("/api/transcribe-interview-audio", (request, response, next) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Voice transcription is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Voice transcription is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
   interviewAudioUpload.single("audio")(request, response, (error) => {
@@ -633,7 +633,7 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
       generationConfig: { temperature: 0, maxOutputTokens: 1200 },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity to transcribe the interview answer.", error);
+    console.error("Could not reach Sarvam to transcribe the interview answer.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -647,16 +647,16 @@ app.post("/api/transcribe-interview-audio", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable audio transcription response.", error);
+    console.error("Sarvam returned an unreadable audio transcription response.", error);
     response.status(502).json({ error: "The transcription service returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Perplexity rejected the interview audio.", result?.error?.message || upstream.status);
+    console.error("Sarvam rejected the interview audio.", result?.error?.message || upstream.status);
     response.status(upstream.status === 402 ? 402 : upstream.status === 429 || upstream.status === 503 ? 503 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The transcription service is unavailable. Check your Perplexity billing."
+        ? result?.error?.message || "The transcription service is unavailable. Check your Sarvam billing."
         : "The transcription service could not process this recording. Try again or type your answer.",
     });
     return;
@@ -688,7 +688,7 @@ app.post("/api/interview-turn", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Live AI interviewing is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Live AI interviewing is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -872,7 +872,7 @@ app.post("/api/interview-turn", (request, response, next) => {
       },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for the live interview.", error);
+    console.error("Could not reach Sarvam for the live interview.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -886,18 +886,18 @@ app.post("/api/interview-turn", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable live interview response.", error);
+    console.error("Sarvam returned an unreadable live interview response.", error);
     response.status(502).json({ error: "The AI interviewer returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Perplexity rejected the live interview request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the live interview request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : upstream.status === 401 || upstream.status === 403
-        ? "Perplexity could not authorize this request. Check PERPLEXITY_API_KEY in your local .env file."
+        ? "Sarvam could not authorize this request. Check SARVAM_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
         : "The AI interviewer could not respond. Please try again.",
@@ -910,7 +910,7 @@ app.post("/api/interview-turn", (request, response, next) => {
     .join("\n")
     .trim();
   if (!responseText) {
-    console.error("Perplexity returned no live interview text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Sarvam returned no live interview text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "The AI interviewer did not return a response. Please try again." });
     return;
   }
@@ -919,12 +919,12 @@ app.post("/api/interview-turn", (request, response, next) => {
   try {
     interviewResult = JSON.parse(responseText);
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for a live interview turn.", error);
+    console.error("Sarvam returned invalid JSON for a live interview turn.", error);
     response.status(502).json({ error: "The AI interviewer returned an invalid evaluation. Please try again." });
     return;
   }
   if (typeof interviewResult.reply !== "string" || !interviewResult.reply.trim()) {
-    console.error("Perplexity returned an invalid interviewer reply.");
+    console.error("Sarvam returned an invalid interviewer reply.");
     response.status(502).json({ error: "The AI interviewer did not return a valid question. Please try again." });
     return;
   }
@@ -950,7 +950,7 @@ app.post("/api/interview-turn", (request, response, next) => {
       Array.isArray(candidateEvaluation.improvements) &&
       candidateEvaluation.improvements.every((item) => typeof item === "string" && item.trim());
     if (!validAssessment || !validScores || !validText) {
-      console.error("Perplexity returned an incomplete evaluation for a candidate answer.");
+      console.error("Sarvam returned an incomplete evaluation for a candidate answer.");
       response.status(502).json({ error: "Genie could not evaluate that answer. Please try again." });
       return;
     }
@@ -983,7 +983,7 @@ app.post("/api/interview-questions", (request, response, next) => {
   });
 }, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Question generation is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Question generation is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -1059,7 +1059,7 @@ app.post("/api/interview-questions", (request, response, next) => {
       generationConfig: { temperature: 0.6, maxOutputTokens: 3000, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for interview question generation.", error);
+    console.error("Could not reach Sarvam for interview question generation.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -1073,17 +1073,17 @@ app.post("/api/interview-questions", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable question-generation response.", error);
+    console.error("Sarvam returned an unreadable question-generation response.", error);
     response.status(502).json({ error: "The AI service returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Perplexity rejected the question-generation request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the question-generation request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : upstream.status === 401 || upstream.status === 403
-        ? "Perplexity could not authorize this request. Check PERPLEXITY_API_KEY in your local .env file."
+        ? "Sarvam could not authorize this request. Check SARVAM_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
           : "The AI service could not generate questions. Please try again.",
@@ -1096,7 +1096,7 @@ app.post("/api/interview-questions", (request, response, next) => {
     .join("\n")
     .trim();
   if (!responseText) {
-    console.error("Perplexity returned no question-generation text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Sarvam returned no question-generation text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "The AI service did not return any questions. Please try again." });
     return;
   }
@@ -1105,7 +1105,7 @@ app.post("/api/interview-questions", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText.replace(/^```(?:json)?|```$/g, "").trim());
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for question generation.", error);
+    console.error("Sarvam returned invalid JSON for question generation.", error);
     response.status(502).json({ error: "The AI service returned an invalid question list. Please try again." });
     return;
   }
@@ -1144,7 +1144,7 @@ app.post("/api/interview-chat", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "AI chat is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "AI chat is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -1197,7 +1197,7 @@ app.post("/api/interview-chat", (request, response, next) => {
       generationConfig: { temperature: 0.4, maxOutputTokens: 800 },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for the interview chat.", error);
+    console.error("Could not reach Sarvam for the interview chat.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -1211,18 +1211,18 @@ app.post("/api/interview-chat", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable interview chat response.", error);
+    console.error("Sarvam returned an unreadable interview chat response.", error);
     response.status(502).json({ error: "Genie returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Perplexity rejected the interview chat request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the interview chat request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : upstream.status === 401 || upstream.status === 403
-        ? "Perplexity could not authorize this request. Check PERPLEXITY_API_KEY in your local .env file."
+        ? "Sarvam could not authorize this request. Check SARVAM_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "Genie is temporarily busy. Please try again shortly."
         : "Genie could not respond. Please try again.",
@@ -1235,7 +1235,7 @@ app.post("/api/interview-chat", (request, response, next) => {
     .join("\n")
     .trim();
   if (!reply) {
-    console.error("Perplexity returned no interview chat text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
+    console.error("Sarvam returned no interview chat text.", result.promptFeedback || result.candidates?.[0]?.finishReason);
     response.status(502).json({ error: "Genie did not return a response. Please try again." });
     return;
   }
@@ -1306,10 +1306,10 @@ app.post("/api/extract-resume", (request, response, next) => {
           .trim();
         if (summarized) summary = summarized.slice(0, 5500);
       } else {
-        console.warn("Perplexity could not summarize the resume; using extracted text.", upstream.status);
+        console.warn("Sarvam could not summarize the resume; using extracted text.", upstream.status);
       }
     } catch (error) {
-      console.warn("Perplexity resume summary failed; using extracted text.", error);
+      console.warn("Sarvam resume summary failed; using extracted text.", error);
     }
   }
 
@@ -1345,7 +1345,7 @@ app.post("/api/extract-resume", (request, response, next) => {
         }
       }
     } catch (error) {
-      console.warn("Perplexity interview topics generation failed.", error);
+      console.warn("Sarvam interview topics generation failed.", error);
     }
   }
 
@@ -1426,10 +1426,10 @@ app.post("/api/extract-resume", (request, response, next) => {
           };
         }
       } else {
-        console.warn("Perplexity resume profile extraction returned", upstream.status);
+        console.warn("Sarvam resume profile extraction returned", upstream.status);
       }
     } catch (error) {
-      console.warn("Perplexity resume profile extraction failed; continuing without profile.", error);
+      console.warn("Sarvam resume profile extraction failed; continuing without profile.", error);
     }
   }
 
@@ -1450,7 +1450,7 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Practice question generation is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Practice question generation is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -1483,7 +1483,7 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
       generationConfig: { temperature: 0.7, maxOutputTokens: 500, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for practice questions.", error);
+    console.error("Could not reach Sarvam for practice questions.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut
@@ -1497,16 +1497,16 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable practice-questions response.", error);
+    console.error("Sarvam returned an unreadable practice-questions response.", error);
     response.status(502).json({ error: "The practice generator returned an unreadable response. Please try again." });
     return;
   }
 
   if (!upstream.ok) {
-    console.error("Perplexity rejected the practice-questions request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the practice-questions request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : "The practice generator could not respond. Please try again.",
     });
     return;
@@ -1520,7 +1520,7 @@ app.post("/api/interview-practice-questions", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for practice questions.", error);
+    console.error("Sarvam returned invalid JSON for practice questions.", error);
     response.status(502).json({ error: "The practice generator returned an invalid response. Please try again." });
     return;
   }
@@ -1591,7 +1591,7 @@ app.post("/api/company-sample-questions", (request, response, next) => {
       generationConfig: { temperature: 0.7, maxOutputTokens: 2000, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for company sample questions.", error);
+    console.error("Could not reach Sarvam for company sample questions.", error);
     response.status(502).json({ error: "Could not reach the question generator. Please try again." });
     return;
   }
@@ -1606,7 +1606,7 @@ app.post("/api/company-sample-questions", (request, response, next) => {
   if (!upstream.ok) {
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : "The question generator could not respond. Please try again.",
     });
     return;
@@ -1709,7 +1709,7 @@ app.post("/api/code-problem", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Problem generation is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Problem generation is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { language, difficulty, topic } = request.body ?? {};
@@ -1737,7 +1737,7 @@ app.post("/api/code-problem", (request, response, next) => {
       generationConfig: { temperature: 0.8, maxOutputTokens: 3000, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for code problem generation.", error);
+    console.error("Could not reach Sarvam for code problem generation.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "Problem generation timed out. Please try again." : "Could not reach the problem generator. Check the server connection and try again.",
@@ -1749,15 +1749,15 @@ app.post("/api/code-problem", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable code-problem response.", error);
+    console.error("Sarvam returned an unreadable code-problem response.", error);
     response.status(502).json({ error: "The problem generator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Perplexity rejected the code-problem request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the code-problem request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : "The problem generator could not respond. Please try again.",
     });
     return;
@@ -1771,7 +1771,7 @@ app.post("/api/code-problem", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for code problem.", error);
+    console.error("Sarvam returned invalid JSON for code problem.", error);
     response.status(502).json({ error: "The problem generator returned an invalid response. Please try again." });
     return;
   }
@@ -1854,7 +1854,7 @@ app.post("/api/evaluate-code", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Code evaluation is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Code evaluation is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { problem, language, code, results, compileError, stats, executionMs } = request.body ?? {};
@@ -1920,7 +1920,7 @@ app.post("/api/evaluate-code", (request, response, next) => {
       generationConfig: { temperature: 0.4, maxOutputTokens: 1200, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for code evaluation.", error);
+    console.error("Could not reach Sarvam for code evaluation.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "Evaluation timed out. Please try again." : "Could not reach the evaluator. Check the server connection and try again.",
@@ -1932,15 +1932,15 @@ app.post("/api/evaluate-code", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable evaluation response.", error);
+    console.error("Sarvam returned an unreadable evaluation response.", error);
     response.status(502).json({ error: "The evaluator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Perplexity rejected the code-evaluation request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the code-evaluation request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : "The evaluator could not respond. Please try again.",
     });
     return;
@@ -1954,7 +1954,7 @@ app.post("/api/evaluate-code", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for code evaluation.", error);
+    console.error("Sarvam returned invalid JSON for code evaluation.", error);
     response.status(502).json({ error: "The evaluator returned an invalid response. Please try again." });
     return;
   }
@@ -1995,7 +1995,7 @@ app.post("/api/interview-hint", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Hints are not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Hints are not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { question, role, level } = request.body ?? {};
@@ -2021,7 +2021,7 @@ app.post("/api/interview-hint", (request, response, next) => {
       generationConfig: { temperature: 0.7, maxOutputTokens: 300, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for interview hint.", error);
+    console.error("Could not reach Sarvam for interview hint.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "The hint took too long. Please try again." : "Could not reach the hint generator. Check the server connection and try again.",
@@ -2033,15 +2033,15 @@ app.post("/api/interview-hint", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable hint response.", error);
+    console.error("Sarvam returned an unreadable hint response.", error);
     response.status(502).json({ error: "The hint generator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Perplexity rejected the hint request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the hint request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : "The hint generator could not respond. Please try again.",
     });
     return;
@@ -2055,7 +2055,7 @@ app.post("/api/interview-hint", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for hint.", error);
+    console.error("Sarvam returned invalid JSON for hint.", error);
     response.status(502).json({ error: "The hint generator returned an invalid response. Please try again." });
     return;
   }
@@ -2079,7 +2079,7 @@ app.post("/api/answer-suggestions", (request, response, next) => {
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "Answer suggestions are not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "Answer suggestions are not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
   const { question, answer, role, evaluation } = request.body ?? {};
@@ -2112,7 +2112,7 @@ app.post("/api/answer-suggestions", (request, response, next) => {
       generationConfig: { temperature: 0.4, maxOutputTokens: 1600, responseMimeType: "application/json" },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for answer suggestions.", error);
+    console.error("Could not reach Sarvam for answer suggestions.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "Suggestions took too long. Please try again." : "Could not reach the suggestion generator. Check the server connection and try again.",
@@ -2124,15 +2124,15 @@ app.post("/api/answer-suggestions", (request, response, next) => {
   try {
     result = await upstream.json();
   } catch (error) {
-    console.error("Perplexity returned an unreadable suggestions response.", error);
+    console.error("Sarvam returned an unreadable suggestions response.", error);
     response.status(502).json({ error: "The suggestion generator returned an unreadable response. Please try again." });
     return;
   }
   if (!upstream.ok) {
-    console.error("Perplexity rejected the suggestions request.", result.error?.message || upstream.statusText);
+    console.error("Sarvam rejected the suggestions request.", result.error?.message || upstream.statusText);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : "The suggestion generator could not respond. Please try again.",
     });
     return;
@@ -2146,7 +2146,7 @@ app.post("/api/answer-suggestions", (request, response, next) => {
   try {
     parsed = JSON.parse(responseText);
   } catch (error) {
-    console.error("Perplexity returned invalid JSON for suggestions.", error);
+    console.error("Sarvam returned invalid JSON for suggestions.", error);
     response.status(502).json({ error: "The suggestion generator returned an invalid response. Please try again." });
     return;
   }
@@ -2206,7 +2206,7 @@ app.post("/api/resume/assist", (request, response, next) => {
   });
 }, async (request, response) => {
   if (!isAiConfigured()) {
-    response.status(503).json({ error: "AI resume tools are not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." });
+    response.status(503).json({ error: "AI resume tools are not configured. Add SARVAM_API_KEY to your local .env file and restart the app." });
     return;
   }
 
@@ -2298,7 +2298,7 @@ app.post("/api/resume/assist", (request, response, next) => {
         generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens },
       });
     } catch (error) {
-      console.error("Could not reach Perplexity for resume assist.", error);
+      console.error("Could not reach Sarvam for resume assist.", error);
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       response.status(timedOut ? 504 : 502).json({
         error: timedOut ? "The AI request timed out. Try again shortly." : "Could not reach the AI service. Check the server connection and try again.",
@@ -2314,12 +2314,12 @@ app.post("/api/resume/assist", (request, response, next) => {
       return;
     }
     if (!upstream.ok) {
-      console.error("Perplexity rejected the resume assist request.", result?.error?.message || upstream.status);
+      console.error("Sarvam rejected the resume assist request.", result?.error?.message || upstream.status);
       response.status(upstream.status === 402 ? 402 : 502).json({
         error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : upstream.status === 401 || upstream.status === 403
-          ? "Perplexity could not authorize this request. Check PERPLEXITY_API_KEY in your local .env file."
+          ? "Sarvam could not authorize this request. Check SARVAM_API_KEY in your local .env file."
           : upstream.status === 429 || upstream.status === 503
             ? "The AI service is temporarily busy. Please try again shortly."
             : "The AI service could not process this request. Please try again.",
@@ -2360,7 +2360,7 @@ app.post("/api/resume/assist", (request, response, next) => {
       generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
     });
   } catch (error) {
-    console.error("Could not reach Perplexity for resume assist.", error);
+    console.error("Could not reach Sarvam for resume assist.", error);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     response.status(timedOut ? 504 : 502).json({
       error: timedOut ? "The AI request timed out. Try again shortly." : "Could not reach the AI service. Check the server connection and try again.",
@@ -2376,12 +2376,12 @@ app.post("/api/resume/assist", (request, response, next) => {
     return;
   }
   if (!upstream.ok) {
-    console.error("Perplexity rejected the resume assist request.", result?.error?.message || upstream.status);
+    console.error("Sarvam rejected the resume assist request.", result?.error?.message || upstream.status);
     response.status(upstream.status === 402 ? 402 : 502).json({
       error: upstream.status === 402
-        ? result?.error?.message || "The AI service account needs attention. Check your Perplexity billing."
+        ? result?.error?.message || "The AI service account needs attention. Check your Sarvam billing."
         : upstream.status === 401 || upstream.status === 403
-        ? "Perplexity could not authorize this request. Check PERPLEXITY_API_KEY in your local .env file."
+        ? "Sarvam could not authorize this request. Check SARVAM_API_KEY in your local .env file."
         : upstream.status === 429 || upstream.status === 503
           ? "The AI service is temporarily busy. Please try again shortly."
           : "The AI service could not process this request. Please try again.",

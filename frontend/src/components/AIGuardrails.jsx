@@ -236,7 +236,7 @@ function GuardrailsPlayground() {
           <p>{result.message}</p>
         </div>
       )}
-      <p className="guardrails-privacy-note">Playground prompts are checked locally against the guardrail rules. They are not sent to Gemini, stored, or counted in monitoring.</p>
+      <p className="guardrails-privacy-note">Playground prompts are checked locally against the guardrail rules. They are not sent to the AI provider, stored, or counted in monitoring.</p>
     </section>
   );
 }

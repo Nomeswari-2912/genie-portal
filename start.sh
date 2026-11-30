@@ -6,8 +6,8 @@ echo ""
 # Check if .env exists
 if [ ! -f .env ]; then
     echo "ERROR: .env file not found!"
-    echo "Please create a .env file with your PERPLEXITY_API_KEY."
-    echo "Example: PERPLEXITY_API_KEY=\"your-api-key-here\""
+    echo "Please create a .env file with your SARVAM_API_KEY."
+    echo "Example: SARVAM_API_KEY=\"your-api-key-here\""
     exit 1
 fi
 

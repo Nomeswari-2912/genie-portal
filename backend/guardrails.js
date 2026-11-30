@@ -66,7 +66,7 @@ export const guardrailPolicy = [
   { name: "Request text retention", value: "Not stored", detail: "Only decision, path, labels, and time are recorded for each request." },
   { name: "Recent activity history", value: "Last 30 requests", detail: "Older events are dropped; counters reset when the server restarts." },
   { name: "Inspection limit", value: "30,000 characters", detail: "Text beyond this length in a single request is not inspected." },
-  { name: "Provider safety filters", value: "Enabled", detail: "Gemini harm-category thresholds apply to generated responses." },
+  { name: "Provider safety filters", value: "Enabled", detail: "Provider-side safety filtering applies to generated responses." },
 ];
 
 function restrictedTopicMessage(category) {
@@ -103,7 +103,7 @@ export function createGuardrailMonitor() {
     { name: "Input validation", detail: "Request schemas, sizes, and roles are checked.", status: "Active" },
     { name: "Content moderation", detail: "High-risk requests are screened and provider safety filters are enabled.", status: "Active" },
     { name: "Privacy protection", detail: "Common personal-data patterns are flagged; request text is not retained.", status: "Active" },
-    { name: "Provider safety filters", detail: "Gemini applies harm-category safety thresholds to generated responses.", status: "Active" },
+    { name: "Provider safety filters", detail: "The AI provider applies its own safety filtering to generated responses.", status: "Active" },
   ];
 
   const middleware = (request, response, next) => {

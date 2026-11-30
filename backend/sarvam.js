@@ -1,37 +1,58 @@
-// Centralized Perplexity AI (Sonar) service.
+// Centralized Sarvam AI service.
 //
 // The rest of the backend was written against the Gemini generateContent
 // API. To keep every existing endpoint, prompt, and response parser working
 // unchanged, this module accepts the same Gemini-style payload
 //   { contents: [{ role, parts: [{ text } | { inline_data }] }],
-//     generationConfig: { temperature, maxOutputTokens, ... } }
-// translates it to the OpenAI-compatible Perplexity chat/completions format,
+//     generationConfig: { temperature, maxOutputTokens, responseMimeType, ... } }
+// translates it to Sarvam's OpenAI-compatible chat/completions format,
 // and returns a real Response whose JSON body is Gemini-shaped:
 //   { candidates: [{ content: { parts: [{ text }] }, finishReason }], ... }
 //
-// API docs: https://docs.perplexity.ai/docs/sonar/openai-compatibility
-//   POST {PERPLEXITY_BASE_URL}/chat/completions
-//   Authorization: Bearer $PERPLEXITY_API_KEY
+// API docs: https://docs.sarvam.ai/api-reference/chat/chat-completions-v2
+//   POST {SARVAM_BASE_URL}/v2/chat/completions
+//   api-subscription-key: $SARVAM_API_KEY   (Authorization: Bearer also works)
+//
+// Model routing:
+//   - text-only requests  -> SARVAM_MODEL            (default sarvam-105b)
+//   - requests with images -> SARVAM_VISION_MODEL    (default gemma4; the
+//     sarvam-105b chat models are text-only, while gemma4/glm5.3-flash/etc.
+//     accept inline image_url parts on /v2/chat/completions)
+//   - audio input is not supported by the chat API (same limitation as before)
 
-const DEFAULT_BASE_URL = "https://api.perplexity.ai";
-const DEFAULT_MODEL = "sonar"; // cheap general-purpose sonar model; use sonar-pro for higher quality
+const DEFAULT_BASE_URL = "https://api.sarvam.ai";
+const DEFAULT_MODEL = "sarvam-105b";          // flagship: reasoning, coding, 128K ctx
+const DEFAULT_VISION_MODEL = "gemma4";        // text + image on /v2
 const DEFAULT_TIMEOUT_MS = 30 * 1000;
 const MAX_ATTEMPTS = 3; // initial try + 2 retries for transient failures
 const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 // Account-level billing/quota problems are not transient — they must not be
 // retried and should surface to the user as a clear "top up" message.
-const BILLING_PATTERN = /insufficient balance|suspended|recharge|billing|arrears|payment|no available quota|quota.{0,20}exceed|credit/i;
+const BILLING_PATTERN = /insufficient|suspended|recharge|billing|arrears|payment|no available quota|quota.{0,20}exceed|credit|balance|top.?up|plan/i;
 
 export function isAiConfigured() {
-  return Boolean(process.env.PERPLEXITY_API_KEY && process.env.PERPLEXITY_API_KEY.trim());
+  return Boolean(process.env.SARVAM_API_KEY && process.env.SARVAM_API_KEY.trim());
 }
 
 export function aiModel() {
-  return (process.env.PERPLEXITY_MODEL || "").trim() || DEFAULT_MODEL;
+  return (process.env.SARVAM_MODEL || "").trim() || DEFAULT_MODEL;
+}
+
+function aiVisionModel() {
+  return (process.env.SARVAM_VISION_MODEL || "").trim() || DEFAULT_VISION_MODEL;
 }
 
 function aiBaseUrl() {
-  return (process.env.PERPLEXITY_BASE_URL || "").trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
+  return (process.env.SARVAM_BASE_URL || "").trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
+}
+
+// sarvam-105b thinks by default and reasoning tokens are billed as completion
+// tokens — with small max_tokens budgets the reply comes back empty. Default
+// to "none" (verified: content populates immediately, no reasoning overhead);
+// override with SARVAM_REASONING_EFFORT=low|minimal|medium|high|xhigh|max.
+function reasoningEffort() {
+  const value = (process.env.SARVAM_REASONING_EFFORT || "").trim().toLowerCase();
+  return ["none", "minimal", "low", "medium", "high", "xhigh", "max"].includes(value) ? value : "none";
 }
 
 // ---- Gemini payload -> OpenAI messages ------------------------------------
@@ -50,8 +71,11 @@ function partToOpenAI(part) {
       ? inline.mime_type.trim()
       : "application/octet-stream";
     if (mime.startsWith("audio/")) {
-      // Perplexity Sonar does not accept audio input.
+      // Sarvam chat completions do not accept audio input.
       return null;
+    }
+    if (!mime.startsWith("image/")) {
+      return null; // documents/video are not supported by the chat API
     }
     return { type: "image_url", image_url: { url: `data:${mime};base64,${inline.data}` } };
   }
@@ -64,6 +88,16 @@ function payloadHasAudio(contents) {
     Array.isArray(turn?.parts) && turn.parts.some((part) => {
       const mime = part?.inline_data?.mime_type;
       return typeof mime === "string" && mime.startsWith("audio/");
+    })
+  );
+}
+
+function payloadHasImage(contents) {
+  if (!Array.isArray(contents)) return false;
+  return contents.some((turn) =>
+    Array.isArray(turn?.parts) && turn.parts.some((part) => {
+      const mime = part?.inline_data?.mime_type;
+      return typeof mime === "string" && mime.startsWith("image/");
     })
   );
 }
@@ -104,7 +138,11 @@ function textFromOpenAIContent(content) {
 
 export function toGeminiShape(openaiJson) {
   const choice = openaiJson?.choices?.[0];
-  const text = textFromOpenAIContent(choice?.message?.content).trim();
+  const message = choice?.message || {};
+  // sarvam-105b may return an empty content when the token budget was spent
+  // on reasoning — fall back to reasoning_content rather than returning "".
+  const text = textFromOpenAIContent(message.content).trim()
+    || String(message.reasoning_content || "").trim();
   const usage = openaiJson?.usage;
   return {
     candidates: [{
@@ -135,7 +173,7 @@ function sleep(ms) {
 // ---- Main entry point --------------------------------------------------------
 
 /**
- * Drop-in replacement for the old requestGeminiContent().
+ * Drop-in replacement for the old requestGeminiContent()/requestAiContent().
  * Returns a Response with a Gemini-shaped JSON body on success,
  * or an OpenAI-style error body ({ error: { message } }) on failure —
  * both shapes are already understood by every existing endpoint.
@@ -143,7 +181,7 @@ function sleep(ms) {
 export async function requestAiContent(payload = {}) {
   if (!isAiConfigured()) {
     return jsonResponse(
-      { error: { message: "Perplexity AI is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." } },
+      { error: { message: "Sarvam AI is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." } },
       503
     );
   }
@@ -161,13 +199,21 @@ export async function requestAiContent(payload = {}) {
   }
 
   const generation = payload.generationConfig || {};
+  const hasImage = payloadHasImage(payload.contents);
+  const model = hasImage ? aiVisionModel() : aiModel();
   const requestBody = {
-    model: aiModel(),
+    model,
     messages,
     temperature: typeof generation.temperature === "number" ? generation.temperature : undefined,
     max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : undefined,
     top_p: typeof generation.topP === "number" ? generation.topP : undefined,
+    reasoning_effort: reasoningEffort(),
   };
+  // Gemini's responseMimeType: "application/json" maps to Sarvam's
+  // OpenAI-compatible JSON mode (prompts already demand JSON output).
+  if (generation.responseMimeType === "application/json") {
+    requestBody.response_format = { type: "json_object" };
+  }
   // Strip undefined so the API receives a clean payload.
   for (const key of Object.keys(requestBody)) {
     if (requestBody[key] === undefined) delete requestBody[key];
@@ -181,11 +227,12 @@ export async function requestAiContent(payload = {}) {
 
     let upstream;
     try {
-      upstream = await fetch(`${aiBaseUrl()}/chat/completions`, {
+      upstream = await fetch(`${aiBaseUrl()}/v2/chat/completions`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${process.env.PERPLEXITY_API_KEY}`,
+          // Sarvam's documented auth header; Bearer is also accepted.
+          "api-subscription-key": process.env.SARVAM_API_KEY,
         },
         signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
         body: JSON.stringify(requestBody),
@@ -193,7 +240,7 @@ export async function requestAiContent(payload = {}) {
     } catch (error) {
       lastError = error;
       const timedOut = error instanceof Error && error.name === "TimeoutError";
-      console.warn(`Perplexity request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt + 1}/${MAX_ATTEMPTS}.`);
+      console.warn(`Sarvam request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt + 1}/${MAX_ATTEMPTS}.`);
       continue; // retry network errors and timeouts
     }
 
@@ -209,13 +256,14 @@ export async function requestAiContent(payload = {}) {
     }
 
     const status = upstream.status;
-    const message = result?.error?.message || upstream.statusText || "Perplexity request failed.";
-    console.warn(`Perplexity returned HTTP ${status}: ${message}`);
+    const message = result?.error?.message || upstream.statusText || "Sarvam request failed.";
+    // Never log the API key — only the status and provider message.
+    console.warn(`Sarvam returned HTTP ${status}: ${message}`);
 
-    if (BILLING_PATTERN.test(message)) {
+    if (BILLING_PATTERN.test(message) || status === 402 || status === 403) {
       return jsonResponse(
         { error: { message, type: "billing_error", code: result?.error?.code } },
-        402
+        status === 403 ? 403 : 402
       );
     }
 

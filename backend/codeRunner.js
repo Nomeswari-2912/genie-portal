@@ -80,7 +80,7 @@ function zigLibDir() {
 
 // ---------- process runner -------------------------------------------------------
 
-// Child processes get a minimal environment — secrets like PERPLEXITY_API_KEY
+// Child processes get a minimal environment — secrets like SARVAM_API_KEY
 // must never leak into candidate code.
 const SAFE_ENV_KEYS = [
   "PATH", "Path", "PATHEXT", "COMSPEC", "SystemRoot", "SYSTEMROOT",
