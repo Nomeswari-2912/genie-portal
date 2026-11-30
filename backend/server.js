@@ -408,6 +408,10 @@ app.post("/api/solve-image", (request, response, next) => {
     next();
   });
 }, guardrailMonitor.enforceInput, async (request, response) => {
+  // Ensure request.body is always defined for multipart/form-data requests
+  if (!request.body) {
+    request.body = {};
+  }
   const message = typeof request.body.message === "string" ? request.body.message.trim() : "";
   if (message.length > 1000) {
     response.status(400).json({ error: "Keep your message to Genie under 1,000 characters." });
