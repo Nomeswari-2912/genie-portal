@@ -114,7 +114,7 @@ const smartTools = [
   },
   {
     id: "plan",
-    label: "Personalized Practice Plan",
+    label: "Progress Dashboard",
     note: "Skill-based practice recommendations",
     tone: "violet",
     icon: (
