@@ -1,37 +1,37 @@
-// Centralized Moonshot AI (Kimi) service.
+// Centralized Perplexity AI (Sonar) service.
 //
 // The rest of the backend was written against the Gemini generateContent
 // API. To keep every existing endpoint, prompt, and response parser working
 // unchanged, this module accepts the same Gemini-style payload
 //   { contents: [{ role, parts: [{ text } | { inline_data }] }],
 //     generationConfig: { temperature, maxOutputTokens, ... } }
-// translates it to the OpenAI-compatible Moonshot chat/completions format,
+// translates it to the OpenAI-compatible Perplexity chat/completions format,
 // and returns a real Response whose JSON body is Gemini-shaped:
 //   { candidates: [{ content: { parts: [{ text }] }, finishReason }], ... }
 //
-// API docs: https://platform.kimi.ai/docs/api/chat
-//   POST {MOONSHOT_BASE_URL}/chat/completions
-//   Authorization: Bearer $MOONSHOT_API_KEY
+// API docs: https://docs.perplexity.ai/docs/sonar/openai-compatibility
+//   POST {PERPLEXITY_BASE_URL}/chat/completions
+//   Authorization: Bearer $PERPLEXITY_API_KEY
 
-const DEFAULT_BASE_URL = "https://api.moonshot.ai/v1";
-const DEFAULT_MODEL = "kimi-k3"; // current recommended model; supports image input
+const DEFAULT_BASE_URL = "https://api.perplexity.ai";
+const DEFAULT_MODEL = "sonar"; // cheap general-purpose sonar model; use sonar-pro for higher quality
 const DEFAULT_TIMEOUT_MS = 30 * 1000;
 const MAX_ATTEMPTS = 3; // initial try + 2 retries for transient failures
 const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 // Account-level billing/quota problems are not transient — they must not be
 // retried and should surface to the user as a clear "top up" message.
-const BILLING_PATTERN = /insufficient balance|suspended|recharge|billing|arrears|payment|no available quota|quota.{0,20}exceed/i;
+const BILLING_PATTERN = /insufficient balance|suspended|recharge|billing|arrears|payment|no available quota|quota.{0,20}exceed|credit/i;
 
 export function isAiConfigured() {
-  return Boolean(process.env.MOONSHOT_API_KEY && process.env.MOONSHOT_API_KEY.trim());
+  return Boolean(process.env.PERPLEXITY_API_KEY && process.env.PERPLEXITY_API_KEY.trim());
 }
 
 export function aiModel() {
-  return (process.env.MOONSHOT_MODEL || "").trim() || DEFAULT_MODEL;
+  return (process.env.PERPLEXITY_MODEL || "").trim() || DEFAULT_MODEL;
 }
 
 function aiBaseUrl() {
-  return (process.env.MOONSHOT_BASE_URL || "").trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
+  return (process.env.PERPLEXITY_BASE_URL || "").trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
 }
 
 // ---- Gemini payload -> OpenAI messages ------------------------------------
@@ -50,12 +50,22 @@ function partToOpenAI(part) {
       ? inline.mime_type.trim()
       : "application/octet-stream";
     if (mime.startsWith("audio/")) {
-      const format = mime.split("/")[1]?.split(";")[0] || "wav";
-      return { type: "input_audio", input_audio: { data: inline.data, format } };
+      // Perplexity Sonar does not accept audio input.
+      return null;
     }
     return { type: "image_url", image_url: { url: `data:${mime};base64,${inline.data}` } };
   }
   return null;
+}
+
+function payloadHasAudio(contents) {
+  if (!Array.isArray(contents)) return false;
+  return contents.some((turn) =>
+    Array.isArray(turn?.parts) && turn.parts.some((part) => {
+      const mime = part?.inline_data?.mime_type;
+      return typeof mime === "string" && mime.startsWith("audio/");
+    })
+  );
 }
 
 export function toOpenAIMessages(contents) {
@@ -67,7 +77,7 @@ export function toOpenAIMessages(contents) {
     if (!converted.length) continue;
 
     // OpenAI accepts a plain string for text-only messages; multipart content
-    // (text + image/audio) must be an array of typed parts.
+    // (text + image) must be an array of typed parts.
     const isTextOnly = converted.every((part) => part.type === "text");
     messages.push({
       role: mapRole(turn?.role),
@@ -133,8 +143,15 @@ function sleep(ms) {
 export async function requestAiContent(payload = {}) {
   if (!isAiConfigured()) {
     return jsonResponse(
-      { error: { message: "Moonshot AI is not configured. Add MOONSHOT_API_KEY to your local .env file and restart the app." } },
+      { error: { message: "Perplexity AI is not configured. Add PERPLEXITY_API_KEY to your local .env file and restart the app." } },
       503
+    );
+  }
+
+  if (payloadHasAudio(payload.contents)) {
+    return jsonResponse(
+      { error: { message: "The configured AI provider does not support audio input. Type your answer instead of using voice." } },
+      400
     );
   }
 
@@ -168,7 +185,7 @@ export async function requestAiContent(payload = {}) {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${process.env.MOONSHOT_API_KEY}`,
+          authorization: `Bearer ${process.env.PERPLEXITY_API_KEY}`,
         },
         signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
         body: JSON.stringify(requestBody),
@@ -176,7 +193,7 @@ export async function requestAiContent(payload = {}) {
     } catch (error) {
       lastError = error;
       const timedOut = error instanceof Error && error.name === "TimeoutError";
-      console.warn(`Moonshot request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt + 1}/${MAX_ATTEMPTS}.`);
+      console.warn(`Perplexity request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt + 1}/${MAX_ATTEMPTS}.`);
       continue; // retry network errors and timeouts
     }
 
@@ -192,8 +209,8 @@ export async function requestAiContent(payload = {}) {
     }
 
     const status = upstream.status;
-    const message = result?.error?.message || upstream.statusText || "Moonshot request failed.";
-    console.warn(`Moonshot returned HTTP ${status}: ${message}`);
+    const message = result?.error?.message || upstream.statusText || "Perplexity request failed.";
+    console.warn(`Perplexity returned HTTP ${status}: ${message}`);
 
     if (BILLING_PATTERN.test(message)) {
       return jsonResponse(

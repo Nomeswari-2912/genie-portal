@@ -7,7 +7,7 @@ package manifest manages the shared Node.js dependencies and project commands.
 
 - `frontend/` contains the React/Vite application, styles, HTML entry point, and
   public assets.
-- `backend/` contains the Express API server and Moonshot AI integrations.
+- `backend/` contains the Express API server and Perplexity AI integrations.
 - `.env` stays at the repository root for local server configuration.
 
 ## Run locally
@@ -36,7 +36,7 @@ Build the frontend into `frontend/dist`:
 npm run build
 ```
 
-Set `MOONSHOT_API_KEY` in the root `.env` file to enable AI-backed features. Do not
+Set `PERPLEXITY_API_KEY` in the root `.env` file to enable AI-backed features. Do not
 commit `.env`.
 
 ## AI Safety & Guardrails

@@ -6,3 +6,4 @@ frontend/dist/
 .env.*
 !.env.example
 dynamodb-data/
+.env-*

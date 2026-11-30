@@ -5,8 +5,8 @@ echo.
 REM Check if .env exists
 if not exist .env (
     echo ERROR: .env file not found!
-    echo Please create a .env file with your MOONSHOT_API_KEY.
-    echo Example: MOONSHOT_API_KEY="your-api-key-here"
+    echo Please create a .env file with your PERPLEXITY_API_KEY.
+    echo Example: PERPLEXITY_API_KEY="your-api-key-here"
     pause
     exit /b 1
 )
