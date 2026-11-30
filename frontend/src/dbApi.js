@@ -203,6 +203,53 @@ const dbApi = {
       return { success: false, error: error.message };
     }
   },
+
+  // Resume Builder — multiple saved resumes per user
+  async getAllResumes(userId) {
+    try {
+      const response = await apiFetch(`/api/db/resumes/${userId}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error getting resumes:", error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  async getResume(userId, resumeId) {
+    try {
+      const response = await apiFetch(`/api/db/resumes/${userId}/${resumeId}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error getting resume:", error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  async saveResume(userId, resumeId, data) {
+    try {
+      const response = await apiFetch("/api/db/resumes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, resumeId, ...data }),
+      });
+      return await response.json();
+    } catch (error) {
+      console.error("Error saving resume:", error);
+      return { success: false, error: error.message };
+    }
+  },
+
+  async deleteResume(userId, resumeId) {
+    try {
+      const response = await apiFetch(`/api/db/resumes/${userId}/${resumeId}`, {
+        method: "DELETE",
+      });
+      return await response.json();
+    } catch (error) {
+      console.error("Error deleting resume:", error);
+      return { success: false, error: error.message };
+    }
+  },
 };
 
 export default dbApi;

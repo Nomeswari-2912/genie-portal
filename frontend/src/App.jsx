@@ -2,15 +2,16 @@ import React, { useEffect, useState } from "react";
 import GenieBot from "./components/GenieBot.jsx";
 import ResumeBuilder from "./components/ResumeBuilder.jsx";
 import MockInterview from "./components/MockInterview.jsx";
-import AttendanceReport from "./components/AttendanceReport.jsx";
+import UsageReport from "./components/UsageReport.jsx";
 import AIGuardrails, { SafetyWorkspace, safetyModules } from "./components/AIGuardrails.jsx";
 import SmartInterviewTools from "./components/SmartInterviewTools.jsx";
 
 const tools = [
   { id: "genie", label: "Genie Bot", icon: "✦", note: "Your career copilot" },
   { id: "interview", label: "AI Mock Interview", icon: "◉", note: "Practice with confidence" },
+  { id: "resume", label: "Resume Builder", icon: "", note: "Build & tailor resumes" },
   { id: "smarttools", label: "Smart Interview Tools", icon: "", note: "Enhance your practice" },
-  { id: "attendance", label: "Attendance Report", icon: "▦", note: "See your progress" },
+  { id: "usage", label: "Usage Report", icon: "▦", note: "Portal analytics" },
   { id: "guardrails", label: "AI Safety & Guardrails", icon: "⛨", note: "Monitor Genie safety" },
 ];
 
@@ -37,8 +38,9 @@ function SmartToolsWrapper() {
 const components = {
   genie: GenieBot,
   interview: MockInterview,
+  resume: ResumeBuilder,
   smarttools: SmartToolsWrapper,
-  attendance: AttendanceReport,
+  usage: UsageReport,
   guardrails: AIGuardrails,
 };
 
@@ -113,6 +115,7 @@ export default function App() {
               <span className={`nav-icon icon-${tool.id}`} aria-hidden="true">
                 {tool.id === "genie" ? <img className="genie-nav-mascot" src="/genie-mascot.png" alt="" /> :
                   tool.id === "interview" ? <img className="interview-nav-icon" src="/interview-nav-icon.jpe?v=1" alt="" /> :
+                    tool.id === "resume" ? <img className="resume-nav-icon" src="/resume-builder-icon.png" alt="" /> :
                     tool.id === "smarttools" ? (
                       <svg className="smarttools-nav-icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
                         <defs>
@@ -134,7 +137,7 @@ export default function App() {
                         <path d="M13 16 L15 14 L17 16 M13 20 L15 22 L17 20" stroke="#fff" strokeWidth="1.5" fill="none" strokeLinecap="round" />
                       </svg>
                     ) :
-                      tool.id === "attendance" ? <img className="attendance-nav-icon" src="/attendance-report-icon.png?v=5" alt="" /> :
+                      tool.id === "usage" ? <img className="attendance-nav-icon" src="/attendance-report-icon.png?v=5" alt="" /> :
                         tool.id === "guardrails" ? <img className="guardrails-nav-icon" src="/ai-guardrails-icon.png?v=1" alt="" /> : <span>{tool.icon}</span>}
               </span>
               <span>{tool.label}</span>

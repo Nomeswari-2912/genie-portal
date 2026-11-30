@@ -144,21 +144,62 @@ async function extractAtsDocument(file) {
   throw new Error("Upload a PDF, DOCX, or TXT resume and job description.");
 }
 
-function calculateAtsScore(resumeText, jobDescriptionText) {
-  const jobTokens = jobDescriptionText.toLowerCase().match(/c\+\+|c#|\.net|[a-z][a-z0-9+#.-]*/g) ?? [];
-  const keywords = [...new Set(jobTokens
+function extractJobKeywords(jobDescriptionText) {
+  const tokens = jobDescriptionText.toLowerCase().match(/c\+\+|c#|\.net|[a-z][a-z0-9+#.-]*/g) ?? [];
+  return [...new Set(tokens
     .map((token) => token.replace(/[.-]+$/, ""))
     .filter((token) => token.length >= 3 && !atsStopWords.has(token)))];
+}
+
+function atsKeywordCoverage(resumeText, keywords) {
+  const normalizedResume = ` ${resumeText.toLowerCase().replace(/[^a-z0-9+#.]+/g, " ")} `;
+  const matched = keywords.filter((keyword) => {
+    const normalizedKeyword = keyword.replace(/[^a-z0-9+#.]+/g, " ").trim();
+    return normalizedKeyword && normalizedResume.includes(` ${normalizedKeyword} `);
+  });
+  return { matched, missing: keywords.filter((keyword) => !matched.includes(keyword)) };
+}
+
+function calculateAtsScore(resumeText, jobDescriptionText) {
+  const keywords = extractJobKeywords(jobDescriptionText);
   if (!keywords.length) {
     throw new Error("The job description does not contain enough searchable keywords to calculate a score.");
   }
+  const { matched } = atsKeywordCoverage(resumeText, keywords);
+  return Math.round((matched.length / keywords.length) * 100);
+}
 
-  const normalizedResume = ` ${resumeText.toLowerCase().replace(/[^a-z0-9+#.]+/g, " ")} `;
-  const matchedCount = keywords.filter((keyword) => {
-    const normalizedKeyword = keyword.replace(/[^a-z0-9+#.]+/g, " ").trim();
-    return normalizedKeyword && normalizedResume.includes(` ${normalizedKeyword} `);
-  }).length;
-  return Math.round((matchedCount / keywords.length) * 100);
+// Serialize Resume Builder data into plain text for prompts and ATS checks.
+function serializeResumeForPrompt(resume) {
+  const lines = [];
+  const contact = resume?.contact || {};
+  const name = [contact.fullName, contact.title].filter(Boolean).join(" — ");
+  if (name) lines.push(`Name/Title: ${name}`);
+  const contactBits = [contact.email, contact.phone, contact.location, contact.linkedin, contact.github, contact.portfolio].filter(Boolean);
+  if (contactBits.length) lines.push(`Contact: ${contactBits.join(" | ")}`);
+  if (typeof resume?.summary === "string" && resume.summary.trim()) {
+    lines.push(`Summary: ${resume.summary.trim()}`);
+  }
+  const skills = Array.isArray(resume?.skills) ? resume.skills : [];
+  const skillText = skills.map((skill) => skill?.name || skill).filter(Boolean);
+  if (skillText.length) lines.push(`Skills: ${skillText.join(", ")}`);
+  for (const entry of Array.isArray(resume?.experience) ? resume.experience : []) {
+    const role = [entry?.role, entry?.company].filter(Boolean).join(" at ");
+    if (!role) continue;
+    lines.push(`Experience: ${role}${entry?.duration ? ` (${entry.duration})` : ""}`);
+    if (entry?.responsibilities) lines.push(`  Responsibilities: ${entry.responsibilities}`);
+    if (entry?.achievements) lines.push(`  Achievements: ${entry.achievements}`);
+  }
+  for (const entry of Array.isArray(resume?.education) ? resume.education : []) {
+    const edu = [entry?.degree, entry?.department, entry?.college].filter(Boolean).join(", ");
+    if (!edu) continue;
+    lines.push(`Education: ${edu}${entry?.year ? ` (${entry.year})` : ""}${entry?.cgpa ? ` — CGPA ${entry.cgpa}` : ""}`);
+  }
+  for (const entry of Array.isArray(resume?.certifications) ? resume.certifications : []) {
+    if (!entry?.name) continue;
+    lines.push(`Certification: ${entry.name}${entry?.issuer ? ` — ${entry.issuer}` : ""}${entry?.date ? ` (${entry.date})` : ""}`);
+  }
+  return lines.join("\n").slice(0, 12000);
 }
 
 const languageNames = {
@@ -2141,23 +2182,234 @@ app.use((error, _request, response, _next) => {
   response.status(400).json({ error: "The screenshot upload could not be processed. Choose a supported image and try again." });
 });
 
-const port = Number(process.env.PORT) || 5173;
+// Resume Builder AI assistant — summary generation, skill suggestions,
+// experience bullet improvement, and ATS analysis against a job description.
+const resumeAssistActions = new Set(["summary", "skills", "improve-experience", "ats-analysis", "structure-sections"]);
 
-if (process.env.NODE_ENV === "production") {
-  app.use(express.static(distDirectory));
-  app.get("*", (_request, response) => response.sendFile("index.html", { root: distDirectory }));
-} else {
-  const vite = await createViteServer({
-    root: frontendDirectory,
-    server: {
-      port,
-      middlewareMode: { server: httpServer },
-      hmr: { server: httpServer },
-    },
-    appType: "spa",
-  });
-  app.use(vite.middlewares);
+function cleanResumeAssistJson(text) {
+  const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(cleaned.slice(start, end + 1));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
+
+app.post("/api/resume/assist", (request, response, next) => {
+  express.json({ limit: "96kb" })(request, response, (error) => {
+    if (error) {
+      response.status(error.type === "entity.too.large" ? 413 : 400).json({
+        error: error.type === "entity.too.large"
+          ? "The resume data is too large. Shorten the fields and try again."
+          : "The request must contain valid JSON.",
+      });
+      return;
+    }
+    next();
+  });
+}, async (request, response) => {
+  if (!process.env.GEMINI_API_KEY) {
+    response.status(503).json({ error: "AI resume tools are not configured. Add GEMINI_API_KEY to your local .env file and restart the app." });
+    return;
+  }
+
+  const { action, resume, targetRole, jobDescription } = request.body ?? {};
+  if (!resumeAssistActions.has(action)) {
+    response.status(400).json({ error: "Unknown resume assistant action." });
+    return;
+  }
+  if (!resume || typeof resume !== "object" || Array.isArray(resume)) {
+    response.status(400).json({ error: "Resume data is required." });
+    return;
+  }
+
+  const resumeText = serializeResumeForPrompt(resume);
+  if (!resumeText.trim()) {
+    response.status(400).json({ error: "Fill in at least one resume section before using AI tools." });
+    return;
+  }
+
+  const role = typeof targetRole === "string" ? targetRole.trim().slice(0, 120) : "";
+  const jd = typeof jobDescription === "string" ? jobDescription.trim().slice(0, 12000) : "";
+
+  if (action === "ats-analysis" && !jd) {
+    response.status(400).json({ error: "Paste a job description before running the ATS analysis." });
+    return;
+  }
+
+  let prompt;
+  let maxTokens = 1600;
+  let expectJson = false;
+
+  if (action === "summary") {
+    prompt = [
+      "Write a professional resume summary (2-4 sentences, under 90 words) for the candidate below.",
+      role ? `Target role: ${role}.` : "Infer an appropriate professional framing from the resume.",
+      "Use only facts present in the resume — never invent experience, employers, or credentials. Emphasize strengths relevant to the target role. Write in first person implied (no 'I' needed is fine, but natural professional tone). Plain text only, no headings or bullet points.",
+      `Resume:\n${resumeText}`,
+    ].join("\n\n");
+  } else if (action === "skills") {
+    expectJson = true;
+    maxTokens = 2000;
+    prompt = [
+      "Suggest relevant skills for a resume based on the candidate and target role below.",
+      role ? `Target role: ${role}.` : "Infer the most likely target role from the resume.",
+      'Return ONLY a JSON object: {"categories":[{"name":"Programming Languages|Technical Skills|Frameworks|Tools and Technologies|Soft Skills","items":["skill1","skill2"]}]}.',
+      "Rules: only suggest skills the candidate plausibly has or is learning — do not fabricate senior-level expertise. Each category 3-8 items. Items must be short skill names. No markdown, no commentary.",
+      `Resume:\n${resumeText}`,
+    ].join("\n\n");
+  } else if (action === "structure-sections") {
+    expectJson = true;
+    maxTokens = 2000;
+    prompt = [
+      "The resume text below contains raw Education and/or Certification lines extracted from an uploaded resume.",
+      'Return ONLY a JSON object: {"education":[{"college":string,"degree":string,"department":string,"year":string,"cgpa":string}],"certifications":[{"name":string,"issuer":string,"date":string,"url":string}]}.',
+      "Rules: split combined text into separate entries when multiple degrees or certifications are listed. Use empty strings for missing fields. year = graduation/year only. cgpa = CGPA/percentage only. url = credential URL only if present in text — never invent URLs. If a section has no usable content, return an empty array for it. No markdown, no commentary.",
+      `Resume text:\n${resumeText}`,
+    ].join("\n\n");
+  } else if (action === "improve-experience") {
+    expectJson = true;
+    maxTokens = 2500;
+    const experience = Array.isArray(resume.experience) ? resume.experience : [];
+    prompt = [
+      "Improve the wording of these resume experience bullets. Return ONLY a JSON object: {\"entries\":[{\"index\":0,\"responsibilities\":\"improved text\",\"achievements\":\"improved text\"}]}.",
+      `There are ${experience.length} experience entries indexed 0 to ${experience.length - 1}. Include every index.`,
+      "Rules: rewrite each field as concise, professional bullet points starting with action verbs. Keep the same facts — NEVER invent employers, metrics, technologies, or achievements that are not already implied by the original text. Preserve meaning; improve clarity and impact. If a field is empty, keep it empty. Plain text inside JSON strings, no markdown.",
+      `Experience entries:\n${JSON.stringify(experience.map((entry, index) => ({ index, company: entry?.company, role: entry?.role, duration: entry?.duration, responsibilities: entry?.responsibilities, achievements: entry?.achievements }))).slice(0, 9000)}`,
+    ].join("\n\n");
+  } else {
+    // ats-analysis
+    expectJson = true;
+    maxTokens = 2500;
+    const keywords = extractJobKeywords(jd);
+    const { matched, missing } = keywords.length ? atsKeywordCoverage(resumeText, keywords) : { matched: [], missing: [] };
+    const coverage = keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0;
+
+    prompt = [
+      "You are an ATS (applicant tracking system) resume analyst. Compare the candidate resume below against the job description.",
+      'Return ONLY a JSON object with these keys: {"missingKeywords":["keyword",...],"summaryTips":["tip",...],"skillSuggestions":["skill",...],"bulletTips":["tip",...],"generalTips":["tip",...]}',
+      "Rules: missingKeywords = important job-description terms absent or weakly represented in the resume (max 15). summaryTips = concrete ways to align the summary with the role (max 5). skillSuggestions = relevant skills to add (max 10). bulletTips = ways to strengthen experience bullets with keywords already implied by the resume (max 6). generalTips = formatting/structure suggestions (max 5). No markdown, no commentary. Do not invent candidate experience.",
+      `Job description keywords detected: ${keywords.slice(0, 80).join(", ") || "none"}`,
+      `Job description:\n${jd}`,
+      `Resume:\n${resumeText}`,
+    ].join("\n\n");
+
+    let upstream;
+    try {
+      upstream = await requestGeminiContent({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens },
+      });
+    } catch (error) {
+      console.error("Could not reach Gemini for resume assist.", error);
+      const timedOut = error instanceof Error && error.name === "TimeoutError";
+      response.status(timedOut ? 504 : 502).json({
+        error: timedOut ? "The AI request timed out. Try again shortly." : "Could not reach the AI service. Check the server connection and try again.",
+      });
+      return;
+    }
+
+    let result;
+    try {
+      result = await upstream.json();
+    } catch {
+      response.status(502).json({ error: "The AI service returned an unreadable response. Please try again." });
+      return;
+    }
+    if (!upstream.ok) {
+      console.error("Gemini rejected the resume assist request.", result?.error?.message || upstream.status);
+      response.status(502).json({
+        error: upstream.status === 401 || upstream.status === 403
+          ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+          : upstream.status === 429 || upstream.status === 503
+            ? "The AI service is temporarily busy. Please try again shortly."
+            : "The AI service could not process this request. Please try again.",
+      });
+      return;
+    }
+
+    const text = result?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n").trim();
+    if (!text) {
+      response.status(502).json({ error: "The AI service did not return a response. Please try again." });
+      return;
+    }
+
+    const parsed = cleanResumeAssistJson(text);
+    const listOfStrings = (value, max) => Array.isArray(value)
+      ? value.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim().slice(0, 300)).slice(0, max)
+      : [];
+
+    response.json({
+      score: coverage,
+      keywordsTotal: keywords.length,
+      missingKeywords: missing.slice(0, 30),
+      analysis: parsed ? {
+        missingKeywords: listOfStrings(parsed.missingKeywords, 15),
+        summaryTips: listOfStrings(parsed.summaryTips, 5),
+        skillSuggestions: listOfStrings(parsed.skillSuggestions, 10),
+        bulletTips: listOfStrings(parsed.bulletTips, 6),
+        generalTips: listOfStrings(parsed.generalTips, 5),
+      } : null,
+    });
+    return;
+  }
+
+  let upstream;
+  try {
+    upstream = await requestGeminiContent({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
+    });
+  } catch (error) {
+    console.error("Could not reach Gemini for resume assist.", error);
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    response.status(timedOut ? 504 : 502).json({
+      error: timedOut ? "The AI request timed out. Try again shortly." : "Could not reach the AI service. Check the server connection and try again.",
+    });
+    return;
+  }
+
+  let result;
+  try {
+    result = await upstream.json();
+  } catch {
+    response.status(502).json({ error: "The AI service returned an unreadable response. Please try again." });
+    return;
+  }
+  if (!upstream.ok) {
+    console.error("Gemini rejected the resume assist request.", result?.error?.message || upstream.status);
+    response.status(502).json({
+      error: upstream.status === 401 || upstream.status === 403
+        ? "Gemini could not authorize this request. Check GEMINI_API_KEY in your local .env file."
+        : upstream.status === 429 || upstream.status === 503
+          ? "The AI service is temporarily busy. Please try again shortly."
+          : "The AI service could not process this request. Please try again.",
+    });
+    return;
+  }
+
+  const text = result?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n").trim();
+  if (!text) {
+    response.status(502).json({ error: "The AI service did not return a response. Please try again." });
+    return;
+  }
+
+  if (expectJson) {
+    const parsed = cleanResumeAssistJson(text);
+    if (!parsed) {
+      response.status(502).json({ error: "The AI service returned an unexpected format. Please try again." });
+      return;
+    }
+    response.json({ result: parsed });
+    return;
+  }
+
+  response.json({ result: text.slice(0, 2000) });
+});
 
 // Database API endpoints
 app.get("/api/db/interview-history/:userId", async (req, res) => {
@@ -2300,6 +2552,253 @@ app.post("/api/db/interview-settings", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+// Resume Builder endpoints — multiple saved resumes per user
+app.get("/api/db/resumes/:userId", async (req, res) => {
+  try {
+    const result = await db.getAllResumes(req.params.userId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/db/resumes/:userId/:resumeId", async (req, res) => {
+  try {
+    const result = await db.getResume(req.params.userId, req.params.resumeId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/db/resumes", async (req, res) => {
+  try {
+    const { userId, resumeId, ...data } = req.body;
+    if (typeof userId !== "string" || !userId.trim() || typeof resumeId !== "string" || !resumeId.trim()) {
+      res.status(400).json({ error: "userId and resumeId are required." });
+      return;
+    }
+    const serialized = JSON.stringify(data);
+    if (serialized.length > 200000) {
+      res.status(413).json({ error: "The resume is too large to save." });
+      return;
+    }
+    const result = await db.saveResume(userId.trim(), resumeId.trim().slice(0, 80), data);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.delete("/api/db/resumes/:userId/:resumeId", async (req, res) => {
+  try {
+    const result = await db.deleteResume(req.params.userId, req.params.resumeId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Usage Report — aggregates real activity across all DynamoDB tables.
+app.get("/api/usage/stats", async (req, res) => {
+  try {
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 0, 0), 3650);
+    const since = days > 0 ? Date.now() - days * 86400000 : 0;
+    const inRange = (iso) => {
+      if (!since) return true;
+      const time = new Date(iso || 0).getTime();
+      return Number.isFinite(time) && time >= since;
+    };
+    const userOf = (item) => (typeof item?.userId === "string" && item.userId.trim() ? item.userId : "default-user");
+    const stampOf = (item, fields) => {
+      for (const field of fields) {
+        const value = item?.[field];
+        const time = new Date(value || 0).getTime();
+        if (Number.isFinite(time) && time > 0) return value;
+      }
+      return null;
+    };
+
+    const [history, resumes, banks, progress, attendance, settings] = await Promise.all([
+      db.scanItems(db.TABLES.INTERVIEW_HISTORY),
+      db.scanItems(db.TABLES.RESUMES),
+      db.scanItems(db.TABLES.QUESTION_BANKS),
+      db.scanItems(db.TABLES.PRACTICE_PROGRESS),
+      db.scanItems(db.TABLES.ATTENDANCE),
+      db.scanItems(db.TABLES.INTERVIEW_SETTINGS),
+    ]);
+
+    const dbOnline = [history, resumes, banks, progress, attendance, settings]
+      .every((r) => r?.success !== false);
+
+    const items = {
+      interviews: history?.items || [],
+      resumes: resumes?.items || [],
+      banks: banks?.items || [],
+      progress: progress?.items || [],
+      attendance: attendance?.items || [],
+      settings: settings?.items || [],
+    };
+
+    // Registered users = distinct userIds across every table (all-time).
+    const userPlans = new Map(); // userId -> plan
+    const notePlan = (userId, plan) => {
+      if (!userPlans.has(userId)) userPlans.set(userId, "free");
+      const current = userPlans.get(userId);
+      const isPaid = ["paid", "pro", "premium", "enterprise"].includes(String(plan || "").toLowerCase());
+      if (isPaid) userPlans.set(userId, "paid");
+      else if (current !== "paid") userPlans.set(userId, "free");
+    };
+    for (const item of items.settings) {
+      notePlan(userOf(item), item?.plan || item?.subscription || item?.tier);
+    }
+    for (const list of [items.interviews, items.resumes, items.banks, items.progress, items.attendance]) {
+      for (const item of list) notePlan(userOf(item), item?.plan);
+    }
+    if (!userPlans.size) userPlans.set("default-user", "free");
+
+    const users = {
+      total: userPlans.size,
+      free: [...userPlans.values()].filter((p) => p === "free").length,
+      paid: [...userPlans.values()].filter((p) => p === "paid").length,
+    };
+
+    // Voice/video interview users — closest real signal to "active listening" sessions.
+    const voiceUsers = new Set(
+      items.interviews
+        .filter((i) => ["voice", "video"].includes(String(i?.mode || "").toLowerCase()))
+        .map(userOf)
+    );
+
+    // Range-filtered metrics.
+    const metrics = {
+      interviews: items.interviews.filter((i) => inRange(stampOf(i, ["createdAt", "date", "updatedAt"]))).length,
+      resumes: items.resumes.filter((i) => inRange(stampOf(i, ["updatedAt", "createdAt"]))).length,
+      questionBanks: items.banks.filter((i) => inRange(stampOf(i, ["createdAt", "updatedAt"]))).length,
+      practiceModules: items.progress.filter((i) => inRange(stampOf(i, ["updatedAt"]))).length,
+      attendanceRecords: items.attendance.filter((i) => inRange(stampOf(i, ["updatedAt", "date"]))).length,
+    };
+
+    // Ratings from interview overall scores (all-time for stable average).
+    const scored = items.interviews.filter((i) => Number.isFinite(Number(i?.overall)));
+    const ratings = {
+      count: scored.length,
+      average: scored.length
+        ? Math.round((scored.reduce((sum, i) => sum + Number(i.overall), 0) / scored.length) * 10) / 10
+        : null,
+      distribution: [0, 0, 0, 0, 0], // 0-20, 21-40, 41-60, 61-80, 81-100
+    };
+    for (const i of scored) {
+      const bucket = Math.min(4, Math.floor(Number(i.overall) / 20));
+      ratings.distribution[bucket] += 1;
+    }
+
+    // Feedback — recent interviews that saved a detailed report.
+    const feedback = items.interviews
+      .filter((i) => typeof i?.report === "string" && i.report.trim())
+      .sort((a, b) => new Date(stampOf(b, ["createdAt", "date"]) || 0) - new Date(stampOf(a, ["createdAt", "date"]) || 0))
+      .slice(0, 8)
+      .map((i) => ({
+        id: i.interviewId || i.id,
+        role: i.role || "Mock Interview",
+        score: Number.isFinite(Number(i.overall)) ? Number(i.overall) : null,
+        date: stampOf(i, ["createdAt", "date"]),
+        snippet: i.report.trim().slice(0, 220),
+      }));
+
+    // Daily activity timeline — last 14 days.
+    const dayMs = 86400000;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const timeline = [];
+    for (let d = 13; d >= 0; d--) {
+      const dayStart = todayStart.getTime() - d * dayMs;
+      const dayEnd = dayStart + dayMs;
+      const inDay = (iso) => {
+        const t = new Date(iso || 0).getTime();
+        return Number.isFinite(t) && t >= dayStart && t < dayEnd;
+      };
+      timeline.push({
+        date: new Date(dayStart).toISOString().slice(0, 10),
+        interviews: items.interviews.filter((i) => inDay(stampOf(i, ["createdAt", "date"]))).length,
+        resumes: items.resumes.filter((i) => inDay(stampOf(i, ["updatedAt", "createdAt"]))).length,
+        practice: items.progress.filter((i) => inDay(stampOf(i, ["updatedAt"]))).length,
+        attendance: items.attendance.filter((i) => inDay(stampOf(i, ["updatedAt", "date"]))).length,
+      });
+    }
+
+    // Recent activity feed across all tables.
+    const activity = [];
+    for (const i of items.interviews) {
+      const at = stampOf(i, ["createdAt", "date"]);
+      if (!at) continue;
+      activity.push({
+        type: "interview",
+        label: `Interview ${i.status === "terminated" || i.terminationReason ? "terminated" : "completed"} — ${i.role || "Mock Interview"}`,
+        userId: userOf(i),
+        at,
+        score: Number.isFinite(Number(i.overall)) ? Number(i.overall) : null,
+      });
+    }
+    for (const r of items.resumes) {
+      const at = stampOf(r, ["updatedAt", "createdAt"]);
+      if (!at) continue;
+      activity.push({ type: "resume", label: `Resume saved — ${r.title || "Untitled"}`, userId: userOf(r), at });
+    }
+    for (const b of items.banks) {
+      const at = stampOf(b, ["createdAt", "updatedAt"]);
+      if (!at) continue;
+      activity.push({ type: "questions", label: "Question bank generated", userId: userOf(b), at });
+    }
+    for (const p of items.progress) {
+      const at = stampOf(p, ["updatedAt"]);
+      if (!at) continue;
+      activity.push({ type: "practice", label: `Practice updated — ${p.moduleId || "module"}`, userId: userOf(p), at });
+    }
+    for (const a of items.attendance) {
+      const at = stampOf(a, ["updatedAt", "date"]);
+      if (!at) continue;
+      activity.push({ type: "attendance", label: `Attendance marked — ${a.date || ""}`, userId: userOf(a), at });
+    }
+    activity.sort((a, b) => new Date(b.at) - new Date(a.at));
+
+    res.json({
+      generatedAt: new Date().toISOString(),
+      days: days || "all",
+      dbOnline,
+      users,
+      voiceVideoUsers: voiceUsers.size,
+      metrics,
+      ratings,
+      feedback,
+      timeline,
+      activity: activity.slice(0, 20),
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+const port = Number(process.env.PORT) || 5173;
+
+// Static/SPA fallback and Vite dev middleware must be registered AFTER all
+// /api routes — otherwise they intercept API requests (notably POST /api/db/*).
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(distDirectory));
+  app.get("*", (_request, response) => response.sendFile("index.html", { root: distDirectory }));
+} else {
+  const vite = await createViteServer({
+    root: frontendDirectory,
+    server: {
+      port,
+      middlewareMode: { server: httpServer },
+      hmr: { server: httpServer },
+    },
+    appType: "spa",
+  });
+  app.use(vite.middlewares);
+}
 
 const onServerReady = () => {
   const url = `http://127.0.0.1:${port}`;

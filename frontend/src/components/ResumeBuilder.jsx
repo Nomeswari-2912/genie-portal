@@ -1,278 +1,456 @@
-import React, { useEffect, useRef, useState } from "react";
-import CareerDashboard from "./CareerDashboard.jsx";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "../api.js";
+import dbApi from "../dbApi.js";
+import ResumeForm from "./resume-builder/ResumeForm.jsx";
+import ResumePreview from "./resume-builder/ResumePreview.jsx";
+import AtsOptimizer from "./resume-builder/AtsOptimizer.jsx";
+import { downloadResumePdf } from "./resume-builder/printResume.js";
+import {
+  RESUME_SECTIONS,
+  SKILL_CATEGORIES,
+  createEmptyResume,
+  createResumeMeta,
+  normalizeResumeData,
+  normalizeResumeMeta,
+  uid,
+} from "./resume-builder/resumeData.js";
+import "./resume-builder/ResumeBuilder.css";
 
-const initialResume = {
-  name: "Vaka Nomeswari",
-  role: "Product Designer",
-  email: "",
-  location: "",
-  summary: "Curious product designer with 4+ years of experience turning complex problems into simple, thoughtful digital experiences.",
-  skills: "Product strategy, UX research, Figma, Prototyping, Design systems",
-  experience: "",
-  internships: "",
-  education: "",
-  certifications: "",
-};
+const USER_ID = "default-user";
+const STORAGE_KEY = "genie-resume-builder-resumes";
 
-const resumeStorageKey = "genie-resume-details";
-
-function loadResume() {
-  let savedDetails = {};
+function readLocalResumes() {
   try {
-    const stored = localStorage.getItem(resumeStorageKey);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        savedDetails = parsed;
-      } else {
-        console.error("Saved resume details have an invalid format.");
-      }
-    }
-  } catch (error) {
-    console.error("Could not load saved resume details.", error);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeResumeMeta).filter(Boolean) : [];
+  } catch {
+    return [];
   }
+}
 
-  const resume = Object.fromEntries(
-    Object.keys(initialResume).map((field) => [
-      field,
-      typeof savedDetails[field] === "string" && !(field === "name" && savedDetails[field] === "Alex Morgan")
-        ? savedDetails[field]
-        : initialResume[field],
-    ]),
-  );
-  const savedSkills = localStorage.getItem("genie-resume-skills");
-  resume.skills = [...new Set([...resume.skills.split(","), ...(savedSkills ?? "").split(",")]
-    .map((skill) => skill.trim())
-    .filter(Boolean))].join(", ");
-  return resume;
+function writeLocalResumes(resumes) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(resumes));
+  } catch (error) {
+    console.error("Could not save resumes locally.", error);
+  }
+}
+
+async function callAssist(payload) {
+  const response = await apiFetch("/api/resume/assist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body?.error || "The AI request failed. Please try again.");
+  }
+  return body;
 }
 
 export default function ResumeBuilder() {
-  const [view, setView] = useState("dashboard");
-  const [resume, setResume] = useState(loadResume);
-  const [isEditing, setIsEditing] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
-  const [resumeFile, setResumeFile] = useState(null);
-  const [jobDescription, setJobDescription] = useState("");
-  const [atsScore, setAtsScore] = useState(0);
-  const [atsStatus, setAtsStatus] = useState("idle");
-  const [atsError, setAtsError] = useState("");
-  const resumeUploadRef = useRef(null);
-  const atsRequestRef = useRef(null);
-  const atsTimerRef = useRef(null);
-  const update = (field) => (event) => setResume((current) => ({ ...current, [field]: event.target.value }));
-  const skills = resume.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
-  const experienceEntries = resume.experience.split("\n").map((entry) => entry.trim()).filter(Boolean);
-  const internshipEntries = resume.internships.split("\n").map((entry) => entry.trim()).filter(Boolean);
-  const educationEntries = resume.education.split("\n").map((entry) => entry.trim()).filter(Boolean);
-  const certificationEntries = resume.certifications.split("\n").map((entry) => entry.trim()).filter(Boolean);
+  const [resumes, setResumes] = useState([]);
+  const [currentId, setCurrentId] = useState(null);
+  const [section, setSection] = useState("template");
+  const [aiBusy, setAiBusy] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [atsOpen, setAtsOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | error
+  const [banner, setBanner] = useState(null); // {type, text}
 
+  const current = useMemo(
+    () => resumes.find((r) => r.resumeId === currentId) || null,
+    [resumes, currentId]
+  );
+  const data = current?.data || createEmptyResume();
+  const template = current?.template || "modern";
+
+  // Load saved resumes on mount — DynamoDB first, localStorage fallback.
   useEffect(() => {
-    atsRequestRef.current?.abort();
-    setAtsScore(0);
-    setAtsError("");
-    setAtsStatus("idle");
-    if (!resumeFile || !jobDescription.trim()) return undefined;
-
-    atsTimerRef.current = window.setTimeout(async () => {
-      atsTimerRef.current = null;
-      const controller = new AbortController();
-      atsRequestRef.current = controller;
-      setAtsStatus("loading");
-      const formData = new FormData();
-      formData.append("resume", resumeFile);
-      formData.append("jobDescription", jobDescription.trim());
-
+    let cancelled = false;
+    (async () => {
       try {
-        const response = await fetch("/api/ats-score", { method: "POST", body: formData, signal: controller.signal });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not calculate the ATS score.");
-        if (!Number.isInteger(result.score) || result.score < 0 || result.score > 100) {
-          throw new Error("The ATS score response was invalid. Please try again.");
+        const result = await dbApi.getAllResumes(USER_ID);
+        if (cancelled) return;
+        const items = result?.success && Array.isArray(result.items) ? result.items : [];
+        const loaded = items.map(normalizeResumeMeta).filter(Boolean);
+        if (loaded.length) {
+          setResumes(loaded);
+          setCurrentId(loaded[0].resumeId);
+          return;
         }
-        setAtsScore(result.score);
-        setAtsStatus("done");
       } catch (error) {
-        if (error.name === "AbortError") return;
-        console.error("Could not calculate an ATS score.", error);
-        setAtsError(error instanceof Error ? error.message : "Could not calculate the ATS score.");
-        setAtsStatus("error");
+        console.error("Could not load resumes from database.", error);
       }
-    }, 400);
+      if (cancelled) return;
+      const local = readLocalResumes();
+      if (local.length) {
+        setResumes(local);
+        setCurrentId(local[0].resumeId);
+        return;
+      }
+      // First visit — seed a sample resume.
+      const seed = createResumeMeta(createEmptyResume(), "My Resume");
+      seed.data.contact.fullName = "nomeswari.vaka";
+      setResumes([seed]);
+      setCurrentId(seed.resumeId);
+      writeLocalResumes([seed]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
-    return () => {
-      window.clearTimeout(atsTimerRef.current);
-      atsTimerRef.current = null;
-      atsRequestRef.current?.abort();
-    };
-  }, [resumeFile, jobDescription]);
+  const patchData = useCallback((patch) => {
+    setResumes((list) =>
+      list.map((r) =>
+        r.resumeId === currentId
+          ? { ...r, data: { ...r.data, ...patch }, updatedAt: new Date().toISOString() }
+          : r
+      )
+    );
+    setSaveState("idle");
+  }, [currentId]);
 
-  const toggleEditing = () => {
-    if (!isEditing) {
-      setIsEditing(true);
-      setSaveMessage("");
-      return;
-    }
+  const patchMeta = useCallback((patch) => {
+    setResumes((list) =>
+      list.map((r) => (r.resumeId === currentId ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r))
+    );
+    setSaveState("idle");
+  }, [currentId]);
 
+  const saveResume = useCallback(async () => {
+    if (!current) return;
+    setSaveState("saving");
+    const payload = { title: current.title, template: current.template, data: current.data };
     try {
-      localStorage.setItem(resumeStorageKey, JSON.stringify(resume));
-      setIsEditing(false);
-      setSaveMessage("Your resume details have been saved.");
+      const result = await dbApi.saveResume(USER_ID, current.resumeId, payload);
+      const all = resumes.map((r) =>
+        r.resumeId === current.resumeId ? { ...r, ...payload, updatedAt: new Date().toISOString() } : r
+      );
+      writeLocalResumes(all);
+      if (result?.success === false) {
+        setSaveState("error");
+        setBanner({ type: "error", text: "Saved locally — database unavailable." });
+      } else {
+        setSaveState("saved");
+        setBanner({ type: "success", text: "Resume saved." });
+      }
     } catch (error) {
-      console.error("Could not save your resume details.", error);
-      setSaveMessage("Could not save your resume details. Check browser storage and try again.");
+      setSaveState("error");
+      setBanner({ type: "error", text: "Could not reach the server — resume kept locally." });
     }
-  };
+  }, [current, resumes]);
 
-  const calculateAtsScore = async (event) => {
-    event.preventDefault();
-    if (!resumeFile || !jobDescription.trim() || atsStatus === "loading") return;
+  const newResume = useCallback(() => {
+    const meta = createResumeMeta(createEmptyResume(), `Resume ${resumes.length + 1}`);
+    setResumes((list) => [meta, ...list]);
+    setCurrentId(meta.resumeId);
+    setSection("template");
+    setBanner(null);
+  }, [resumes.length]);
 
-    setAtsStatus("loading");
-    setAtsError("");
-    setAtsScore(0);
-    window.clearTimeout(atsTimerRef.current);
-    atsTimerRef.current = null;
-    atsRequestRef.current?.abort();
-    const controller = new AbortController();
-    atsRequestRef.current = controller;
-    const formData = new FormData();
-    formData.append("resume", resumeFile);
-    formData.append("jobDescription", jobDescription.trim());
-
+  const deleteResume = useCallback(async (resumeId) => {
+    setResumes((list) => {
+      const next = list.filter((r) => r.resumeId !== resumeId);
+      writeLocalResumes(next);
+      return next;
+    });
+    if (currentId === resumeId) {
+      const remaining = resumes.filter((r) => r.resumeId !== resumeId);
+      setCurrentId(remaining[0]?.resumeId || null);
+    }
     try {
-      const response = await fetch("/api/ats-score", { method: "POST", body: formData, signal: controller.signal });
-      let result;
-      try {
-        result = await response.json();
-      } catch (parseError) {
-        console.error("The ATS score endpoint returned an invalid response.", parseError);
-        throw new Error("Could not read the ATS score response. Restart the app and try again.");
-      }
-      if (!response.ok) throw new Error(result.error || "Could not calculate the ATS score.");
-      if (!Number.isInteger(result.score) || result.score < 0 || result.score > 100) {
-        throw new Error("The ATS score response was invalid. Please try again.");
-      }
-      setAtsScore(result.score);
-      setAtsStatus("done");
-    } catch (error) {
-      if (error.name === "AbortError") return;
-      console.error("Could not calculate an ATS score.", error);
-      setAtsError(error instanceof Error ? error.message : "Could not calculate the ATS score.");
-      setAtsStatus("error");
+      await dbApi.deleteResume(USER_ID, resumeId);
+    } catch {
+      // localStorage already updated; DB delete is best-effort
     }
-  };
+  }, [currentId, resumes]);
 
-  const updateResumeFile = (event) => {
-    setResumeFile(event.target.files?.[0] ?? null);
-    setAtsScore(0);
-    setAtsError("");
-    setAtsStatus("idle");
-  };
+  const runAi = useCallback(async (key, fn) => {
+    setAiBusy(key);
+    try {
+      return await fn();
+    } finally {
+      setAiBusy(null);
+    }
+  }, []);
 
-  const updateJobDescription = (event) => {
-    setJobDescription(event.target.value);
-    setAtsScore(0);
-    setAtsError("");
-    setAtsStatus("idle");
-  };
+  const handleGenerateSummary = useCallback((role) =>
+    runAi("summary", async () => {
+      const body = await callAssist({ action: "summary", resume: data, targetRole: role });
+      const text = typeof body.result === "string" ? body.result.trim() : "";
+      if (!text) throw new Error("The AI did not return a summary. Please try again.");
+      return text;
+    }), [runAi, data]);
+
+  const handleSuggestSkills = useCallback((role) =>
+    runAi("skills", async () => {
+      const body = await callAssist({ action: "skills", resume: data, targetRole: role });
+      const categories = body.result?.categories;
+      if (!Array.isArray(categories)) throw new Error("The AI did not return skill suggestions. Please try again.");
+      return categories;
+    }), [runAi, data]);
+
+  const handleImproveExperience = useCallback(() =>
+    runAi("experience", async () => {
+      const body = await callAssist({ action: "improve-experience", resume: data });
+      const entries = body.result?.entries;
+      if (!Array.isArray(entries)) throw new Error("The AI did not return improvements. Please try again.");
+      return entries;
+    }), [runAi, data]);
+
+  const handleAtsAnalyze = useCallback((jd) =>
+    runAi("ats", async () => {
+      const body = await callAssist({ action: "ats-analysis", resume: data, jobDescription: jd });
+      return body;
+    }), [runAi, data]);
+
+  const handleApplySkillSuggestions = useCallback((suggestions) => {
+    const existing = new Set(data.skills.map((s) => s.name.trim().toLowerCase()));
+    const additions = [];
+    for (const name of suggestions || []) {
+      const clean = String(name).trim();
+      if (clean && !existing.has(clean.toLowerCase())) {
+        existing.add(clean.toLowerCase());
+        additions.push({ id: uid(), category: "Technical Skills", name: clean });
+      }
+    }
+    if (additions.length) patchData({ skills: [...data.skills, ...additions] });
+    return additions.length;
+  }, [data.skills, patchData]);
+
+  const handleUploadResume = useCallback(async (file) => {
+    setUploading(true);
+    setBanner(null);
+    try {
+      const formData = new FormData();
+      formData.append("resume", file);
+      const response = await apiFetch("/api/extract-resume", { method: "POST", body: formData });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body?.error || "The resume could not be analyzed.");
+      const profile = body.profile;
+      if (!profile || typeof profile !== "object") {
+        throw new Error("The resume was read, but no structured details were extracted. Fill the form manually.");
+      }
+
+      const patch = { contact: { ...data.contact } };
+      for (const key of ["fullName", "email", "phone", "location", "linkedin", "github", "portfolio"]) {
+        const apiKey = key === "fullName" ? "name" : key;
+        if (typeof profile[apiKey] === "string" && profile[apiKey].trim()) {
+          patch.contact[key] = profile[apiKey].trim();
+        }
+      }
+      // Profile uses "title"; contact has both title and fullName.
+      if (typeof profile.title === "string" && profile.title.trim() && !patch.contact.title) {
+        patch.contact.title = profile.title.trim();
+      }
+      if (typeof profile.summary === "string" && profile.summary.trim()) {
+        patch.summary = profile.summary.trim();
+      }
+      if (Array.isArray(profile.skills) && profile.skills.length) {
+        patch.skills = profile.skills
+          .filter((s) => typeof s === "string" && s.trim())
+          .map((s) => ({ id: uid(), category: "Technical Skills", name: s.trim() }));
+      }
+      if (Array.isArray(profile.experience) && profile.experience.length) {
+        patch.experience = profile.experience.map((e) => ({
+          id: uid(),
+          company: e?.company || "",
+          role: e?.role || "",
+          duration: e?.duration || "",
+          responsibilities: e?.description || "",
+          achievements: "",
+        }));
+      }
+      // Education & certifications arrive as raw strings — structure them with AI.
+      const rawEducation = typeof profile.education === "string" ? profile.education.trim() : "";
+      const rawCerts = typeof profile.certifications === "string" ? profile.certifications.trim() : "";
+      if (rawEducation || rawCerts) {
+        try {
+          const structured = await callAssist({
+            action: "structure-sections",
+            resume: {
+              education: rawEducation ? [{ college: rawEducation }] : [],
+              certifications: rawCerts ? [{ name: rawCerts }] : [],
+            },
+          });
+          const parsed = structured.result || {};
+          if (Array.isArray(parsed.education) && parsed.education.length) {
+            patch.education = parsed.education.map((e) => ({
+              id: uid(),
+              college: e?.college || "",
+              degree: e?.degree || "",
+              department: e?.department || "",
+              year: e?.year || "",
+              cgpa: e?.cgpa || "",
+            }));
+          }
+          if (Array.isArray(parsed.certifications) && parsed.certifications.length) {
+            patch.certifications = parsed.certifications.map((c) => ({
+              id: uid(),
+              name: c?.name || "",
+              issuer: c?.issuer || "",
+              date: c?.date || "",
+              url: c?.url || "",
+            }));
+          }
+        } catch (error) {
+          console.warn("Could not structure uploaded education/certifications.", error);
+          if (rawEducation && !patch.education?.length) {
+            patch.education = [{ id: uid(), college: rawEducation, degree: "", department: "", year: "", cgpa: "" }];
+          }
+        }
+      }
+      patchData(patch);
+      setSection("contact");
+      setBanner({ type: "success", text: `Imported details from ${body.fileName || "your resume"}. Review and edit below.` });
+    } catch (error) {
+      setBanner({ type: "error", text: error?.message || "The resume upload failed. Please try again." });
+    } finally {
+      setUploading(false);
+    }
+  }, [data.contact, patchData]);
+
+  const handleDownload = useCallback(() => {
+    try {
+      const safeName = (data.contact?.fullName || "resume").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "resume";
+      downloadResumePdf(data, template, `${safeName}-resume.pdf`);
+    } catch (error) {
+      setBanner({ type: "error", text: error?.message || "Could not open the print window." });
+    }
+  }, [data, template]);
+
+  const handleAiError = useCallback((error) => {
+    setBanner({ type: "error", text: error?.message || "The AI request failed. Please try again." });
+  }, []);
+
+  // Wrap AI handlers so failures surface as banners instead of unhandled rejections.
+  const safeGenerateSummary = useCallback(async (role) => {
+    try {
+      return await handleGenerateSummary(role);
+    } catch (error) {
+      handleAiError(error);
+      return null;
+    }
+  }, [handleGenerateSummary, handleAiError]);
+
+  const safeSuggestSkills = useCallback(async (role) => {
+    try {
+      return await handleSuggestSkills(role);
+    } catch (error) {
+      handleAiError(error);
+      return [];
+    }
+  }, [handleSuggestSkills, handleAiError]);
+
+  const safeImproveExperience = useCallback(async () => {
+    try {
+      return await handleImproveExperience();
+    } catch (error) {
+      handleAiError(error);
+      return null;
+    }
+  }, [handleImproveExperience, handleAiError]);
+
+  if (!current) {
+    return <div className="rb-loading">Loading resume builder…</div>;
+  }
 
   return (
-    <div className="career-workspace">
-      <nav className="genie-view-switch resume-view-switch" aria-label="Resume workspace views">
-        <button className={view === "dashboard" ? "selected" : ""} aria-current={view === "dashboard" ? "page" : undefined} onClick={() => setView("dashboard")}>Skills Dashboard</button>
-        <button className={view === "resume" ? "selected" : ""} aria-current={view === "resume" ? "page" : undefined} onClick={() => setView("resume")}>Resume Analyzer</button>
-      </nav>
-      {view === "dashboard" ? <CareerDashboard atsScore={atsScore} /> : <div className="tool-page">
-      <div className="page-heading compact-heading">
+    <div className="resume-builder">
+      <header className="rb-header">
         <div>
-          <div className="eyebrow"><span className="eyebrow-dot" /> YOUR STORY, WELL TOLD</div>
-          <h1>Build a resume that <span className="serif-accent">feels like you.</span></h1>
-          <p>A few details in, a clearer picture of your next chapter out.</p>
+          <span className="section-kicker">RESUME BUILDER</span>
+          <h1>Build Your Resume</h1>
+          <p>Choose a template and fill in your details.</p>
         </div>
-        <button className="primary-button print-button" onClick={() => window.print()}><span>↓</span> Print / Save PDF</button>
+        <div className="rb-header-actions">
+          <select
+            className="rb-input rb-select rb-resume-picker"
+            value={currentId}
+            onChange={(e) => setCurrentId(e.target.value)}
+            aria-label="Select resume"
+          >
+            {resumes.map((r) => <option key={r.resumeId} value={r.resumeId}>{r.title}</option>)}
+          </select>
+          <input
+            className="rb-input rb-title-input"
+            value={current.title}
+            onChange={(e) => patchMeta({ title: e.target.value })}
+            aria-label="Resume title"
+          />
+          <button type="button" className="rb-secondary" onClick={newResume}>+ New</button>
+          <button type="button" className="rb-secondary" onClick={() => deleteResume(currentId)} disabled={resumes.length <= 1}>Delete</button>
+          <button type="button" className="rb-primary" onClick={saveResume} disabled={saveState === "saving"}>
+            {saveState === "saving" ? "Saving…" : "Save Resume"}
+          </button>
+        </div>
+      </header>
+
+      {banner && (
+        <div className={`rb-banner rb-banner--${banner.type}`} role="status">
+          {banner.text}
+          <button type="button" onClick={() => setBanner(null)} aria-label="Dismiss">×</button>
+        </div>
+      )}
+      {saveState === "saved" && !banner && <div className="rb-save-note">All changes saved.</div>}
+
+      <div className="rb-layout">
+        <nav className="rb-nav" aria-label="Resume sections">
+          {RESUME_SECTIONS.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={`rb-nav-item ${section === item.id ? "is-active" : ""}`}
+              onClick={() => setSection(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="rb-form-panel">
+          <ResumeForm
+            section={section}
+            data={data}
+            template={template}
+            onPatch={patchData}
+            onSelectTemplate={(id) => patchMeta({ template: id })}
+            onGenerateSummary={safeGenerateSummary}
+            onSuggestSkills={safeSuggestSkills}
+            onImproveExperience={safeImproveExperience}
+            onOpenAts={() => setAtsOpen(true)}
+            onUploadResume={handleUploadResume}
+            aiBusy={aiBusy}
+            uploading={uploading}
+          />
+        </div>
+
+        <ResumePreview
+          data={data}
+          template={template}
+          fullscreen={fullscreen}
+          onToggleFullscreen={() => setFullscreen((f) => !f)}
+          onDownload={handleDownload}
+        />
       </div>
 
-      <form className="panel ats-score-panel" onSubmit={calculateAtsScore}>
-        <div className="ats-score-heading">
-          <div><span className="section-kicker">RESUME MATCH</span><h2>ATS Score</h2></div>
-          {atsScore !== null && <div className="ats-score-result" role="status" aria-label={`ATS score ${atsScore} out of 100`}><strong>{atsScore}</strong><span>/100</span></div>}
-        </div>
-        <div className="ats-upload-grid">
-          <div className="ats-upload-field">
-            <input ref={resumeUploadRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={updateResumeFile} aria-label="Upload resume" />
-            <button type="button" className="ats-upload-button" onClick={() => resumeUploadRef.current?.click()}><span>↑</span> Upload Resume</button>
-            <span className="ats-file-name">{resumeFile?.name ?? "PDF, DOCX, or TXT · Up to 5 MB"}</span>
-          </div>
-          <label className="ats-job-description">
-            <span>Job Description</span>
-            <textarea value={jobDescription} onChange={updateJobDescription} placeholder="Paste or type the job description here…" rows={4} maxLength={100000} aria-label="Job description text" />
-          </label>
-        </div>
-        <div className="ats-score-footer">
-          <p>Estimated keyword match between your resume and the job description. ATS systems can score resumes differently.</p>
-          <button type="submit" className="primary-button" disabled={!resumeFile || !jobDescription.trim() || atsStatus === "loading"}>{atsStatus === "loading" ? "Calculating…" : "Calculate ATS Score"}</button>
-        </div>
-        {atsError && <p className="ats-score-error" role="alert">{atsError}</p>}
-      </form>
-
-      <div className="resume-layout">
-        <section className="panel editor-panel">
-          <div className="panel-heading"><div><span className="section-kicker">01 — THE BASICS</span><h2>Your details</h2></div><button className="edit-mark" type="button" onClick={toggleEditing} aria-label={isEditing ? "Save resume details" : "Edit resume details"} title={isEditing ? "Save resume details" : "Edit resume details"}>{isEditing ? "✓" : "✎"}</button></div>
-          <label className="field-label">Full name<input value={resume.name} onChange={update("name")} placeholder="Your name" readOnly={!isEditing} /></label>
-          <label className="field-label">Professional title<input value={resume.role} onChange={update("role")} placeholder="e.g. Product Designer" readOnly={!isEditing} /></label>
-          <div className="field-row">
-            <label className="field-label">Email<input type="email" value={resume.email} onChange={update("email")} placeholder="you@email.com" readOnly={!isEditing} /></label>
-            <label className="field-label">Location<input value={resume.location} onChange={update("location")} placeholder="City, Country" readOnly={!isEditing} /></label>
-          </div>
-          <label className="field-label">A little about you<textarea value={resume.summary} onChange={update("summary")} rows="4" placeholder="What makes your work yours?" readOnly={!isEditing} /></label>
-          <label className="field-label">Your strengths <span className="label-note">Separate with commas</span><input value={resume.skills} onChange={update("skills")} placeholder="Research, teamwork, ..." readOnly={!isEditing} /></label>
-          <label className="field-label">Experience <span className="label-note">One role per line</span><textarea value={resume.experience} onChange={update("experience")} rows="4" placeholder="Senior Designer — Company Name (2022–Present)&#10;Describe your impact and achievements" readOnly={!isEditing} /></label>
-          <label className="field-label">Internships <span className="label-note">One internship per line</span><textarea value={resume.internships} onChange={update("internships")} rows="3" placeholder="Design Intern — Company Name (Summer 2023)&#10;Describe your contributions" readOnly={!isEditing} /></label>
-          <label className="field-label">Education <span className="label-note">One qualification per line</span><textarea value={resume.education} onChange={update("education")} rows="3" placeholder="B.Des. in Product Design — University Name (2020–2024)" readOnly={!isEditing} /></label>
-          <label className="field-label">Certifications <span className="label-note">One certification per line</span><textarea value={resume.certifications} onChange={update("certifications")} rows="3" placeholder="Certification name — Issuing organization (Year)" readOnly={!isEditing} /></label>
-          {saveMessage && <p className="resume-save-message" role="status">{saveMessage}</p>}
-          <div className="editor-tip"><span>✧</span><p><strong>A small tip</strong> Lead with the impact you made, not just the tasks you did.</p></div>
-        </section>
-
-        <section className="resume-preview-wrap">
-          <div className="preview-toolbar"><span>LIVE PREVIEW</span><span><i /> Looking good</span></div>
-          <article className="resume-paper">
-            <div className="resume-paper-top"><span>CURRICULUM VITAE</span><span>✦</span></div>
-            <h2>{resume.name || "Your Name"}</h2>
-            <div className="resume-role">{resume.role || "Your Professional Title"}</div>
-            <div className="resume-contact">{resume.email || "you@email.com"} <span>·</span> {resume.location || "Your Location"}</div>
-            <div className="resume-rule" />
-            <h3>PROFILE</h3>
-            <p>{resume.summary || "A short introduction about your experience and what you bring to the table."}</p>
-            <div className="resume-rule" />
-            <h3>CORE STRENGTHS</h3>
-            <div className="skill-list">{(skills.length ? skills : ["Your skills"]).map((skill) => <span key={skill}>{skill}</span>)}</div>
-            <div className="resume-rule" />
-            <h3>EXPERIENCE</h3>
-            {experienceEntries.length ? (
-              <ul className="resume-entry-list">{experienceEntries.map((entry, index) => <li key={`${entry}-${index}`}>{entry}</li>)}</ul>
-            ) : <div className="resume-placeholder"><p>Add your work experience in the editor.</p></div>}
-            <div className="resume-rule" />
-            <h3>INTERNSHIPS</h3>
-            {internshipEntries.length ? (
-              <ul className="resume-entry-list">{internshipEntries.map((entry, index) => <li key={`${entry}-${index}`}>{entry}</li>)}</ul>
-            ) : <div className="resume-placeholder"><p>Add your internships in the editor.</p></div>}
-            <div className="resume-rule" />
-            <h3>EDUCATION</h3>
-            {educationEntries.length ? (
-              <ul className="resume-entry-list">{educationEntries.map((entry, index) => <li key={`${entry}-${index}`}>{entry}</li>)}</ul>
-            ) : <div className="resume-placeholder"><p>Add your education details in the editor.</p></div>}
-            <div className="resume-rule" />
-            <h3>CERTIFICATIONS</h3>
-            {certificationEntries.length ? (
-              <ul className="resume-entry-list">{certificationEntries.map((entry, index) => <li key={`${entry}-${index}`}>{entry}</li>)}</ul>
-            ) : <div className="resume-placeholder"><p>Add your certifications in the editor.</p></div>}
-            <div className="resume-paper-bottom">{(resume.name || "Your Name").toUpperCase()} <span>·</span> {new Date().getFullYear()}</div>
-          </article>
-        </section>
-      </div>
-      </div>}
+      <AtsOptimizer
+        open={atsOpen}
+        onClose={() => setAtsOpen(false)}
+        onAnalyze={async (jd) => {
+          try {
+            return await handleAtsAnalyze(jd);
+          } catch (error) {
+            handleAiError(error);
+            throw error;
+          }
+        }}
+        onApplySkills={handleApplySkillSuggestions}
+        busy={aiBusy === "ats"}
+      />
     </div>
   );
 }

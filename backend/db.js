@@ -25,6 +25,7 @@ export const TABLES = {
   ATTENDANCE: "genie-attendance",
   PRACTICE_PROGRESS: "genie-practice-progress",
   INTERVIEW_SETTINGS: "genie-interview-settings",
+  RESUMES: "genie-resumes",
 };
 
 // Generic CRUD operations
@@ -241,6 +242,33 @@ export async function getInterviewSettings(userId) {
   return await getItem(TABLES.INTERVIEW_SETTINGS, { userId });
 }
 
+// Resume Builder operations — multiple resumes per user
+export async function saveResume(userId, resumeId, resumeData) {
+  const item = {
+    userId,
+    resumeId,
+    ...resumeData,
+    updatedAt: new Date().toISOString(),
+  };
+  return await putItem(TABLES.RESUMES, item);
+}
+
+export async function getResume(userId, resumeId) {
+  return await getItem(TABLES.RESUMES, { userId, resumeId });
+}
+
+export async function getAllResumes(userId) {
+  return await queryItems(
+    TABLES.RESUMES,
+    "userId = :userId",
+    { ":userId": userId }
+  );
+}
+
+export async function deleteResume(userId, resumeId) {
+  return await deleteItem(TABLES.RESUMES, { userId, resumeId });
+}
+
 // Initialize tables (for development)
 export async function createTables() {
   const { CreateTableCommand } = await import("@aws-sdk/client-dynamodb");
@@ -300,6 +328,18 @@ export async function createTables() {
       AttributeDefinitions: [{ AttributeName: "userId", AttributeType: "S" }],
       BillingMode: "PAY_PER_REQUEST",
     },
+    {
+      TableName: TABLES.RESUMES,
+      KeySchema: [
+        { AttributeName: "userId", KeyType: "HASH" },
+        { AttributeName: "resumeId", KeyType: "RANGE" },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: "userId", AttributeType: "S" },
+        { AttributeName: "resumeId", AttributeType: "S" },
+      ],
+      BillingMode: "PAY_PER_REQUEST",
+    },
   ];
 
   for (const table of tables) {
@@ -342,5 +382,9 @@ export default {
   getAllPracticeProgress,
   saveInterviewSettings,
   getInterviewSettings,
+  saveResume,
+  getResume,
+  getAllResumes,
+  deleteResume,
   createTables,
 };
