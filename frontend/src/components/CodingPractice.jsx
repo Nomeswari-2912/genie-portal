@@ -185,16 +185,24 @@ export default function CodingPractice() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [results, setResults] = useState(null);
   const [submission, setSubmission] = useState(null);
   const [evaluation, setEvaluation] = useState(null);
+  const [consoleRun, setConsoleRun] = useState(null);
+  const [consoleInput, setConsoleInput] = useState("");
+  const [errorAnalysis, setErrorAnalysis] = useState(null);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [hints, setHints] = useState([]);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [session, setSession] = useState({ runs: 0, clean: 0, failed: 0, hints: 0 });
 
   const generateProblem = async () => {
     setBusy("problem");
     setError("");
-    setResults(null);
     setSubmission(null);
     setEvaluation(null);
+    setConsoleRun(null);
+    setErrorAnalysis(null);
+    setHints([]);
     try {
       const response = await fetch("/api/code-problem", {
         method: "POST",
@@ -205,13 +213,48 @@ export default function CodingPractice() {
       if (!response.ok) throw new Error(result?.error || "Could not generate a problem.");
       setProblem(result.problem);
       setCode(result.problem.starterCode || "");
+      const firstPublic = (result.problem.testCases || []).find((tc) => tc.public !== false);
+      setConsoleInput(firstPublic?.input ?? "");
     } catch (requestError) {
       const fallback = fallbackProblem(language);
       setProblem(fallback);
       setCode(fallback.starterCode);
+      const firstPublic = (fallback.testCases || []).find((tc) => tc.public !== false);
+      setConsoleInput(firstPublic?.input ?? "");
       setError(`AI problem generation is unavailable (${requestError.message}). Showing the built-in example instead.`);
     } finally {
       setBusy("");
+    }
+  };
+
+  const analyzeRunFailure = async (run, mismatch) => {
+    setAnalysisBusy(true);
+    try {
+      const response = await fetch("/api/analyze-code-error", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          language,
+          code,
+          problemTitle: problem?.title,
+          problemDescription: problem?.description,
+          stage: run.stage,
+          exitCode: run.exitCode,
+          timedOut: run.timedOut,
+          stderr: run.stderr,
+          stdout: run.stdout,
+          stdin: consoleInput,
+          expectedOutput: mismatch?.expected,
+          actualOutput: mismatch?.actual,
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.ok) setErrorAnalysis(result);
+      else setErrorAnalysis({ explanation: result?.error || "AI error analysis is unavailable right now." });
+    } catch {
+      setErrorAnalysis({ explanation: "AI error analysis is unavailable right now." });
+    } finally {
+      setAnalysisBusy(false);
     }
   };
 
@@ -221,39 +264,72 @@ export default function CodingPractice() {
     setError("");
     setSubmission(null);
     setEvaluation(null);
+    setErrorAnalysis(null);
     try {
-      // Run Code = quick check on public cases only, via single-run endpoint.
-      const publicCases = problem.testCases.filter((tc) => tc.public !== false);
-      const settled = await Promise.all(publicCases.map(async (testCase) => {
-        const response = await fetch("/api/execute-code", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ language, code, stdin: testCase.input }),
-        });
-        const result = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(result?.error || "Code execution failed.");
-        const stdout = result.stdout || "";
-        const passed = result.exitCode === 0 && !result.timedOut && normalizeOutput(stdout) === normalizeOutput(testCase.expectedOutput);
-        return {
-          index: problem.testCases.indexOf(testCase),
-          input: testCase.input,
-          expectedOutput: testCase.expectedOutput,
-          actual: result.timedOut ? "(timed out)" : stdout.trim() || (result.stderr || "").trim().split("\n").slice(0, 3).join("\n") || "(no output)",
-          passed,
-          public: true,
-          stage: result.stage,
-          stderr: result.stderr || "",
-          exitCode: result.exitCode,
-          timedOut: result.timedOut,
-          executionMs: result.executionMs ?? null,
-        };
-      }));
-      setResults(settled);
+      // Run Code = single execution against the editable stdin in the console.
+      const response = await fetch("/api/execute-code", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ language, code, stdin: consoleInput }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Code execution failed.");
+      const run = {
+        stage: result.stage,
+        exitCode: result.exitCode,
+        timedOut: result.timedOut === true,
+        stdout: result.stdout || "",
+        stderr: result.stderr || "",
+        executionMs: result.executionMs ?? null,
+        compileMs: result.compileMs ?? null,
+      };
+      // If the stdin matches a public test case, compare output for a verdict.
+      const matchingCase = (problem.testCases || []).find(
+        (tc) => tc.public !== false && normalizeOutput(tc.input) === normalizeOutput(consoleInput)
+      );
+      const outputMatches = matchingCase ? normalizeOutput(run.stdout) === normalizeOutput(matchingCase.expectedOutput) : null;
+      const failed = run.timedOut || run.exitCode !== 0 || outputMatches === false;
+      setConsoleRun({ ...run, outputMatches });
+      setSession((prev) => ({ ...prev, runs: prev.runs + 1, clean: prev.clean + (failed ? 0 : 1), failed: prev.failed + (failed ? 1 : 0) }));
+      // AI analysis only on failure — successful runs show output only.
+      if (failed) {
+        analyzeRunFailure(run, outputMatches === false ? { expected: matchingCase.expectedOutput, actual: run.stdout } : null);
+      }
     } catch (requestError) {
       setError(requestError.message);
-      setResults(null);
+      setConsoleRun(null);
     } finally {
       setBusy("");
+    }
+  };
+
+  const requestHint = async () => {
+    if (!problem || busy || hintBusy) return;
+    const level = Math.min(hints.length + 1, 3);
+    setHintBusy(true);
+    try {
+      const response = await fetch("/api/code-hint", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          language,
+          code,
+          problemTitle: problem.title,
+          problemDescription: problem.description,
+          level,
+          previousHints: hints,
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Could not get a hint.");
+      if (result.hint) {
+        setHints((prev) => [...prev, result.hint]);
+        setSession((prev) => ({ ...prev, hints: prev.hints + 1 }));
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setHintBusy(false);
     }
   };
 
@@ -261,7 +337,6 @@ export default function CodingPractice() {
     if (!problem || busy) return;
     setBusy("submit");
     setError("");
-    setResults(null);
     setEvaluation(null);
     try {
       // Step 1: real compile + full test-case execution on the backend.
@@ -291,6 +366,7 @@ export default function CodingPractice() {
             compileError: submitResult.compile && !submitResult.compile.passed ? submitResult.compile.stderr : "",
             stats: submitResult.stats,
             executionMs: submitResult.stats?.totalExecutionMs || 0,
+            sessionStats: session,
             results: (submitResult.results || []).map((item) => ({
               input: item.public ? item.input : "(hidden test)",
               expected: item.public ? item.expectedOutput : "(hidden)",
@@ -315,11 +391,10 @@ export default function CodingPractice() {
     }
   };
 
-  const displayResults = submission?.results?.length ? submission.results : results;
+  const displayResults = submission?.results?.length ? submission.results : null;
   const stats = submission?.stats || null;
   const compile = submission?.compile || null;
-  const passedCount = displayResults ? displayResults.filter((item) => item.passed).length : 0;
-  const publicCaseCount = problem ? problem.testCases.filter((tc) => tc.public !== false).length : 0;
+  const runFailed = consoleRun ? (consoleRun.timedOut || consoleRun.exitCode !== 0 || consoleRun.outputMatches === false) : false;
 
   return (
     <div className="coding-practice">
@@ -332,7 +407,7 @@ export default function CodingPractice() {
         <div className="coding-toolbar-controls">
           <label>
             <span>Language</span>
-            <select value={language} onChange={(event) => { setLanguage(event.target.value); setProblem(null); setResults(null); setSubmission(null); setEvaluation(null); setCode(""); }}>
+            <select value={language} onChange={(event) => { setLanguage(event.target.value); setProblem(null); setSubmission(null); setEvaluation(null); setConsoleRun(null); setErrorAnalysis(null); setHints([]); setCode(""); }}>
               {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
@@ -371,8 +446,8 @@ export default function CodingPractice() {
             {problem.outputFormat && <p><strong>Output:</strong> {problem.outputFormat}</p>}
             {problem.constraints && <p><strong>Constraints:</strong> {problem.constraints}</p>}
             <p className="coding-test-count">
-              {problem.testCases.length} test cases{publicCaseCount < problem.testCases.length ? ` (${publicCaseCount} public)` : ""}
-              {stats ? ` · ${stats.passed}/${stats.total} passed` : results ? ` · ${passedCount}/${results.length} passed` : ""}
+              {problem.testCases.length} test cases{problem.testCases.filter((tc) => tc.public !== false).length < problem.testCases.length ? ` (${problem.testCases.filter((tc) => tc.public !== false).length} public)` : ""}
+              {stats ? ` · ${stats.passed}/${stats.total} passed` : ""}
             </p>
           </section>
 
@@ -401,6 +476,100 @@ export default function CodingPractice() {
               spellCheck={false}
               aria-label="Code editor"
             />
+          </section>
+        </div>
+      )}
+
+      {problem && (
+        <div className="coding-assist-grid">
+          <section className="coding-console panel">
+            <div className="coding-console-heading">
+              <h3>Output console</h3>
+              <span className="coding-session-chip">
+                Session: {session.runs} run{session.runs === 1 ? "" : "s"} · {session.clean} clean · {session.failed} failed · {session.hints} hint{session.hints === 1 ? "" : "s"}
+              </span>
+            </div>
+            <label className="coding-stdin">
+              <span>Input (stdin)</span>
+              <textarea value={consoleInput} onChange={(event) => setConsoleInput(event.target.value)} rows={2} spellCheck={false} placeholder="Input your program reads from stdin…" />
+            </label>
+            {!consoleRun ? (
+              <p className="coding-console-empty">Click <b>▶ Run Code</b> to execute your program. Output, errors, and timing will appear here.</p>
+            ) : (
+              <div className={`coding-console-result ${runFailed ? "failed" : "passed"}`}>
+                <div className="coding-console-status">
+                  <span className={`coding-case-status ${runFailed ? "failed" : "passed"}`}>
+                    {consoleRun.timedOut ? "Timed out" : consoleRun.stage === "compile" ? "Compilation error" : runFailed ? (consoleRun.outputMatches === false ? "Wrong output" : "Runtime error") : "Success"}
+                  </span>
+                  <span className="coding-console-meta">
+                    {consoleRun.executionMs != null && `${consoleRun.executionMs}ms`}
+                    {consoleRun.compileMs != null && ` · compile ${consoleRun.compileMs}ms`}
+                    {consoleRun.exitCode != null && ` · exit ${consoleRun.exitCode}`}
+                  </span>
+                </div>
+                {consoleRun.outputMatches === true && <p className="coding-console-match">Output matches the expected result for this input.</p>}
+                {consoleRun.outputMatches === false && (
+                  <p className="coding-console-match failed">Output does not match the expected result for this input.</p>
+                )}
+                {consoleRun.stdout && (
+                  <div className="coding-console-block">
+                    <strong>stdout</strong>
+                    <pre>{consoleRun.stdout}</pre>
+                  </div>
+                )}
+                {consoleRun.stderr && (
+                  <div className="coding-console-block stderr">
+                    <strong>stderr</strong>
+                    <pre>{consoleRun.stderr}</pre>
+                  </div>
+                )}
+                {!consoleRun.stdout && !consoleRun.stderr && !consoleRun.timedOut && (
+                  <p className="coding-console-empty">(no output)</p>
+                )}
+              </div>
+            )}
+          </section>
+
+          <section className="coding-ai panel">
+            <div className="coding-ai-heading">
+              <h3>AI suggestions &amp; tips</h3>
+              <button type="button" onClick={requestHint} disabled={!!busy || hintBusy || !code.trim()}>
+                {hintBusy ? "Thinking…" : hints.length ? `Hint ${Math.min(hints.length + 1, 3)}/3` : "Get a hint"}
+              </button>
+            </div>
+            {analysisBusy && <p className="coding-ai-loading">Analyzing the error…</p>}
+            {errorAnalysis && !analysisBusy && (
+              <div className="coding-ai-analysis">
+                {(errorAnalysis.errorType || errorAnalysis.errorLine != null) && (
+                  <p className="coding-ai-errorline">
+                    {errorAnalysis.errorType && <strong>{errorAnalysis.errorType}</strong>}
+                    {errorAnalysis.errorLine != null && <span> · likely line {errorAnalysis.errorLine}</span>}
+                  </p>
+                )}
+                {errorAnalysis.explanation && <p>{errorAnalysis.explanation}</p>}
+                {errorAnalysis.whyItHappened && <p><strong>Why it happened:</strong> {errorAnalysis.whyItHappened}</p>}
+                {errorAnalysis.suggestedFix && <p><strong>Suggested fix:</strong> {errorAnalysis.suggestedFix}</p>}
+                {errorAnalysis.correctedSnippet && <CodeBlock code={errorAnalysis.correctedSnippet} language={language} />}
+                {errorAnalysis.debuggingTips?.length > 0 && (
+                  <div><strong>Debugging tips</strong><ul>{errorAnalysis.debuggingTips.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
+                )}
+                {errorAnalysis.commonMistakes?.length > 0 && (
+                  <div><strong>Common mistakes</strong><ul>{errorAnalysis.commonMistakes.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
+                )}
+                {errorAnalysis.hint && <p className="coding-ai-hint"><strong>Hint:</strong> {errorAnalysis.hint}</p>}
+              </div>
+            )}
+            {hints.length > 0 && (
+              <div className="coding-ai-hints">
+                <strong>Hints</strong>
+                <ol>{hints.map((hint, i) => <li key={i}>{hint}</li>)}</ol>
+              </div>
+            )}
+            {!errorAnalysis && !analysisBusy && hints.length === 0 && (
+              <p className="coding-console-empty">
+                Run your code to see AI error analysis here, or press <b>Get a hint</b> for progressive guidance on the problem. Hints never reveal the full solution.
+              </p>
+            )}
           </section>
         </div>
       )}
@@ -474,27 +643,6 @@ export default function CodingPractice() {
               })}
             </div>
           )}
-        </section>
-      )}
-
-      {!submission && results && (
-        <section className="coding-results">
-          <h3>Test case results · {passedCount}/{results.length} passed</h3>
-          {results.map((item) => (
-            <article className={`coding-case ${item.passed ? "passed" : "failed"}`} key={item.index}>
-              <header>
-                <strong>Case {item.index + 1}</strong>
-                <span className={`coding-case-status ${item.passed ? "passed" : "failed"}`}>{item.passed ? "Passed" : item.stage === "compile" ? "Compilation error" : item.timedOut ? "Timed out" : "Failed"}</span>
-              </header>
-              <dl>
-                <div><dt>Input</dt><dd><pre>{item.input}</pre></dd></div>
-                <div><dt>Expected</dt><dd><pre>{item.expectedOutput}</pre></dd></div>
-                <div><dt>Actual</dt><dd><pre>{item.actual || "(no output)"}</pre></dd></div>
-                {item.executionMs != null && <div><dt>Time</dt><dd><pre>{item.executionMs}ms</pre></dd></div>}
-              </dl>
-              {!item.passed && item.stderr && <pre className="coding-stderr">{item.stderr}</pre>}
-            </article>
-          ))}
         </section>
       )}
 
