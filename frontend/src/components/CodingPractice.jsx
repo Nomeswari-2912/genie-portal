@@ -456,7 +456,6 @@ export default function CodingPractice() {
               <span>Main.{languageExtensions[language] || language}</span>
               <div>
                 <button type="button" onClick={runCode} disabled={!!busy || !code.trim()}>{busy === "run" ? "Running…" : "▶ Run Code"}</button>
-                <button type="button" className="primary-button" onClick={submitCode} disabled={!!busy || !code.trim()}>{busy === "submit" ? "Compiling & testing…" : "Submit Code"}</button>
               </div>
             </div>
             <textarea
