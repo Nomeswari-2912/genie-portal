@@ -10,11 +10,14 @@
 //     progress:   [{ userId, updatedAt, moduleId, ... }],
 //     attendance: [{ userId, date, subject, status, period, updatedAt, ... }],
 //     settings:   [{ userId, plan, subscriptionStatus, ... }],
+//     activityLog:[{ userId, at, kind, sessionId, ... }],
 //   }
 //
 // There is no auth/user/subscription/classroom system in Genie Portal, so
 // "users" are distinct userIds observed across portal data, "classes" are
-// attendance records, "reviews" are interview reports scored to stars, and
+// attendance records, "reviews" are interview reports scored to stars,
+// "logins" are activity-log session pings, "courses" are learning areas
+// derived from practice modules, class subjects and interview roles, and
 // subscription fields are derived from plan/subscription properties when
 // present. Missing fields stay null — nothing is fabricated.
 
@@ -28,6 +31,7 @@ const STAMP_FIELDS = {
   progress: ["updatedAt"],
   attendance: ["updatedAt", "date"],
   settings: ["updatedAt", "createdAt"],
+  activityLog: ["at", "timestamp", "createdAt"],
 };
 
 export function userOf(item) {
@@ -301,6 +305,195 @@ export function buildReviewRecords(items, range = null) {
     .sort((a, b) => (timeOf(b.date) || 0) - (timeOf(a.date) || 0));
 }
 
+// ---------- login / session analytics ------------------------------------------
+
+/** One row per recorded portal session (activity-log ping). */
+export function buildLoginRecords(items, range = null) {
+  const seen = new Set();
+  return (items.activityLog || [])
+    .map((entry) => {
+      const at = stampOf(entry, STAMP_FIELDS.activityLog);
+      const userId = userOf(entry);
+      // Dedupe repeat pings for the same user+session+minute.
+      const key = `${userId}|${entry?.sessionId || ""}|${at ? String(at).slice(0, 16) : ""}`;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return {
+        id: `${userId}-${at}-${entry?.sessionId || ""}`,
+        userId,
+        at,
+        kind: firstString(entry, ["kind"]) || "session",
+        sessionId: firstString(entry, ["sessionId"]),
+        page: firstString(entry, ["page"]),
+      };
+    })
+    .filter((r) => r && r.at && (!range || inRange(r.at, range)))
+    .sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
+}
+
+function startOfDay(t) {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+export function buildLoginAnalytics(items, range = null) {
+  const sessions = buildLoginRecords(items, range);
+  const uniqueStudents = new Set(sessions.map((s) => s.userId));
+
+  const now = Date.now();
+  const dayStart = startOfDay(now);
+  const inLast = (ms) => sessions.filter((s) => (timeOf(s.at) || 0) >= now - ms).length;
+  const uniqueInLast = (ms) => new Set(
+    sessions.filter((s) => (timeOf(s.at) || 0) >= now - ms).map((s) => s.userId)
+  ).size;
+
+  // Daily series — covers the selected range (or last 14 days when all-time
+  // and there is little data, matching the activity timeline).
+  const spanDays = range?.from ? Math.ceil(((range.to || now) - range.from) / DAY_MS) : 14;
+  const days = Math.min(Math.max(spanDays, 14), 366);
+  const todayStart = dayStart;
+  const daily = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const ds = todayStart - d * DAY_MS;
+    const de = ds + DAY_MS;
+    const daySessions = sessions.filter((s) => {
+      const t = timeOf(s.at);
+      return t !== null && t >= ds && t < de;
+    });
+    daily.push({
+      key: isoDayKey(ds),
+      label: new Date(ds).toLocaleDateString([], { day: "numeric", month: "short" }),
+      sessions: daySessions.length,
+      students: new Set(daySessions.map((s) => s.userId)).size,
+    });
+  }
+
+  // Peak periods: hourly histogram + most active days.
+  const hourly = Array.from({ length: 24 }, (_, h) => ({ hour: h, sessions: 0 }));
+  for (const s of sessions) {
+    const t = timeOf(s.at);
+    if (t !== null) hourly[new Date(t).getHours()].sessions += 1;
+  }
+  const peakHour = hourly.reduce((best, h) => (h.sessions > best.sessions ? h : best), hourly[0]);
+  const sortedDays = [...daily].sort((a, b) => b.sessions - a.sessions).filter((d) => d.sessions > 0);
+
+  return {
+    sessions: sessions.length,
+    uniqueStudents: uniqueStudents.size,
+    today: {
+      sessions: sessions.filter((s) => (timeOf(s.at) || 0) >= dayStart).length,
+      students: new Set(sessions.filter((s) => (timeOf(s.at) || 0) >= dayStart).map((s) => s.userId)).size,
+    },
+    last7Days: { sessions: inLast(7 * DAY_MS), students: uniqueInLast(7 * DAY_MS) },
+    last30Days: { sessions: inLast(30 * DAY_MS), students: uniqueInLast(30 * DAY_MS) },
+    daily,
+    hourly,
+    peakHour: peakHour.sessions > 0 ? peakHour : null,
+    mostActiveDays: sortedDays.slice(0, 3),
+    records: sessions,
+  };
+}
+
+// ---------- course enrollment analytics -----------------------------------------
+
+const ENROLLMENT_SOURCES = [
+  ["progress", "moduleId", "Learning module", ["updatedAt"]],
+  ["attendance", "subject", "Class", ["updatedAt", "date"]],
+  ["interviews", "role", "Interview role", ["createdAt", "date", "updatedAt"]],
+];
+
+function cleanCourseName(raw) {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value) return "General";
+  return value.replace(/^genie-practice-/i, "").replace(/[-_]+/g, " ").trim() || "General";
+}
+
+/**
+ * Enrollment = a distinct (user, course) pair. A "course" is any learning
+ * area the portal tracks: practice modules, class subjects, interview roles.
+ * `enrolledAt` is the first observed engagement; `lastActiveAt` the latest.
+ */
+export function buildEnrollmentRecords(items, range = null) {
+  const enrollments = new Map();
+  const ensure = (userId, course, source) => {
+    const key = `${userId}${course}`;
+    if (!enrollments.has(key)) {
+      enrollments.set(key, { userId, course, source, enrolledAt: null, lastActiveAt: null, sessions: 0 });
+    }
+    return enrollments.get(key);
+  };
+
+  for (const [key, field, source, fields] of ENROLLMENT_SOURCES) {
+    for (const item of items[key] || []) {
+      const at = stampOf(item, fields);
+      if (!at || (range && !inRange(at, range))) continue;
+      const userId = userOf(item);
+      const course = cleanCourseName(item?.[field]);
+      const rec = ensure(userId, course, source);
+      const t = timeOf(at);
+      if (t !== null) {
+        if (rec.enrolledAt === null || t < timeOf(rec.enrolledAt)) rec.enrolledAt = at;
+        if (rec.lastActiveAt === null || t > timeOf(rec.lastActiveAt)) rec.lastActiveAt = at;
+      }
+      rec.sessions += 1;
+    }
+  }
+
+  return [...enrollments.values()]
+    .map((rec, index) => ({ id: `enr-${index}`, ...rec }))
+    .sort((a, b) => (timeOf(b.lastActiveAt) || 0) - (timeOf(a.lastActiveAt) || 0));
+}
+
+export function buildEnrollmentStats(items, range = null) {
+  const records = buildEnrollmentRecords(items, range);
+  const courses = new Map();
+  for (const rec of records) {
+    if (!courses.has(rec.course)) {
+      courses.set(rec.course, { name: rec.course, source: rec.source, students: new Set(), enrollments: 0, sessions: 0 });
+    }
+    const c = courses.get(rec.course);
+    c.students.add(rec.userId);
+    c.enrollments += 1;
+    c.sessions += rec.sessions;
+  }
+  const list = [...courses.values()]
+    .map((c) => ({ ...c, students: c.students.size }))
+    .sort((a, b) => b.students - a.students || b.enrollments - a.enrollments);
+  return {
+    totalCourses: list.length,
+    totalEnrollments: records.length,
+    uniqueStudents: new Set(records.map((r) => r.userId)).size,
+    topCourse: list[0] || null,
+    courses: list,
+  };
+}
+
+// ---------- registered vs free students ------------------------------------------
+
+export function buildStudentComparison(userRecords) {
+  const total = userRecords.length;
+  const free = userRecords.filter((u) => u.plan === "free").length;
+  const paid = userRecords.filter((u) => u.plan === "paid").length;
+  const other = total - free - paid;
+  const active = userRecords.filter((u) => u.status === "active").length;
+  const inactive = total - active;
+  const pct = (n) => (total ? Math.round((n / total) * 1000) / 10 : 0);
+  return {
+    total,
+    registered: total,
+    free,
+    paid,
+    otherPlans: other,
+    active,
+    inactive,
+    freePct: pct(free),
+    paidPct: pct(paid),
+    activePct: pct(active),
+    inactivePct: pct(inactive),
+  };
+}
+
 // ---------- activity ---------------------------------------------------------
 
 export function buildActivityRecords(items, range = null) {
@@ -353,6 +546,12 @@ export function buildActivityRecords(items, range = null) {
       push("subscription", `Subscription updated — ${s.plan || s.subscription} plan`, s, STAMP_FIELDS.settings);
     }
   }
+  for (const e of items.activityLog || []) {
+    push("login", `Portal session — ${e?.kind || "login"}`, e, STAMP_FIELDS.activityLog, {
+      sessionId: e?.sessionId || null,
+      page: e?.page || null,
+    });
+  }
 
   activity.sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
   return activity;
@@ -361,7 +560,13 @@ export function buildActivityRecords(items, range = null) {
 // ---------- stats assembly ----------------------------------------------------
 
 function isoDayKey(t) {
-  return new Date(t).toISOString().slice(0, 10);
+  // Local-timezone YYYY-MM-DD — must match how the frontend parses the key
+  // back into a local date (new Date(`${key}T00:00:00`)).
+  const d = new Date(t);
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${mo}-${da}`;
 }
 
 export function buildRegistrationGrowth(userRecords, days = 14) {
@@ -391,6 +596,7 @@ export function buildUsageStats(items, range = null) {
     progress: items.progress || [],
     attendance: items.attendance || [],
     settings: items.settings || [],
+    activityLog: items.activityLog || [],
   };
 
   const inR = (item, key) => !range || inRange(stampOf(item, STAMP_FIELDS[key]), range);
@@ -403,6 +609,7 @@ export function buildUsageStats(items, range = null) {
     progress: allItems.progress.filter((i) => inR(i, "progress")),
     attendance: allItems.attendance.filter((i) => inR(i, "attendance")),
     settings: allItems.settings.filter((i) => inR(i, "settings")),
+    activityLog: allItems.activityLog.filter((i) => inR(i, "activityLog")),
   };
   const allUserRecords = buildUserRecords(allItems, null);
 
@@ -487,6 +694,10 @@ export function buildUsageStats(items, range = null) {
 
   const classEngagement = buildClassEngagement(listeners);
 
+  const loginAnalytics = buildLoginAnalytics(allItems, range);
+  const enrollmentStats = buildEnrollmentStats(allItems, range);
+  const studentComparison = buildStudentComparison(allUserRecords);
+
   return {
     users,
     subscriptionStats,
@@ -497,6 +708,25 @@ export function buildUsageStats(items, range = null) {
       hours: Math.round(listenerHours * 100) / 100,
       activeNow: activeListeners.size,
     },
+    logins: {
+      sessions: loginAnalytics.sessions,
+      uniqueStudents: loginAnalytics.uniqueStudents,
+      today: loginAnalytics.today,
+      last7Days: loginAnalytics.last7Days,
+      last30Days: loginAnalytics.last30Days,
+      daily: loginAnalytics.daily,
+      hourly: loginAnalytics.hourly,
+      peakHour: loginAnalytics.peakHour,
+      mostActiveDays: loginAnalytics.mostActiveDays,
+    },
+    enrollments: {
+      totalCourses: enrollmentStats.totalCourses,
+      totalEnrollments: enrollmentStats.totalEnrollments,
+      uniqueStudents: enrollmentStats.uniqueStudents,
+      topCourse: enrollmentStats.topCourse,
+      courses: enrollmentStats.courses.slice(0, 12),
+    },
+    studentComparison,
     metrics,
     ratings,
     feedback,
@@ -525,9 +755,18 @@ export const RECORD_TYPES = {
         progress: (items.progress || []).filter((i) => !range || inRange(stampOf(i, STAMP_FIELDS.progress), range)),
         attendance: (items.attendance || []).filter((i) => !range || inRange(stampOf(i, STAMP_FIELDS.attendance), range)),
         settings: (items.settings || []).filter((i) => !range || inRange(stampOf(i, STAMP_FIELDS.settings), range)),
+        activityLog: (items.activityLog || []).filter((i) => !range || inRange(stampOf(i, STAMP_FIELDS.activityLog), range)),
       },
       null
     ),
+  },
+  logins: {
+    label: "Login sessions",
+    build: (items, range) => buildLoginRecords(items, range),
+  },
+  enrollments: {
+    label: "Course enrollments",
+    build: (items, range) => buildEnrollmentRecords(items, range),
   },
   subscriptions: {
     label: "Subscriptions",

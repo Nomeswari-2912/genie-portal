@@ -2597,20 +2597,50 @@ app.delete("/api/db/resumes/:userId/:resumeId", async (req, res) => {
   }
 });
 
+// Lightweight portal-activity ping — powers login/session analytics in the
+// Usage Report. One record per browser session; never blocks the client.
+app.post("/api/track-activity", (request, response, next) => {
+  express.json({ limit: "4kb" })(request, response, (error) => {
+    if (error) {
+      response.status(error.type === "entity.too.large" ? 413 : 400).json({
+        error: error.type === "entity.too.large" ? "The request is too large." : "The request must contain valid JSON.",
+      });
+      return;
+    }
+    next();
+  });
+}, async (request, response) => {
+  try {
+    const { userId, sessionId, kind, page } = request.body ?? {};
+    const safeUserId = typeof userId === "string" && userId.trim() ? userId.trim().slice(0, 120) : "default-user";
+    const result = await db.saveActivityEvent(safeUserId, {
+      sessionId: typeof sessionId === "string" ? sessionId : undefined,
+      kind: typeof kind === "string" ? kind : "session",
+      page: typeof page === "string" ? page : undefined,
+    });
+    response.json({ success: result?.success !== false });
+  } catch (error) {
+    response.status(500).json({ error: error.message });
+  }
+});
+
 // Usage Report — aggregates real activity across all DynamoDB tables.
 // Shared scans for the usage dashboard — both /api/usage/stats and
 // /api/usage/records read the same tables so numbers always match.
 async function scanUsageItems() {
-  const [history, resumes, banks, progress, attendance, settings] = await Promise.all([
+  const [history, resumes, banks, progress, attendance, settings, activityLog] = await Promise.all([
     db.scanItems(db.TABLES.INTERVIEW_HISTORY),
     db.scanItems(db.TABLES.RESUMES),
     db.scanItems(db.TABLES.QUESTION_BANKS),
     db.scanItems(db.TABLES.PRACTICE_PROGRESS),
     db.scanItems(db.TABLES.ATTENDANCE),
     db.scanItems(db.TABLES.INTERVIEW_SETTINGS),
+    db.scanItems(db.TABLES.ACTIVITY_LOG),
   ]);
   const results = [history, resumes, banks, progress, attendance, settings];
   return {
+    // The activity-log table may not exist yet on older deployments — its
+    // failure must not mark the whole database offline.
     dbOnline: results.every((r) => r?.success !== false),
     items: {
       interviews: history?.items || [],
@@ -2619,6 +2649,7 @@ async function scanUsageItems() {
       progress: progress?.items || [],
       attendance: attendance?.items || [],
       settings: settings?.items || [],
+      activityLog: activityLog?.success === false ? [] : activityLog?.items || [],
     },
   };
 }

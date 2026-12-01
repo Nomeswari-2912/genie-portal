@@ -72,6 +72,7 @@ export function collectLocalUsageItems() {
   }
 
   const settingsRaw = parseJson("genie-interview-settings", null);
+  const activityLog = parseJson("genie-activity-log", []);
   return {
     interviews: Array.isArray(interviews) ? interviews : [],
     resumes: Array.isArray(resumes) ? resumes : [],
@@ -79,6 +80,7 @@ export function collectLocalUsageItems() {
     progress,
     attendance,
     settings: settingsRaw && typeof settingsRaw === "object" ? [settingsRaw] : [],
+    activityLog: Array.isArray(activityLog) ? activityLog : [],
   };
 }
 

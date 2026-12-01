@@ -7,8 +7,10 @@ const DAY_MS = 86400000;
 
 const RANGE_PRESETS = [
   { value: "today", label: "Today" },
-  { value: "week", label: "This Week" },
-  { value: "month", label: "This Month" },
+  { value: "week", label: "Last 7 Days" },
+  { value: "month", label: "Last 30 Days" },
+  { value: "quarter", label: "This Quarter" },
+  { value: "year", label: "This Year" },
   { value: "custom", label: "Custom" },
   { value: "all", label: "All time" },
 ];
@@ -20,6 +22,7 @@ const ACTIVITY_META = {
   practice: { icon: "🧠", label: "Practice" },
   attendance: { icon: "📅", label: "Attendance" },
   subscription: { icon: "💳", label: "Subscription" },
+  login: { icon: "🔑", label: "Login" },
 };
 
 const STAR_LABELS = { 1: "★", 2: "★★", 3: "★★★", 4: "★★★★", 5: "★★★★★" };
@@ -199,6 +202,87 @@ function RegistrationGrowthChart({ growth, onDayClick }) {
   );
 }
 
+function LoginActivityChart({ daily, onDayClick }) {
+  if (!daily?.length) {
+    return <p className="usage-empty">No login sessions recorded yet. Sessions are tracked automatically each time the portal is opened.</p>;
+  }
+  const max = Math.max(1, ...daily.map((d) => d.sessions));
+  return (
+    <div className="usage-chart" role="img" aria-label="Login sessions per day">
+      {daily.map((day) => (
+        <button
+          type="button"
+          className="usage-chart-col usage-chart-col--btn"
+          key={day.key}
+          title={`${day.key}: ${day.sessions} session${day.sessions === 1 ? "" : "s"} · ${day.students} student${day.students === 1 ? "" : "s"} — click for details`}
+          onClick={() => onDayClick?.(day)}
+        >
+          <span
+            className="usage-chart-bar usage-login-bar"
+            style={{ height: `${Math.max((day.sessions / max) * 100, day.sessions ? 6 : 2)}%` }}
+          />
+          <span className="usage-chart-day">{day.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HourlyPeakChart({ hourly, peakHour }) {
+  if (!hourly?.some((h) => h.sessions > 0)) {
+    return <p className="usage-empty">No session timing data yet.</p>;
+  }
+  const max = Math.max(1, ...hourly.map((h) => h.sessions));
+  return (
+    <div className="usage-hourly" role="img" aria-label="Sessions by hour of day">
+      {hourly.map((h) => (
+        <div
+          className={`usage-hourly-col ${peakHour && h.hour === peakHour.hour ? "is-peak" : ""}`}
+          key={h.hour}
+          title={`${String(h.hour).padStart(2, "0")}:00 — ${h.sessions} session${h.sessions === 1 ? "" : "s"}`}
+        >
+          <span className="usage-hourly-bar" style={{ height: `${Math.max((h.sessions / max) * 100, h.sessions ? 8 : 2)}%` }} />
+          {h.hour % 3 === 0 && <span className="usage-hourly-label">{h.hour}</span>}
+        </div>
+      ))}
+      {peakHour && (
+        <p className="usage-peak-note">Peak: <strong>{String(peakHour.hour).padStart(2, "0")}:00–{String((peakHour.hour + 1) % 24).padStart(2, "0")}:00</strong> ({peakHour.sessions} sessions)</p>
+      )}
+    </div>
+  );
+}
+
+function EnrollmentChart({ courses, onCourseClick }) {
+  if (!courses?.length) {
+    return <p className="usage-empty">No course enrollments recorded in this range.</p>;
+  }
+  const max = Math.max(1, ...courses.map((c) => c.students));
+  return (
+    <div className="usage-class-chart">
+      {courses.map((c, index) => (
+        <button
+          type="button"
+          className={`usage-class-row ${index === 0 ? "usage-class-row--top" : ""}`}
+          key={c.name}
+          onClick={() => onCourseClick?.(c)}
+          title={`${c.name}: ${c.students} enrolled · ${c.enrollments} enrollments · ${c.sessions} sessions — click for students`}
+        >
+          <span className="usage-class-name">
+            {index === 0 && <span className="usage-top-badge">TOP</span>}
+            {c.name}
+          </span>
+          <span className="usage-class-track">
+            <span className="usage-class-fill" style={{ width: `${(c.students / max) * 100}%` }} />
+          </span>
+          <span className="usage-class-meta">
+            {c.students} students · {c.enrollments} enrollments
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ---------- detail-row renderers ----------------------------------------------
 
 function DetailGrid({ items }) {
@@ -308,6 +392,22 @@ const ACTIVITY_COLUMNS = [
   { key: "score", label: "Score", sortKey: "score", render: (r) => r.score ?? "—" },
 ];
 
+const LOGIN_COLUMNS = [
+  { key: "at", label: "Login time", sortKey: "at", render: (r) => formatDateTime(r.at) },
+  { key: "userId", label: "Student", sortKey: "userId" },
+  { key: "kind", label: "Kind", sortKey: "kind", render: (r) => r.kind || "session" },
+  { key: "page", label: "Page", render: (r) => r.page || "—" },
+];
+
+const ENROLLMENT_COLUMNS = [
+  { key: "course", label: "Course", sortKey: "course" },
+  { key: "source", label: "Source", sortKey: "source", render: (r) => <span className="usage-badge">{r.source}</span> },
+  { key: "userId", label: "Student", sortKey: "userId" },
+  { key: "enrolledAt", label: "Enrolled", sortKey: "enrolledAt", render: (r) => formatDate(r.enrolledAt) },
+  { key: "lastActiveAt", label: "Last active", sortKey: "lastActiveAt", render: (r) => formatDateTime(r.lastActiveAt) },
+  { key: "sessions", label: "Sessions", sortKey: "sessions" },
+];
+
 const TYPE_CONFIG = {
   users: {
     label: "Registered users",
@@ -359,6 +459,23 @@ const TYPE_CONFIG = {
     ],
     rowDetail: (r) => <ActivityRowDetail record={r} />,
   },
+  logins: {
+    label: "Login sessions",
+    columns: LOGIN_COLUMNS,
+    filters: [
+      { key: "userId", label: "Student", options: "auto" },
+      { key: "kind", label: "Kind", options: "auto" },
+    ],
+  },
+  enrollments: {
+    label: "Course enrollments",
+    columns: ENROLLMENT_COLUMNS,
+    filters: [
+      { key: "course", label: "Course", options: "auto" },
+      { key: "source", label: "Source", options: "auto" },
+      { key: "userId", label: "Student", options: "auto" },
+    ],
+  },
 };
 
 // ---------- report PDF / Excel export -------------------------------------------
@@ -383,6 +500,10 @@ function buildReportHtml(data, rangeLabel) {
     ["Listening hours", data.listeners?.hours],
     ["Active listeners (24h)", data.listeners?.activeNow],
     ["Voice / video session users", data.voiceVideoUsers],
+    ["Login sessions", data.logins?.sessions],
+    ["Unique students logged in", data.logins?.uniqueStudents],
+    ["Course enrollments", data.enrollments?.totalEnrollments],
+    ["Courses with enrollments", data.enrollments?.totalCourses],
     ["Average interview rating", data.ratings?.average != null ? `${data.ratings.average}/100 (${data.ratings.count} scored)` : "—"],
     ["Interviews", data.metrics?.interviews],
     ["Resumes built", data.metrics?.resumes],
@@ -427,7 +548,7 @@ function exportReportExcel(data, rangeQuery, localMode, localRange) {
   push("Summary", "", "Listening hours", "", data.listeners?.hours);
   push("Summary", "", "Average interview rating", "", data.ratings?.average ?? "");
 
-  const types = ["users", "subscriptions", "listeners", "reviews", "activity"];
+  const types = ["users", "subscriptions", "listeners", "reviews", "activity", "logins", "enrollments"];
   Promise.all(types.map((t) => fetchAllTypeRecords(t, rangeQuery, localMode, localRange))).then((sets) => {
     types.forEach((type, i) => {
       for (const r of sets[i]) {
@@ -502,6 +623,18 @@ export default function UsageReport() {
       }
       case "week": return { from: now - 7 * DAY_MS, to: now };
       case "month": return { from: now - 30 * DAY_MS, to: now };
+      case "quarter": {
+        const q = new Date(now);
+        q.setMonth(Math.floor(q.getMonth() / 3) * 3, 1);
+        q.setHours(0, 0, 0, 0);
+        return { from: q.getTime(), to: now };
+      }
+      case "year": {
+        const y = new Date(now);
+        y.setMonth(0, 1);
+        y.setHours(0, 0, 0, 0);
+        return { from: y.getTime(), to: now };
+      }
       case "custom": {
         const from = customFrom ? new Date(`${customFrom}T00:00:00`).getTime() : null;
         const to = customTo ? new Date(`${customTo}T23:59:59.999`).getTime() : now;
@@ -624,6 +757,27 @@ export default function UsageReport() {
       title: `${c.name} — listeners`,
       subtitle: `${c.sessions} sessions · ${c.listeners} listeners${c.hoursKnown ? ` · ${c.hours}h total` : ""}`,
       clientFilter: (l) => l.className === c.name,
+    });
+  };
+
+  const openLoginsForDay = (day) => {
+    const dayStart = new Date(`${day.key}T00:00:00`).getTime();
+    const dayEnd = dayStart + DAY_MS;
+    openDetail("logins", {
+      title: `Login sessions — ${day.key}`,
+      subtitle: `${day.sessions} session${day.sessions === 1 ? "" : "s"} · ${day.students} student${day.students === 1 ? "" : "s"}`,
+      clientFilter: (s) => {
+        const t = new Date(s.at || 0).getTime();
+        return t >= dayStart && t < dayEnd;
+      },
+    });
+  };
+
+  const openCourseEnrollments = (course) => {
+    openDetail("enrollments", {
+      title: `${course.name} — enrolled students`,
+      subtitle: `${course.students} students · ${course.enrollments} enrollments · ${course.sessions} sessions`,
+      clientFilter: (e) => e.course === course.name,
     });
   };
 
@@ -761,6 +915,140 @@ export default function UsageReport() {
             <StatCard label="Question banks" value={data.metrics.questionBanks} onClick={() => openDetail("activity", { title: "Question bank activity", clientFilter: (a) => a.type === "questions" })} />
             <StatCard label="Practice modules" value={data.metrics.practiceModules} onClick={() => openDetail("activity", { title: "Practice activity", clientFilter: (a) => a.type === "practice" })} />
             <StatCard label="Attendance records" value={data.metrics.attendanceRecords} onClick={() => openDetail("activity", { title: "Attendance activity", clientFilter: (a) => a.type === "attendance" })} />
+          </section>
+
+          {/* ---------- Student analytics ---------- */}
+          <section className="usage-stats-grid" aria-label="Student analytics">
+            <StatCard
+              label="Total students"
+              value={data.studentComparison?.total ?? data.users.total}
+              sub="Distinct accounts across portal data"
+              tone="purple"
+              onClick={() => openDetail("users", { subtitle: "Every distinct student account" })}
+            />
+            <StatCard
+              label="Logged in today"
+              value={data.logins?.today?.sessions ?? 0}
+              sub={`${data.logins?.today?.students ?? 0} unique student${(data.logins?.today?.students ?? 0) === 1 ? "" : "s"} · click for sessions`}
+              tone="blue"
+              onClick={() => openDetail("logins", { title: "Login sessions — today" })}
+            />
+            <StatCard
+              label="Course enrollments"
+              value={data.enrollments?.totalEnrollments ?? 0}
+              sub={`${data.enrollments?.totalCourses ?? 0} courses · ${data.enrollments?.uniqueStudents ?? 0} students`}
+              tone="green"
+              onClick={() => openDetail("enrollments", { subtitle: "Student enrollments across learning areas" })}
+            />
+            <StatCard
+              label="Most popular course"
+              value={data.enrollments?.topCourse?.name || "—"}
+              sub={data.enrollments?.topCourse ? `${data.enrollments.topCourse.students} students enrolled` : "No enrollments yet"}
+              tone="amber"
+              onClick={data.enrollments?.topCourse ? () => openCourseEnrollments(data.enrollments.topCourse) : undefined}
+            />
+            <StatCard
+              label="Registered students"
+              value={data.studentComparison?.registered ?? data.users.total}
+              sub={`${data.studentComparison?.active ?? 0} active · ${data.studentComparison?.inactive ?? 0} inactive`}
+              tone="rose"
+              onClick={() => openDetail("users", { title: "Registered students", subtitle: "All student accounts" })}
+            />
+            <StatCard
+              label="Free students"
+              value={data.studentComparison?.free ?? data.users.free}
+              sub={`${data.studentComparison?.freePct ?? 0}% of students · ${data.studentComparison?.paid ?? 0} paid`}
+              tone="blue"
+              onClick={() => openDetail("users", {
+                title: "Free students",
+                clientFilter: (u) => u.plan === "free",
+              })}
+            />
+          </section>
+
+          <section className="usage-charts-grid usage-analytics-grid">
+            <article className="panel usage-panel">
+              <div className="usage-panel-head">
+                <h2>Login activity <span className="usage-panel-sub">sessions per day · click a day</span></h2>
+                <button
+                  type="button"
+                  className="usage-link-btn"
+                  onClick={() => openDetail("logins", { subtitle: "All recorded portal sessions" })}
+                >
+                  View all ({data.logins?.sessions ?? 0}) →
+                </button>
+              </div>
+              <div className="usage-login-stats">
+                <span><strong>{data.logins?.sessions ?? 0}</strong> sessions</span>
+                <span><strong>{data.logins?.uniqueStudents ?? 0}</strong> unique students</span>
+                <span><strong>{data.logins?.last7Days?.sessions ?? 0}</strong> last 7 days</span>
+                <span><strong>{data.logins?.last30Days?.sessions ?? 0}</strong> last 30 days</span>
+              </div>
+              <LoginActivityChart daily={data.logins?.daily} onDayClick={openLoginsForDay} />
+              <HourlyPeakChart hourly={data.logins?.hourly} peakHour={data.logins?.peakHour} />
+              {data.logins?.mostActiveDays?.length > 0 && (
+                <p className="usage-peak-note">
+                  Most active: {data.logins.mostActiveDays.map((d) => `${d.key} (${d.sessions})`).join(" · ")}
+                </p>
+              )}
+            </article>
+
+            <article className="panel usage-panel">
+              <div className="usage-panel-head">
+                <h2>Course enrollment <span className="usage-panel-sub">click a course</span></h2>
+                <button
+                  type="button"
+                  className="usage-link-btn"
+                  onClick={() => openDetail("enrollments", { subtitle: "All course enrollments" })}
+                >
+                  View all ({data.enrollments?.totalEnrollments ?? 0}) →
+                </button>
+              </div>
+              <EnrollmentChart courses={data.enrollments?.courses} onCourseClick={openCourseEnrollments} />
+              {data.enrollments?.courses?.length > 0 && (
+                <div className="usage-course-table-wrap">
+                  <table className="usage-course-table">
+                    <thead>
+                      <tr><th>Course</th><th>Source</th><th>Students</th><th>Enrollments</th></tr>
+                    </thead>
+                    <tbody>
+                      {data.enrollments.courses.map((c) => (
+                        <tr key={c.name} className={c === data.enrollments.topCourse ? "is-top" : ""}>
+                          <td>
+                            <button type="button" className="usage-link-btn" onClick={() => openCourseEnrollments(c)}>
+                              {c.name}
+                            </button>
+                            {c === data.enrollments.topCourse && <span className="usage-top-badge">TOP</span>}
+                          </td>
+                          <td>{c.source}</td>
+                          <td>{c.students}</td>
+                          <td>{c.enrollments}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </article>
+
+            <article className="panel usage-panel">
+              <h2>Registered vs free students <span className="usage-panel-sub">click a segment</span></h2>
+              <PlanDonut
+                users={{ total: data.studentComparison?.total ?? 0, free: data.studentComparison?.free ?? 0, paid: data.studentComparison?.paid ?? 0 }}
+                onPlanClick={openPlanUsers}
+              />
+              <div className="usage-login-stats">
+                <span><strong>{data.studentComparison?.active ?? 0}</strong> active (30d)</span>
+                <span><strong>{data.studentComparison?.inactive ?? 0}</strong> inactive</span>
+                <span><strong>{data.studentComparison?.paidPct ?? 0}%</strong> paid</span>
+                <span><strong>{data.studentComparison?.freePct ?? 0}%</strong> free</span>
+              </div>
+              <p className="usage-peak-note">
+                Registered = distinct student accounts · Free = no paid plan on record · Paid = paid plan on record.
+                {data.subscriptionStats && (data.subscriptionStats.active + data.subscriptionStats.expired + data.subscriptionStats.cancelled) > 0 &&
+                  ` Subscriptions: ${data.subscriptionStats.active} active, ${data.subscriptionStats.expired} expired, ${data.subscriptionStats.cancelled} cancelled.`}
+              </p>
+            </article>
           </section>
 
           <section className="usage-charts-grid">

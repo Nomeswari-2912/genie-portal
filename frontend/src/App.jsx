@@ -5,6 +5,7 @@ import MockInterview from "./components/MockInterview.jsx";
 import UsageReport from "./components/UsageReport.jsx";
 import AIGuardrails, { SafetyWorkspace, safetyModules } from "./components/AIGuardrails.jsx";
 import SmartInterviewTools from "./components/SmartInterviewTools.jsx";
+import { trackPortalActivity } from "./activityTracker.js";
 
 const tools = [
   { id: "genie", label: "Genie Bot", icon: "✦", note: "Your career copilot" },
@@ -78,6 +79,11 @@ export default function App() {
     };
     window.addEventListener("popstate", syncRoute);
     return () => window.removeEventListener("popstate", syncRoute);
+  }, []);
+
+  // Record one portal session ping per browser session (Usage Report analytics).
+  useEffect(() => {
+    trackPortalActivity();
   }, []);
 
   const openTool = (toolId) => {

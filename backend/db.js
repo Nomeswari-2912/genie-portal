@@ -26,6 +26,7 @@ export const TABLES = {
   PRACTICE_PROGRESS: "genie-practice-progress",
   INTERVIEW_SETTINGS: "genie-interview-settings",
   RESUMES: "genie-resumes",
+  ACTIVITY_LOG: "genie-activity-log",
 };
 
 // Generic CRUD operations
@@ -134,6 +135,23 @@ export async function saveInterviewHistory(interviewId, data) {
 
 export async function getInterviewHistory(interviewId) {
   return await getItem(TABLES.INTERVIEW_HISTORY, { interviewId });
+}
+
+// Activity log operations — one record per portal session/login ping.
+export async function saveActivityEvent(userId, event = {}) {
+  const at = typeof event.at === "string" && event.at ? event.at : new Date().toISOString();
+  const item = {
+    userId,
+    at,
+    kind: typeof event.kind === "string" && event.kind ? event.kind.slice(0, 40) : "session",
+    sessionId: typeof event.sessionId === "string" ? event.sessionId.slice(0, 120) : undefined,
+    page: typeof event.page === "string" ? event.page.slice(0, 120) : undefined,
+  };
+  return await putItem(TABLES.ACTIVITY_LOG, item);
+}
+
+export async function getAllActivityEvents() {
+  return await scanItems(TABLES.ACTIVITY_LOG);
 }
 
 export async function getAllInterviewHistory() {
@@ -340,6 +358,18 @@ export async function createTables() {
       ],
       BillingMode: "PAY_PER_REQUEST",
     },
+    {
+      TableName: TABLES.ACTIVITY_LOG,
+      KeySchema: [
+        { AttributeName: "userId", KeyType: "HASH" },
+        { AttributeName: "at", KeyType: "RANGE" },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: "userId", AttributeType: "S" },
+        { AttributeName: "at", AttributeType: "S" },
+      ],
+      BillingMode: "PAY_PER_REQUEST",
+    },
   ];
 
   for (const table of tables) {
@@ -369,6 +399,8 @@ export default {
   getInterviewHistory,
   getAllInterviewHistory,
   deleteInterviewHistory,
+  saveActivityEvent,
+  getAllActivityEvents,
   saveQuestionBank,
   getQuestionBank,
   getAllQuestionBanks,
