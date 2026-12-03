@@ -91,7 +91,8 @@ function evalScore(evaluation) {
 }
 
 export default function InterviewReplay({ onBack, onOpenSuggestions }) {
-  const [entries] = useState(loadInterviewHistory);
+  const [entries, setEntries] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All types");
@@ -110,6 +111,23 @@ export default function InterviewReplay({ onBack, onOpenSuggestions }) {
   const [expandedSuggestions, setExpandedSuggestions] = useState(null);
   const listRef = useRef(null);
   const lastFrame = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    loadInterviewHistory()
+      .then((history) => {
+        if (active) setEntries(Array.isArray(history) ? history : []);
+      })
+      .catch(() => {
+        if (active) setEntries([]);
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const timeline = useMemo(() => (selected ? buildTimeline(selected) : null), [selected]);
   const qItems = useMemo(() => (timeline ? questionItems(timeline.turns) : []), [timeline]);
@@ -323,7 +341,13 @@ export default function InterviewReplay({ onBack, onOpenSuggestions }) {
           </select>
         </div>
 
-        {!filtered.length ? (
+        {historyLoading ? (
+          <div className="history-empty panel">
+            <span className="history-empty-icon">◷</span>
+            <h2>Loading interviews…</h2>
+            <p>Fetching your saved interview replay history.</p>
+          </div>
+        ) : !filtered.length ? (
           <div className="history-empty panel">
             <span className="history-empty-icon">◷</span>
             <h2>{entries.length ? "No matching interviews" : "No interviews yet"}</h2>
