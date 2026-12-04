@@ -259,8 +259,8 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
       <header className="company-setup-header">
         {onBack && <button type="button" className="prep-back" onClick={onBack}>← Back to workspace</button>}
         <span className="section-kicker">COMPANY-SPECIFIC INTERVIEW</span>
-        <h1>Company Interview</h1>
-        <p>Your interview will be personalized using the selected company and job role.</p>
+        <h1>Company-Based Interview</h1>
+        <p>Your practice session is personalized using the selected company, job role, interview round, and experience level.</p>
       </header>
 
       <section className="company-picker">
@@ -419,7 +419,7 @@ export default function CompanyInterviewSetup({ onStart, onBack }) {
 
       <div className="company-setup-actions">
         <button type="button" className="primary-button" onClick={handleStart} disabled={!effectiveCompany}>
-          Start Interview →
+          Start Company Interview →
         </button>
       </div>
     </div>

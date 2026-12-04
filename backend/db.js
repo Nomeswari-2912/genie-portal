@@ -76,14 +76,21 @@ export async function queryItems(tableName, keyConditionExpression, expressionAt
 
 export async function scanItems(tableName, filterExpression = null, expressionAttributeValues = {}, expressionAttributeNames = {}) {
   try {
-    const command = new ScanCommand({
-      TableName: tableName,
-      FilterExpression: filterExpression,
-      ExpressionAttributeValues: expressionAttributeValues,
-      ExpressionAttributeNames: expressionAttributeNames,
-    });
-    const result = await docClient.send(command);
-    return { success: true, items: result.Items || [] };
+    const items = [];
+    let lastEvaluatedKey;
+    do {
+      const command = new ScanCommand({
+        TableName: tableName,
+        FilterExpression: filterExpression,
+        ExpressionAttributeValues: expressionAttributeValues,
+        ExpressionAttributeNames: expressionAttributeNames,
+        ExclusiveStartKey: lastEvaluatedKey,
+      });
+      const result = await docClient.send(command);
+      items.push(...(result.Items || []));
+      lastEvaluatedKey = result.LastEvaluatedKey;
+    } while (lastEvaluatedKey);
+    return { success: true, items };
   } catch (error) {
     console.error(`Error scanning ${tableName}:`, error);
     return { success: false, error: error.message };
@@ -139,13 +146,17 @@ export async function getInterviewHistory(interviewId) {
 
 // Activity log operations — one record per portal session/login ping.
 export async function saveActivityEvent(userId, event = {}) {
-  const at = typeof event.at === "string" && event.at ? event.at : new Date().toISOString();
+  const at = new Date().toISOString();
+  const durationSeconds = Number(event.durationSeconds);
   const item = {
     userId,
     at,
     kind: typeof event.kind === "string" && event.kind ? event.kind.slice(0, 40) : "session",
     sessionId: typeof event.sessionId === "string" ? event.sessionId.slice(0, 120) : undefined,
     page: typeof event.page === "string" ? event.page.slice(0, 120) : undefined,
+    durationSeconds: Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? Math.min(Math.floor(durationSeconds), 86400)
+      : undefined,
   };
   return await putItem(TABLES.ACTIVITY_LOG, item);
 }

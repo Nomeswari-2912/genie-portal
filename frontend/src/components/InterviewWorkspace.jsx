@@ -1,102 +1,129 @@
 import React, { useState } from "react";
 import ResumeBuilder from "./ResumeBuilder.jsx";
 
-const icon = (body) => (
-  <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>
-);
-
-const defs = (id, c1, c2) => (
-  <defs>
-    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} />
-    </linearGradient>
-    <radialGradient id={`${id}-gloss`} cx="0.35" cy="0.25" r="0.9">
-      <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-    </radialGradient>
-  </defs>
-);
-
-const gloss = (id, cx = 24, cy = 24, rx = 20, ry = 20) => (
-  <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id}-gloss)`} />
-);
-
-const interviewTypes = [
+const interviewLevels = [
   {
-    id: "resume",
-    title: "Basic Interview",
-    description: "Get personalized interview questions based on your uploaded resume, technical skills, projects, internships and experience.",
-    benefits: ["Questions from your actual resume", "Skills & projects analyzed by AI", "No company selection needed"],
-    icon: icon(<>
-      {defs("g-resume", "#67e8f9", "#2563eb")}
-      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#bae6fd" opacity="0.4" />
-      <rect x="8" y="10" width="32" height="28" rx="4" fill="url(#g-resume)" />
-      <rect x="8" y="10" width="32" height="6" rx="3" fill="#1e3a8a" />
-      <rect x="12" y="20" width="16" height="2" rx="1" fill="#e0f2fe" />
-      <rect x="12" y="25" width="24" height="2" rx="1" fill="#e0f2fe" />
-      <rect x="12" y="30" width="20" height="2" rx="1" fill="#e0f2fe" />
-      <circle cx="34" cy="30" r="8" fill="#fbbf24" />
-      <circle cx="34" cy="30" r="8" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-      <path d="M34 24 L36 28 L40 28 L37 31 L38 35 L34 33 L30 35 L31 31 L28 28 L32 28 Z" fill="#fff" />
-      {gloss("g-resume", 20, 18, 10, 6)}
-    </>),
-    tone: "blue",
+    id: "L1",
+    name: "Beginner",
+    difficulty: "Easy",
+    tone: "beginner",
+    description: "Fundamentals and introductory technical or non-technical questions that build core knowledge and confidence. Ideal for freshers and beginners.",
+    icon: (
+      <>
+        <path d="M24 39V23m0 8C15 31 10 26 10 17c9 0 14 5 14 14Zm0-7c0-8 5-13 14-13 0 8-5 13-14 13Z" />
+        <path d="M17 39h14" />
+      </>
+    ),
   },
   {
-    id: "company",
-    title: "Company-Based Interview",
-    description: "Prepare for interviews at your dream companies with company-specific technical, HR and behavioral questions.",
-    benefits: ["Amazon, Google, Microsoft & more", "Round-wise question sets", "Resume optional"],
-    icon: icon(<>
-      {defs("g-company", "#fdba74", "#ea580c")}
-      <ellipse cx="24" cy="42" rx="16" ry="3" fill="#fed7aa" opacity="0.4" />
-      <rect x="6" y="14" width="12" height="16" rx="2" fill="url(#g-company)" />
-      <rect x="6" y="14" width="12" height="4" rx="2" fill="#9a3412" />
-      <rect x="18" y="8" width="12" height="22" rx="2" fill="url(#g-company)" />
-      <rect x="18" y="8" width="12" height="4" rx="2" fill="#9a3412" />
-      <rect x="30" y="18" width="12" height="12" rx="2" fill="url(#g-company)" />
-      <rect x="30" y="18" width="12" height="4" rx="2" fill="#9a3412" />
-      <rect x="22" y="34" width="14" height="4" rx="2" fill="#c2410c" />
-      <path d="M22 34 L23 36 L35 36 L36 34 Z" fill="#7c2d12" />
-      {gloss("g-company", 20, 18, 10, 6)}
-    </>),
-    tone: "orange",
+    id: "L2",
+    name: "Intermediate",
+    difficulty: "Medium",
+    tone: "intermediate",
+    description: "Moderate, practical and scenario-based questions that test subject knowledge and applying concepts to real situations. Ideal for learners with intermediate knowledge.",
+    icon: (
+      <>
+        <path d="m8 16 16-8 16 8-16 8-16-8Z" />
+        <path d="m8 24 16 8 16-8M8 32l16 8 16-8" />
+      </>
+    ),
   },
   {
-    id: "adaptive",
-    title: "Technical Interview",
-    description: "Experience an intelligent interview where Genie AI adjusts question difficulty based on your previous answers.",
-    benefits: ["Difficulty adapts per answer", "Weak areas get easier probes", "Strong answers get harder follow-ups"],
-    icon: icon(<>
-      {defs("g-adaptive", "#fca5a5", "#dc2626")}
-      <ellipse cx="24" cy="42" rx="14" ry="3" fill="#fecaca" opacity="0.4" />
-      <rect x="8" y="16" width="6" height="20" rx="3" fill="url(#g-adaptive)" />
-      <rect x="16" y="12" width="6" height="24" rx="3" fill="url(#g-adaptive)" />
-      <rect x="24" y="8" width="6" height="28" rx="3" fill="url(#g-adaptive)" />
-      <rect x="32" y="20" width="6" height="16" rx="3" fill="url(#g-adaptive)" />
-      <path d="M8 36 L38 36" stroke="#991b1b" strokeWidth="2" strokeLinecap="round" />
-      <path d="M27 6 L30 2 L33 6 L29 5 Z" fill="#fef08a" />
-      <circle cx="29" cy="4" r="1.5" fill="#fef3c7" />
-      {gloss("g-adaptive", 20, 18, 10, 6)}
-    </>),
-    tone: "red",
+    id: "L3",
+    name: "Advanced",
+    difficulty: "Hard",
+    tone: "advanced",
+    description: "In-depth technical and conceptual questions, complex problem-solving, and industry-level scenarios focused on analysis, expertise, and decisions.",
+    icon: (
+      <>
+        <path d="M16 8h16v7c0 8-4 13-8 13s-8-5-8-13V8Z" />
+        <path d="M16 12H9v3c0 5 3 8 8 8m15-11h7v3c0 5-3 8-8 8M24 28v8m-8 4h16m-12-4h8" />
+        <path d="m24 12 1.7 3.4 3.8.6-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.6L24 12Z" />
+      </>
+    ),
   },
 ];
 
-function InterviewTypeCard({ option, onStart }) {
+function InterviewLevelCard({ level, selected, onSelect }) {
   return (
-    <article className={`interview-type-card panel ${option.tone}`}>
-      <div className={`interview-type-icon ${option.tone}`} aria-hidden="true">
-        {option.icon}
+    <button
+      type="button"
+      className={`advanced-level-card panel ${level.tone}${selected ? " selected" : ""}`}
+      onClick={onSelect}
+      aria-pressed={selected}
+    >
+      <span className="advanced-level-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">{level.icon}</svg>
+      </span>
+      <span className="advanced-level-title">{level.name}</span>
+      <span className="advanced-level-code">Level {level.id.slice(1)} · {level.id}</span>
+      <span className="advanced-level-description">{level.description}</span>
+      <span className="advanced-level-select-hint">{selected ? "Selected" : "Select this level"}</span>
+    </button>
+  );
+}
+
+function AdvancedLevelSection({ onStart }) {
+  const [selectedId, setSelectedId] = useState("L1");
+  const selectedLevel = interviewLevels.find((level) => level.id === selectedId) || interviewLevels[0];
+
+  return (
+    <section className="advanced-level-section panel" aria-labelledby="advanced-level-title">
+      <header className="advanced-level-heading">
+        <div>
+          <span className="section-kicker">ADVANCED LEVEL INTERVIEW</span>
+          <h2 id="advanced-level-title">Choose your interview level</h2>
+          <p>Practice with questions calibrated to your selected difficulty. Genie will assess answers and provide scores, strengths, and improvement suggestions.</p>
+        </div>
+      </header>
+      <div className="advanced-level-grid" role="group" aria-label="Select interview difficulty">
+        {interviewLevels.map((level) => (
+          <InterviewLevelCard
+            key={level.id}
+            level={level}
+            selected={selectedLevel.id === level.id}
+            onSelect={() => setSelectedId(level.id)}
+          />
+        ))}
       </div>
-      <h3>{option.title}</h3>
-      <p className="interview-type-desc">{option.description}</p>
-      <ul className="interview-type-benefits">
-        {option.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}
-      </ul>
-      <button type="button" className="primary-button interview-type-start" onClick={() => onStart(option.id)}>
-        Start Interview →
+      <div className="advanced-level-actions">
+        <p aria-live="polite"><strong>Selected level:</strong> Level {selectedLevel.id.slice(1)} — {selectedLevel.name} ({selectedLevel.id})</p>
+        <button type="button" className="primary-button" onClick={() => onStart(selectedLevel)}>
+          Start Interview — {selectedLevel.id} →
+        </button>
+      </div>
+    </section>
+  );
+}
+
+const companyFeatures = [
+  "Company-specific interview preparation",
+  "Technical and HR interview questions",
+  "Company-oriented recruitment patterns",
+  "Job-role-based interview preparation",
+  "Real-world interview scenarios",
+  "AI-generated performance analysis and feedback",
+];
+
+function CompanyInterviewSection({ onStart }) {
+  return (
+    <section className="company-interview-section panel" aria-labelledby="company-interview-title">
+      <div className="company-interview-content">
+        <span className="section-kicker">COMPANY-SPECIFIC PRACTICE</span>
+        <h2 id="company-interview-title">Company-Based Interview</h2>
+        <p>Prepare for real-world company recruitment processes with AI-powered company-specific mock interviews. Select your preferred company and practice interview questions tailored to its recruitment patterns, job roles, technical requirements, and interview expectations.</p>
+        <p>Get experience with company-oriented technical questions, HR questions, aptitude-based questions, and scenario-based interview rounds. Improve your confidence, communication skills, and problem-solving abilities through personalized AI feedback.</p>
+      </div>
+      <div className="company-interview-features">
+        <h3>Key Features</h3>
+        <ul>
+          {companyFeatures.map((feature) => <li key={feature}>{feature}</li>)}
+        </ul>
+      </div>
+      <button type="button" className="primary-button" onClick={onStart}>
+        Start Company Interview →
       </button>
-    </article>
+    </section>
   );
 }
 
@@ -128,7 +155,7 @@ export default function InterviewWorkspace({ onOpenModule }) {
       {showResumeAnalyzer ? (
         <div className="resume-analyzer-section">
           <button type="button" className="secondary-button" onClick={() => setShowResumeAnalyzer(false)}>
-            ← Back to Interview Types
+            ← Back to Interview Workspace
           </button>
           <ResumeBuilder />
         </div>
@@ -147,11 +174,9 @@ export default function InterviewWorkspace({ onOpenModule }) {
             </div>
           </section>
 
-          <section className="interview-types-grid" aria-label="Interview types">
-            {interviewTypes.map((option) => (
-              <InterviewTypeCard key={option.id} option={option} onStart={handleModuleClick} />
-            ))}
-          </section>
+          <AdvancedLevelSection onStart={(level) => onOpenModule?.("advanced", level)} />
+
+          <CompanyInterviewSection onStart={() => handleModuleClick("company")} />
 
           <section className="live-coding-section">
             <div className="live-coding-header">

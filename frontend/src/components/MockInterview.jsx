@@ -147,6 +147,7 @@ function radarPoints(scores) {
 
 export default function MockInterview({ initialView = "workspace" }) {
   const [view, setView] = useState(initialView);
+  const [preparationLevel, setPreparationLevel] = useState(null);
   const [selectedRole, setSelectedRole] = useState("UI/UX Designer");
   const [chatTab, setChatTab] = useState("chat");
   const [messages, setMessages] = useState([]);
@@ -596,7 +597,13 @@ export default function MockInterview({ initialView = "workspace" }) {
     setMicOn(false);
   };
 
-  const handleOpenModule = (moduleId) => {
+  const handleOpenModule = (moduleId, level) => {
+    if (moduleId === "advanced") {
+      setPreparationLevel(level || null);
+      setView("preparation");
+      return;
+    }
+    setPreparationLevel(null);
     const mapping = {
       resume: "preparation",
       company: "companysetup",
@@ -663,6 +670,7 @@ export default function MockInterview({ initialView = "workspace" }) {
 
   const handlePreparationNavigate = (itemId) => {
     const navMap = { workspace: "workspace", history: "history", preparation: "preparation", qa: "qa", feedback: "feedback", session: "workspace" };
+    if (itemId === "workspace") setPreparationLevel(null);
     setView(navMap[itemId] || "workspace");
   };
 
@@ -673,6 +681,8 @@ export default function MockInterview({ initialView = "workspace" }) {
           onSubmit={handlePreparationSubmit}
           onNavigate={handlePreparationNavigate}
           onStartInterview={(config) => startNewSession(config)}
+          initialDifficulty={preparationLevel?.difficulty}
+          initialLevel={preparationLevel}
         />
       </div>
     );

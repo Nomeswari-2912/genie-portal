@@ -70,7 +70,13 @@ class InterviewErrorBoundary extends React.Component {
   }
 }
 
-export default function InterviewPreparation({ onSubmit, onNavigate, onStartInterview }) {
+export default function InterviewPreparation({
+  onSubmit,
+  onNavigate,
+  onStartInterview,
+  initialDifficulty = "Adaptive",
+  initialLevel = null,
+}) {
   const [resumeFile, setResumeFile] = useState(null);
   const [resumeError, setResumeError] = useState("");
   const [linkedin, setLinkedin] = useState("");
@@ -81,7 +87,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
   const [role, setRole] = useState(interviewRoleOptions[0]);
   const [experience, setExperience] = useState("Fresher");
   const [interviewType, setInterviewType] = useState("Technical");
-  const [difficulty, setDifficulty] = useState("Adaptive");
+  const [difficulty, setDifficulty] = useState(initialDifficulty);
   const [duration, setDuration] = useState(30);
   const [questions, setQuestions] = useState(10);
   const [language, setLanguage] = useState("en");
@@ -142,6 +148,7 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
     type: interviewType,
     experience,
     difficulty: difficulty === "Adaptive" ? "Medium" : difficulty,
+    level: initialLevel?.id || "",
     company: "",
     duration,
     questions,
@@ -394,6 +401,11 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
               <span className="section-kicker">INTERVIEW PREPARATION</span>
               <h1>Interview Preparation</h1>
               <p>Upload your resume and provide additional information to prepare for your interview.</p>
+              {initialLevel && (
+                <p className="preparation-level-badge" role="status">
+                  Selected interview level: Level {initialLevel.id.slice(1)} — {initialLevel.name} ({initialLevel.id})
+                </p>
+              )}
             </header>
 
             {analysis && (
@@ -536,9 +548,10 @@ export default function InterviewPreparation({ onSubmit, onNavigate, onStartInte
                   </label>
                   <label className="prep-setting-field">
                     <span>Difficulty</span>
-                    <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
+                    <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} disabled={Boolean(initialLevel)}>
                       {difficultyOptions.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
+                    {initialLevel && <small className="prep-level-setting-note">Set by your selected interview level.</small>}
                   </label>
                   <label className="prep-setting-field">
                     <span>Duration</span>

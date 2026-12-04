@@ -112,8 +112,6 @@ echo "$largest"
   return { ...base, starterCode: starters[language] || starters.python };
 };
 
-const normalizeOutput = (value) => String(value ?? "").replace(/\r\n/g, "\n").trim().replace(/[ \t]+$/gm, "").trim();
-
 const verdictLabels = { correct: "Correct", partially_correct: "Partially correct", incorrect: "Needs work" };
 
 // ---------- tiny read-only syntax highlighter (display only) ----------
@@ -187,21 +185,25 @@ export default function CodingPractice() {
   const [error, setError] = useState("");
   const [submission, setSubmission] = useState(null);
   const [evaluation, setEvaluation] = useState(null);
-  const [consoleRun, setConsoleRun] = useState(null);
-  const [consoleInput, setConsoleInput] = useState("");
-  const [errorAnalysis, setErrorAnalysis] = useState(null);
-  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [evaluationError, setEvaluationError] = useState("");
   const [hints, setHints] = useState([]);
   const [hintBusy, setHintBusy] = useState(false);
   const [session, setSession] = useState({ runs: 0, clean: 0, failed: 0, hints: 0 });
+
+  const updateCode = (nextCode) => {
+    setCode(nextCode);
+    setError("");
+    setSubmission(null);
+    setEvaluation(null);
+    setEvaluationError("");
+  };
 
   const generateProblem = async () => {
     setBusy("problem");
     setError("");
     setSubmission(null);
     setEvaluation(null);
-    setConsoleRun(null);
-    setErrorAnalysis(null);
+    setEvaluationError("");
     setHints([]);
     try {
       const response = await fetch("/api/code-problem", {
@@ -213,91 +215,11 @@ export default function CodingPractice() {
       if (!response.ok) throw new Error(result?.error || "Could not generate a problem.");
       setProblem(result.problem);
       setCode(result.problem.starterCode || "");
-      const firstPublic = (result.problem.testCases || []).find((tc) => tc.public !== false);
-      setConsoleInput(firstPublic?.input ?? "");
     } catch (requestError) {
       const fallback = fallbackProblem(language);
       setProblem(fallback);
       setCode(fallback.starterCode);
-      const firstPublic = (fallback.testCases || []).find((tc) => tc.public !== false);
-      setConsoleInput(firstPublic?.input ?? "");
       setError(`AI problem generation is unavailable (${requestError.message}). Showing the built-in example instead.`);
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const analyzeRunFailure = async (run, mismatch) => {
-    setAnalysisBusy(true);
-    try {
-      const response = await fetch("/api/analyze-code-error", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          language,
-          code,
-          problemTitle: problem?.title,
-          problemDescription: problem?.description,
-          stage: run.stage,
-          exitCode: run.exitCode,
-          timedOut: run.timedOut,
-          stderr: run.stderr,
-          stdout: run.stdout,
-          stdin: consoleInput,
-          expectedOutput: mismatch?.expected,
-          actualOutput: mismatch?.actual,
-        }),
-      });
-      const result = await response.json().catch(() => null);
-      if (response.ok) setErrorAnalysis(result);
-      else setErrorAnalysis({ explanation: result?.error || "AI error analysis is unavailable right now." });
-    } catch {
-      setErrorAnalysis({ explanation: "AI error analysis is unavailable right now." });
-    } finally {
-      setAnalysisBusy(false);
-    }
-  };
-
-  const runCode = async () => {
-    if (!problem || busy) return;
-    setBusy("run");
-    setError("");
-    setSubmission(null);
-    setEvaluation(null);
-    setErrorAnalysis(null);
-    try {
-      // Run Code = single execution against the editable stdin in the console.
-      const response = await fetch("/api/execute-code", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ language, code, stdin: consoleInput }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.error || "Code execution failed.");
-      const run = {
-        stage: result.stage,
-        exitCode: result.exitCode,
-        timedOut: result.timedOut === true,
-        stdout: result.stdout || "",
-        stderr: result.stderr || "",
-        executionMs: result.executionMs ?? null,
-        compileMs: result.compileMs ?? null,
-      };
-      // If the stdin matches a public test case, compare output for a verdict.
-      const matchingCase = (problem.testCases || []).find(
-        (tc) => tc.public !== false && normalizeOutput(tc.input) === normalizeOutput(consoleInput)
-      );
-      const outputMatches = matchingCase ? normalizeOutput(run.stdout) === normalizeOutput(matchingCase.expectedOutput) : null;
-      const failed = run.timedOut || run.exitCode !== 0 || outputMatches === false;
-      setConsoleRun({ ...run, outputMatches });
-      setSession((prev) => ({ ...prev, runs: prev.runs + 1, clean: prev.clean + (failed ? 0 : 1), failed: prev.failed + (failed ? 1 : 0) }));
-      // AI analysis only on failure — successful runs show output only.
-      if (failed) {
-        analyzeRunFailure(run, outputMatches === false ? { expected: matchingCase.expectedOutput, actual: run.stdout } : null);
-      }
-    } catch (requestError) {
-      setError(requestError.message);
-      setConsoleRun(null);
     } finally {
       setBusy("");
     }
@@ -337,7 +259,9 @@ export default function CodingPractice() {
     if (!problem || busy) return;
     setBusy("submit");
     setError("");
+    setSubmission(null);
     setEvaluation(null);
+    setEvaluationError("");
     try {
       // Step 1: real compile + full test-case execution on the backend.
       const submitResponse = await fetch("/api/submit-code", {
@@ -353,6 +277,15 @@ export default function CodingPractice() {
       const submitResult = await submitResponse.json().catch(() => null);
       if (!submitResponse.ok) throw new Error(submitResult?.error || "Code submission failed.");
       setSubmission(submitResult);
+      const failed = submitResult.compile?.attempted === true && !submitResult.compile.passed
+        || Number(submitResult.stats?.failed) > 0;
+      const submissionSession = {
+        ...session,
+        runs: session.runs + 1,
+        clean: session.clean + (failed ? 0 : 1),
+        failed: session.failed + (failed ? 1 : 0),
+      };
+      setSession(submissionSession);
 
       // Step 2: AI evaluation grounded in the real execution results.
       try {
@@ -366,7 +299,7 @@ export default function CodingPractice() {
             compileError: submitResult.compile && !submitResult.compile.passed ? submitResult.compile.stderr : "",
             stats: submitResult.stats,
             executionMs: submitResult.stats?.totalExecutionMs || 0,
-            sessionStats: session,
+            sessionStats: submissionSession,
             results: (submitResult.results || []).map((item) => ({
               input: item.public ? item.input : "(hidden test)",
               expected: item.public ? item.expectedOutput : "(hidden)",
@@ -379,9 +312,11 @@ export default function CodingPractice() {
           }),
         });
         const evalResult = await evalResponse.json().catch(() => null);
-        if (evalResponse.ok) setEvaluation(evalResult);
-      } catch {
-        // Evaluation is best-effort — submission results still stand.
+        if (!evalResponse.ok) throw new Error(evalResult?.error || "AI feedback is unavailable right now.");
+        if (!evalResult || typeof evalResult !== "object") throw new Error("AI feedback returned an invalid response.");
+        setEvaluation(evalResult);
+      } catch (evaluationRequestError) {
+        setEvaluationError(evaluationRequestError.message || "AI feedback is unavailable right now.");
       }
     } catch (requestError) {
       setError(requestError.message);
@@ -394,7 +329,6 @@ export default function CodingPractice() {
   const displayResults = submission?.results?.length ? submission.results : null;
   const stats = submission?.stats || null;
   const compile = submission?.compile || null;
-  const runFailed = consoleRun ? (consoleRun.timedOut || consoleRun.exitCode !== 0 || consoleRun.outputMatches === false) : false;
 
   return (
     <div className="coding-practice">
@@ -402,12 +336,12 @@ export default function CodingPractice() {
         <div>
           <span className="section-kicker">CODING PRACTICE</span>
           <h1>Genie interview coding</h1>
-          <p>Get an AI-generated problem, write code, run it against test cases, then submit for feedback.</p>
+          <p>Get an AI-generated problem, write code, and submit it to run test cases and receive feedback.</p>
         </div>
         <div className="coding-toolbar-controls">
           <label>
             <span>Language</span>
-            <select value={language} onChange={(event) => { setLanguage(event.target.value); setProblem(null); setSubmission(null); setEvaluation(null); setConsoleRun(null); setErrorAnalysis(null); setHints([]); setCode(""); }}>
+            <select value={language} onChange={(event) => { setLanguage(event.target.value); setProblem(null); setSubmission(null); setEvaluation(null); setEvaluationError(""); setHints([]); setCode(""); }}>
               {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
@@ -421,7 +355,7 @@ export default function CodingPractice() {
             <span>Topic (optional)</span>
             <input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="e.g. arrays, recursion" maxLength={120} />
           </label>
-          <button type="button" className="primary-button" onClick={generateProblem} disabled={!!busy}>
+          <button type="button" className="secondary-button" onClick={generateProblem} disabled={!!busy}>
             {busy === "problem" ? "Generating…" : problem ? "New problem" : "Get problem"}
           </button>
         </div>
@@ -455,20 +389,22 @@ export default function CodingPractice() {
             <div className="coding-editor-bar">
               <span>Main.{languageExtensions[language] || language}</span>
               <div>
-                <button type="button" onClick={runCode} disabled={!!busy || !code.trim()}>{busy === "run" ? "Running…" : "▶ Run Code"}</button>
+                <button type="button" className="primary-button" onClick={submitCode} disabled={!!busy || !code.trim()}>
+                  {busy === "submit" ? "Evaluating…" : "Submit Code"}
+                </button>
               </div>
             </div>
             <textarea
               className="coding-editor"
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => updateCode(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Tab") {
                   event.preventDefault();
                   const target = event.target;
                   const start = target.selectionStart;
                   const end = target.selectionEnd;
-                  setCode(code.slice(0, start) + "    " + code.slice(end));
+                  updateCode(code.slice(0, start) + "    " + code.slice(end));
                   requestAnimationFrame(() => { target.selectionStart = target.selectionEnd = start + 4; });
                 }
               }}
@@ -483,49 +419,25 @@ export default function CodingPractice() {
         <div className="coding-assist-grid">
           <section className="coding-console panel">
             <div className="coding-console-heading">
-              <h3>Output console</h3>
+              <h3>Submission status</h3>
               <span className="coding-session-chip">
-                Session: {session.runs} run{session.runs === 1 ? "" : "s"} · {session.clean} clean · {session.failed} failed · {session.hints} hint{session.hints === 1 ? "" : "s"}
+                Session: {session.runs} submission{session.runs === 1 ? "" : "s"} · {session.clean} passed · {session.failed} failed · {session.hints} hint{session.hints === 1 ? "" : "s"}
               </span>
             </div>
-            <label className="coding-stdin">
-              <span>Input (stdin)</span>
-              <textarea value={consoleInput} onChange={(event) => setConsoleInput(event.target.value)} rows={2} spellCheck={false} placeholder="Input your program reads from stdin…" />
-            </label>
-            {!consoleRun ? (
-              <p className="coding-console-empty">Click <b>▶ Run Code</b> to execute your program. Output, errors, and timing will appear here.</p>
+            {busy === "submit" ? (
+              <p className="coding-ai-loading" role="status">Compiling your code, running all test cases, and preparing feedback…</p>
+            ) : submission ? (
+              <p className={`coding-console-match${stats?.failed > 0 || (compile?.attempted && !compile.passed) ? " failed" : ""}`} role="status">
+                {compile?.attempted && !compile.passed
+                  ? "Compilation failed. Review the compiler output and suggestions below."
+                  : stats?.failed === 0
+                    ? "All test cases passed."
+                    : stats
+                      ? `${stats.passed} of ${stats.total} test cases passed. Review the failed cases below.`
+                      : "Submission completed. Review the results below."}
+              </p>
             ) : (
-              <div className={`coding-console-result ${runFailed ? "failed" : "passed"}`}>
-                <div className="coding-console-status">
-                  <span className={`coding-case-status ${runFailed ? "failed" : "passed"}`}>
-                    {consoleRun.timedOut ? "Timed out" : consoleRun.stage === "compile" ? "Compilation error" : runFailed ? (consoleRun.outputMatches === false ? "Wrong output" : "Runtime error") : "Success"}
-                  </span>
-                  <span className="coding-console-meta">
-                    {consoleRun.executionMs != null && `${consoleRun.executionMs}ms`}
-                    {consoleRun.compileMs != null && ` · compile ${consoleRun.compileMs}ms`}
-                    {consoleRun.exitCode != null && ` · exit ${consoleRun.exitCode}`}
-                  </span>
-                </div>
-                {consoleRun.outputMatches === true && <p className="coding-console-match">Output matches the expected result for this input.</p>}
-                {consoleRun.outputMatches === false && (
-                  <p className="coding-console-match failed">Output does not match the expected result for this input.</p>
-                )}
-                {consoleRun.stdout && (
-                  <div className="coding-console-block">
-                    <strong>stdout</strong>
-                    <pre>{consoleRun.stdout}</pre>
-                  </div>
-                )}
-                {consoleRun.stderr && (
-                  <div className="coding-console-block stderr">
-                    <strong>stderr</strong>
-                    <pre>{consoleRun.stderr}</pre>
-                  </div>
-                )}
-                {!consoleRun.stdout && !consoleRun.stderr && !consoleRun.timedOut && (
-                  <p className="coding-console-empty">(no output)</p>
-                )}
-              </div>
+              <p className="coding-console-empty">Submit your code to compile it and run every test case. Results and compiler or runtime errors will appear here.</p>
             )}
           </section>
 
@@ -536,37 +448,16 @@ export default function CodingPractice() {
                 {hintBusy ? "Thinking…" : hints.length ? `Hint ${Math.min(hints.length + 1, 3)}/3` : "Get a hint"}
               </button>
             </div>
-            {analysisBusy && <p className="coding-ai-loading">Analyzing the error…</p>}
-            {errorAnalysis && !analysisBusy && (
-              <div className="coding-ai-analysis">
-                {(errorAnalysis.errorType || errorAnalysis.errorLine != null) && (
-                  <p className="coding-ai-errorline">
-                    {errorAnalysis.errorType && <strong>{errorAnalysis.errorType}</strong>}
-                    {errorAnalysis.errorLine != null && <span> · likely line {errorAnalysis.errorLine}</span>}
-                  </p>
-                )}
-                {errorAnalysis.explanation && <p>{errorAnalysis.explanation}</p>}
-                {errorAnalysis.whyItHappened && <p><strong>Why it happened:</strong> {errorAnalysis.whyItHappened}</p>}
-                {errorAnalysis.suggestedFix && <p><strong>Suggested fix:</strong> {errorAnalysis.suggestedFix}</p>}
-                {errorAnalysis.correctedSnippet && <CodeBlock code={errorAnalysis.correctedSnippet} language={language} />}
-                {errorAnalysis.debuggingTips?.length > 0 && (
-                  <div><strong>Debugging tips</strong><ul>{errorAnalysis.debuggingTips.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
-                )}
-                {errorAnalysis.commonMistakes?.length > 0 && (
-                  <div><strong>Common mistakes</strong><ul>{errorAnalysis.commonMistakes.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
-                )}
-                {errorAnalysis.hint && <p className="coding-ai-hint"><strong>Hint:</strong> {errorAnalysis.hint}</p>}
-              </div>
-            )}
+            {evaluationError && <p className="coding-error" role="status">{evaluationError}</p>}
             {hints.length > 0 && (
               <div className="coding-ai-hints">
                 <strong>Hints</strong>
                 <ol>{hints.map((hint, i) => <li key={i}>{hint}</li>)}</ol>
               </div>
             )}
-            {!errorAnalysis && !analysisBusy && hints.length === 0 && (
+            {!evaluation && !evaluationError && hints.length === 0 && (
               <p className="coding-console-empty">
-                Run your code to see AI error analysis here, or press <b>Get a hint</b> for progressive guidance on the problem. Hints never reveal the full solution.
+                Submit your code for AI feedback, or request a hint for progressive guidance. Hints never reveal the full solution.
               </p>
             )}
           </section>

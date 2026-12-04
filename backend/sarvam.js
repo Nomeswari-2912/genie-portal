@@ -58,6 +58,7 @@ function reasoningEffort() {
 // ---- Gemini payload -> OpenAI messages ------------------------------------
 
 function mapRole(role) {
+  if (role === "system") return "system";
   return role === "model" || role === "assistant" ? "assistant" : "user";
 }
 
@@ -178,7 +179,12 @@ function sleep(ms) {
  * or an OpenAI-style error body ({ error: { message } }) on failure —
  * both shapes are already understood by every existing endpoint.
  */
-export async function requestAiContent(payload = {}) {
+export async function requestAiContent(payload = {}, options = {}) {
+  const maxAttempts = Number.isInteger(options.maxAttempts)
+    ? Math.max(1, Math.min(options.maxAttempts, MAX_ATTEMPTS))
+    : MAX_ATTEMPTS;
+  const fetchImpl = typeof options.fetchImpl === "function" ? options.fetchImpl : fetch;
+
   if (!isAiConfigured()) {
     return jsonResponse(
       { error: { message: "Sarvam AI is not configured. Add SARVAM_API_KEY to your local .env file and restart the app." } },
@@ -220,14 +226,14 @@ export async function requestAiContent(payload = {}) {
   }
 
   let lastError = null;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (attempt > 0) {
       await sleep(400 * attempt + Math.floor(Math.random() * 300));
     }
 
     let upstream;
     try {
-      upstream = await fetch(`${aiBaseUrl()}/v2/chat/completions`, {
+      upstream = await fetchImpl(`${aiBaseUrl()}/v2/chat/completions`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -240,7 +246,7 @@ export async function requestAiContent(payload = {}) {
     } catch (error) {
       lastError = error;
       const timedOut = error instanceof Error && error.name === "TimeoutError";
-      console.warn(`Sarvam request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt + 1}/${MAX_ATTEMPTS}.`);
+      console.warn(`Sarvam request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt + 1}/${maxAttempts}.`);
       continue; // retry network errors and timeouts
     }
 
@@ -268,7 +274,7 @@ export async function requestAiContent(payload = {}) {
     }
 
     // Non-retryable client errors surface immediately.
-    if (!RETRYABLE_STATUSES.has(status) || attempt === MAX_ATTEMPTS - 1) {
+    if (!RETRYABLE_STATUSES.has(status) || attempt === maxAttempts - 1) {
       return jsonResponse(
         { error: { message, type: result?.error?.type || "api_error", code: result?.error?.code } },
         status

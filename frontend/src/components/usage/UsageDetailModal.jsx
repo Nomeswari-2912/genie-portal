@@ -42,6 +42,7 @@ export default function UsageDetailModal({
   rangeQuery = "",
   localMode = false,
   localRange = null,   // { from, to } ms | { days } | null — used only when localMode
+  localFilters = {},
   columns,
   filters = [],          // [{ key, label, options: [{value,label}] | "auto" }]
   summaryChips = [],     // [{ label, count, active, onClick }]
@@ -78,20 +79,29 @@ export default function UsageDetailModal({
 
     if (localMode) {
       try {
-        done(buildLocalUsageRecords(type, localRange) || []);
+        done(buildLocalUsageRecords(type, localRange, localFilters) || []);
       } catch (err) { fail(err); }
       return () => { cancelled = true; };
     }
 
-    apiFetch(`/api/usage/records?type=${encodeURIComponent(type)}&pageSize=200&${rangeQuery}`)
-      .then(async (res) => {
+    const fetchPages = async () => {
+      const records = [];
+      let page = 1;
+      let pages = 1;
+      do {
+        const res = await apiFetch(`/api/usage/records?type=${encodeURIComponent(type)}&page=${page}&pageSize=200&${rangeQuery}`);
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body?.error || "Could not load records.");
-        done(body.records || []);
-      })
+        records.push(...(body.records || []));
+        pages = body.pages || 1;
+        page += 1;
+      } while (!cancelled && page <= pages);
+      done(records);
+    };
+    fetchPages()
       .catch(fail);
     return () => { cancelled = true; };
-  }, [type, rangeQuery, localMode, localRange]);
+  }, [type, rangeQuery, localMode, localRange, localFilters]);
 
   // Auto-derive filter options from the loaded records when "auto".
   const resolvedFilters = useMemo(() => filters.map((f) => {

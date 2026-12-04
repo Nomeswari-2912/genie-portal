@@ -5,6 +5,11 @@
 const STORAGE_KEY = "genie-activity-log";
 const PING_FLAG = "genie-activity-pinged";
 const MAX_LOCAL_ENTRIES = 1000;
+const DEFAULT_USER_ID = "default-user";
+let loginPinged = false;
+let currentPage = null;
+let segmentStartedAt = 0;
+let trackingListenersInstalled = false;
 
 function sessionId() {
   try {
@@ -30,27 +35,8 @@ function appendLocal(entry) {
   }
 }
 
-/** Fire once per browser tab session. Safe to call on every app mount. */
-export function trackPortalActivity() {
-  try {
-    if (sessionStorage.getItem(PING_FLAG)) return;
-    sessionStorage.setItem(PING_FLAG, "1");
-  } catch {
-    // sessionStorage unavailable — still try to ping.
-  }
-
-  const sid = sessionId();
-  const entry = {
-    userId: "default-user",
-    at: new Date().toISOString(),
-    kind: "session",
-    sessionId: sid || undefined,
-    page: typeof window !== "undefined" ? window.location.hash || window.location.pathname : undefined,
-  };
-
-  // Always keep a local copy so offline stats include this session.
+function saveEvent(entry) {
   appendLocal(entry);
-
   fetch("/api/track-activity", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -59,4 +45,64 @@ export function trackPortalActivity() {
   }).catch(() => {
     // Offline or endpoint missing — local copy already stored.
   });
+}
+
+function flushEngagement(stopAfterFlush = false) {
+  if (!currentPage || !segmentStartedAt) return;
+  const now = Date.now();
+  const durationSeconds = Math.floor((now - segmentStartedAt) / 1000);
+  segmentStartedAt = stopAfterFlush ? 0 : now;
+  if (durationSeconds >= 1) {
+    saveEvent({
+      userId: DEFAULT_USER_ID,
+      at: new Date(now).toISOString(),
+      kind: "engagement",
+      sessionId: sessionId() || undefined,
+      page: currentPage,
+      durationSeconds,
+    });
+  }
+}
+
+function installEngagementListeners() {
+  if (trackingListenersInstalled || typeof window === "undefined") return;
+  trackingListenersInstalled = true;
+  window.setInterval(flushEngagement, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushEngagement(true);
+    else if (currentPage) segmentStartedAt = Date.now();
+  });
+  window.addEventListener("pagehide", () => flushEngagement(true));
+}
+
+/** Record a tab login once and accumulate visible time by portal section. */
+export function trackPortalActivity(activeTool) {
+  let alreadyPinged = loginPinged;
+  try {
+    alreadyPinged = alreadyPinged || Boolean(sessionStorage.getItem(PING_FLAG));
+    if (!alreadyPinged) sessionStorage.setItem(PING_FLAG, "1");
+  } catch {
+    // Keep a module-level guard when sessionStorage is unavailable.
+  }
+
+  const sid = sessionId();
+  const page = typeof window !== "undefined"
+    ? `#/${activeTool || window.location.hash.replace(/^#\/?/, "") || "genie"}`
+    : "#/genie";
+  if (!alreadyPinged) {
+    loginPinged = true;
+    saveEvent({
+      userId: DEFAULT_USER_ID,
+      at: new Date().toISOString(),
+      kind: "session",
+      sessionId: sid || undefined,
+      page,
+    });
+  }
+  if (currentPage !== page) {
+    flushEngagement();
+    currentPage = page;
+    segmentStartedAt = typeof document === "undefined" || document.visibilityState !== "hidden" ? Date.now() : 0;
+  }
+  installEngagementListeners();
 }

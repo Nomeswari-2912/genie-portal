@@ -13,13 +13,10 @@
 //     activityLog:[{ userId, at, kind, sessionId, ... }],
 //   }
 //
-// There is no auth/user/subscription/classroom system in Genie Portal, so
-// "users" are distinct userIds observed across portal data, "classes" are
-// attendance records, "reviews" are interview reports scored to stars,
-// "logins" are activity-log session pings, "courses" are learning areas
-// derived from practice modules, class subjects and interview roles, and
-// subscription fields are derived from plan/subscription properties when
-// present. Missing fields stay null — nothing is fabricated.
+// Portal identities, courses, and subscriptions are derived only from records
+// the app actually stores. Engagement duration is reported only when a timed
+// event exists; missing registration, enrollment, or billing records are not
+// synthesized.
 
 export const DAY_MS = 86400000;
 export const DEFAULT_USER = "default-user";
@@ -85,7 +82,9 @@ function firstString(item, fields) {
 
 function normalizePlan(value) {
   const plan = String(value || "").trim().toLowerCase();
-  return PLAN_PAID.has(plan) ? "paid" : plan || "free";
+  if (PLAN_PAID.has(plan) || /\b(paid|pro|premium|enterprise|subscription|monthly|annual|yearly)\b/.test(plan)) return "paid";
+  if (/\b(free|basic)\b/.test(plan)) return "free";
+  return "unknown";
 }
 
 function subscriptionStatusOf(item, plan) {
@@ -95,7 +94,8 @@ function subscriptionStatusOf(item, plan) {
   if (/fail|unpaid|past_due|overdue/.test(raw)) return "expired";
   if (/active|paid|trial/.test(raw)) return "active";
   if (plan === "paid") return "active";
-  return "free";
+  if (plan === "free") return "free";
+  return "unknown";
 }
 
 function subscriptionDatesOf(item) {
@@ -113,10 +113,10 @@ export function buildUserRecords(items, range = null) {
         userId,
         name: null,
         email: null,
-        plan: "free",
+        plan: "unknown",
         registeredAt: null,
         lastActiveAt: null,
-        counts: { interviews: 0, resumes: 0, questionBanks: 0, practice: 0, attendance: 0 },
+        counts: { interviews: 0, resumes: 0, questionBanks: 0, practice: 0, attendance: 0, sessions: 0 },
         subscription: null,
       });
     }
@@ -140,6 +140,7 @@ export function buildUserRecords(items, range = null) {
     ["progress", items.progress || [], "practice", ["updatedAt"]],
     ["attendance", items.attendance || [], "attendance", ["updatedAt", "date"]],
     ["settings", items.settings || [], null, ["updatedAt", "createdAt"]],
+    ["activityLog", (items.activityLog || []).filter((entry) => String(entry?.kind || "").toLowerCase() !== "engagement"), "sessions", STAMP_FIELDS.activityLog],
   ];
 
   for (const [key, list, countKey, fields] of sources) {
@@ -151,7 +152,7 @@ export function buildUserRecords(items, range = null) {
       if (!user.email) user.email = firstString(item, ["email", "mail", "userEmail"]);
       const plan = normalizePlan(item?.plan || item?.tier || item?.subscription);
       if (plan === "paid") user.plan = "paid";
-      else if (user.plan !== "paid" && plan !== "free") user.plan = plan;
+      else if (user.plan !== "paid" && plan !== "unknown") user.plan = plan;
       touch(userId, stampOf(item, fields), countKey);
 
       // Subscription detail — keep the richest record seen per user.
@@ -173,9 +174,14 @@ export function buildUserRecords(items, range = null) {
     }
   }
 
-  // The portal always has at least the local/default user, even when every
-  // table is empty — keep counts and drill-down records consistent.
-  if (!users.size) ensure(DEFAULT_USER);
+  for (const item of items.activityLog || []) {
+    if (String(item?.kind || "").toLowerCase() !== "engagement") continue;
+    const userId = userOf(item);
+    const user = ensure(userId);
+    if (!user.name) user.name = firstString(item, ["name", "userName", "displayName", "fullName"]);
+    if (!user.email) user.email = firstString(item, ["email", "mail", "userEmail"]);
+    touch(userId, stampOf(item, STAMP_FIELDS.activityLog), null);
+  }
 
   const now = Date.now();
   return [...users.values()]
@@ -193,8 +199,8 @@ export function buildSubscriptionRecords(items, range = null) {
     name: user.name,
     email: user.email,
     plan: user.subscription?.plan || user.plan,
-    paymentStatus: user.subscription?.paymentStatus || (user.plan === "paid" ? "active" : "free"),
-    startedAt: user.subscription?.startedAt || user.registeredAt,
+    paymentStatus: user.subscription?.paymentStatus || (user.plan === "paid" ? "active" : user.plan === "free" ? "free" : "unknown"),
+    startedAt: user.subscription?.startedAt || null,
     expiresAt: user.subscription?.expiresAt || null,
     status: user.status,
   }));
@@ -310,7 +316,8 @@ export function buildReviewRecords(items, range = null) {
 /** One row per recorded portal session (activity-log ping). */
 export function buildLoginRecords(items, range = null) {
   const seen = new Set();
-  return (items.activityLog || [])
+  const records = (items.activityLog || [])
+    .filter((entry) => String(entry?.kind || "").toLowerCase() !== "engagement")
     .map((entry) => {
       const at = stampOf(entry, STAMP_FIELDS.activityLog);
       const userId = userOf(entry);
@@ -327,8 +334,25 @@ export function buildLoginRecords(items, range = null) {
         page: firstString(entry, ["page"]),
       };
     })
-    .filter((r) => r && r.at && (!range || inRange(r.at, range)))
+    .filter((r) => r && r.at)
     .sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
+  const firstLoginByStudent = new Map();
+  for (const record of records) {
+    const at = timeOf(record.at);
+    const previous = firstLoginByStudent.get(record.userId);
+    if (at !== null && (previous === undefined || at < previous)) firstLoginByStudent.set(record.userId, at);
+  }
+  return records
+    .filter((record) => !range || inRange(record.at, range))
+    .map((record) => {
+      const firstLogin = firstLoginByStudent.get(record.userId);
+      return {
+        ...record,
+        cohort: range?.from == null
+          ? timeOf(record.at) === firstLogin ? "new" : "returning"
+          : firstLogin >= range.from ? "new" : "returning",
+      };
+    });
 }
 
 function startOfDay(t) {
@@ -340,6 +364,8 @@ function startOfDay(t) {
 export function buildLoginAnalytics(items, range = null) {
   const sessions = buildLoginRecords(items, range);
   const uniqueStudents = new Set(sessions.map((s) => s.userId));
+  const newStudents = new Set(sessions.filter((session) => session.cohort === "new").map((session) => session.userId));
+  const returningStudents = new Set(sessions.filter((session) => session.cohort === "returning").map((session) => session.userId));
 
   const now = Date.now();
   const dayStart = startOfDay(now);
@@ -350,12 +376,12 @@ export function buildLoginAnalytics(items, range = null) {
 
   // Daily series — covers the selected range (or last 14 days when all-time
   // and there is little data, matching the activity timeline).
-  const spanDays = range?.from ? Math.ceil(((range.to || now) - range.from) / DAY_MS) : 14;
+  const rangeEndDay = startOfDay(range?.to ?? now);
+  const spanDays = range?.from != null ? Math.ceil(((range.to ?? now) - range.from) / DAY_MS) + 1 : 14;
   const days = Math.min(Math.max(spanDays, 14), 366);
-  const todayStart = dayStart;
   const daily = [];
   for (let d = days - 1; d >= 0; d--) {
-    const ds = todayStart - d * DAY_MS;
+    const ds = rangeEndDay - d * DAY_MS;
     const de = ds + DAY_MS;
     const daySessions = sessions.filter((s) => {
       const t = timeOf(s.at);
@@ -381,6 +407,8 @@ export function buildLoginAnalytics(items, range = null) {
   return {
     sessions: sessions.length,
     uniqueStudents: uniqueStudents.size,
+    newStudents: newStudents.size,
+    returningStudents: returningStudents.size,
     today: {
       sessions: sessions.filter((s) => (timeOf(s.at) || 0) >= dayStart).length,
       students: new Set(sessions.filter((s) => (timeOf(s.at) || 0) >= dayStart).map((s) => s.userId)).size,
@@ -417,7 +445,7 @@ function cleanCourseName(raw) {
 export function buildEnrollmentRecords(items, range = null) {
   const enrollments = new Map();
   const ensure = (userId, course, source) => {
-    const key = `${userId}${course}`;
+    const key = `${userId}\u0000${course}`;
     if (!enrollments.has(key)) {
       enrollments.set(key, { userId, course, source, enrolledAt: null, lastActiveAt: null, sessions: 0 });
     }
@@ -457,16 +485,106 @@ export function buildEnrollmentStats(items, range = null) {
     c.enrollments += 1;
     c.sessions += rec.sessions;
   }
+  const totalEnrollments = records.length;
   const list = [...courses.values()]
     .map((c) => ({ ...c, students: c.students.size }))
     .sort((a, b) => b.students - a.students || b.enrollments - a.enrollments);
+  for (const course of list) {
+    course.enrollmentPct = totalEnrollments ? Math.round((course.enrollments / totalEnrollments) * 1000) / 10 : 0;
+  }
   return {
     totalCourses: list.length,
-    totalEnrollments: records.length,
+    totalEnrollments,
     uniqueStudents: new Set(records.map((r) => r.userId)).size,
     topCourse: list[0] || null,
+    lowestCourse: list.length ? list[list.length - 1] : null,
     courses: list,
   };
+}
+
+function sectionName(page) {
+  const route = String(page || "").replace(/^#\/?/, "").split(/[/?]/)[0];
+  const names = {
+    genie: "Genie Bot",
+    interview: "AI Mock Interview",
+    resume: "Resume Builder",
+    smarttools: "Smart Interview Tools",
+    usage: "Usage Report",
+    guardrails: "AI Safety & Guardrails",
+  };
+  return names[route] || route || null;
+}
+
+export function buildEngagementStats(items, range = null) {
+  const sections = new Map();
+  const students = new Map();
+  for (const event of items.activityLog || []) {
+    if (String(event?.kind || "").toLowerCase() !== "engagement") continue;
+    const at = stampOf(event, STAMP_FIELDS.activityLog);
+    const seconds = Number(event?.durationSeconds);
+    const section = sectionName(event?.page);
+    if (!section || !Number.isFinite(seconds) || seconds <= 0 || (range && !inRange(at, range))) continue;
+    const userId = userOf(event);
+    const current = sections.get(section) || { name: section, seconds: 0, sessions: 0, students: new Set() };
+    current.seconds += seconds;
+    current.sessions += 1;
+    current.students.add(userId);
+    sections.set(section, current);
+    students.set(userId, (students.get(userId) || 0) + seconds);
+  }
+
+  const sectionList = [...sections.values()]
+    .map((section) => ({ ...section, students: section.students.size, hours: Math.round(section.seconds / 36) / 100 }))
+    .sort((a, b) => b.seconds - a.seconds);
+  const courseSeconds = new Map();
+  for (const interview of items.interviews || []) {
+    const at = stampOf(interview, STAMP_FIELDS.interviews);
+    const seconds = Number(interview?.durationSeconds);
+    const course = cleanCourseName(interview?.role);
+    if (!Number.isFinite(seconds) || seconds <= 0 || (range && !inRange(at, range))) continue;
+    const current = courseSeconds.get(course) || { name: course, seconds: 0, students: new Set() };
+    current.seconds += seconds;
+    current.students.add(userOf(interview));
+    courseSeconds.set(course, current);
+  }
+  const courseList = [...courseSeconds.values()]
+    .map((course) => ({ ...course, students: course.students.size, hours: Math.round(course.seconds / 36) / 100 }))
+    .sort((a, b) => b.seconds - a.seconds);
+  const studentDurations = [...students.entries()]
+    .map(([userId, seconds]) => ({ userId, seconds, hours: Math.round(seconds / 36) / 100 }))
+    .sort((a, b) => b.seconds - a.seconds);
+  const totalSeconds = studentDurations.reduce((sum, student) => sum + student.seconds, 0);
+
+  return {
+    totalSeconds,
+    totalHours: Math.round(totalSeconds / 36) / 100,
+    averageSecondsPerStudent: students.size ? Math.round(totalSeconds / students.size) : null,
+    averageHoursPerStudent: students.size ? Math.round((totalSeconds / students.size / 36)) / 100 : null,
+    students: students.size,
+    sections: sectionList,
+    mostUsedSection: sectionList[0] || null,
+    leastUsedSection: sectionList.length ? sectionList[sectionList.length - 1] : null,
+    courses: courseList,
+    mostUsedCourse: courseList[0] || null,
+    leastUsedCourse: courseList.length ? courseList[courseList.length - 1] : null,
+    studentDurations,
+  };
+}
+
+export function buildEngagementRecords(items, range = null) {
+  return (items.activityLog || [])
+    .filter((event) => String(event?.kind || "").toLowerCase() === "engagement")
+    .filter((event) => Number.isFinite(Number(event?.durationSeconds)) && Number(event.durationSeconds) > 0)
+    .filter((event) => !range || inRange(stampOf(event, STAMP_FIELDS.activityLog), range))
+    .map((event) => ({
+      id: `${userOf(event)}-${event.at}-${event.sessionId || ""}`,
+      userId: userOf(event),
+      section: sectionName(event.page) || "Other",
+      at: stampOf(event, STAMP_FIELDS.activityLog),
+      durationSeconds: Math.floor(Number(event.durationSeconds)),
+      durationMinutes: Math.round(Number(event.durationSeconds) / 6) / 10,
+    }))
+    .sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
 }
 
 // ---------- registered vs free students ------------------------------------------
@@ -484,6 +602,7 @@ export function buildStudentComparison(userRecords) {
     registered: total,
     free,
     paid,
+    unknown: other,
     otherPlans: other,
     active,
     inactive,
@@ -518,6 +637,7 @@ export function buildActivityRecords(items, range = null) {
         period: item?.period || null,
         title: item?.title || null,
         moduleId: item?.moduleId || null,
+        durationSeconds: Number.isFinite(Number(item?.durationSeconds)) ? Number(item.durationSeconds) : null,
         report: typeof item?.report === "string" ? item.report.slice(0, 500) : null,
         ...extra,
       },
@@ -547,10 +667,14 @@ export function buildActivityRecords(items, range = null) {
     }
   }
   for (const e of items.activityLog || []) {
-    push("login", `Portal session — ${e?.kind || "login"}`, e, STAMP_FIELDS.activityLog, {
-      sessionId: e?.sessionId || null,
-      page: e?.page || null,
-    });
+    const isEngagement = String(e?.kind || "").toLowerCase() === "engagement";
+    push(
+      isEngagement ? "engagement" : "login",
+      isEngagement ? `Section time — ${sectionName(e?.page) || "Portal"}` : `Portal session — ${e?.kind || "login"}`,
+      e,
+      STAMP_FIELDS.activityLog,
+      { sessionId: e?.sessionId || null, page: e?.page || null, durationSeconds: e?.durationSeconds || null }
+    );
   }
 
   activity.sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
@@ -588,7 +712,7 @@ export function buildRegistrationGrowth(userRecords, days = 14) {
   return growth;
 }
 
-export function buildUsageStats(items, range = null) {
+function scopeUsageItems(items, range, filters = {}) {
   const allItems = {
     interviews: items.interviews || [],
     resumes: items.resumes || [],
@@ -598,6 +722,51 @@ export function buildUsageStats(items, range = null) {
     settings: items.settings || [],
     activityLog: items.activityLog || [],
   };
+  const normalized = (value) => String(value ?? "").trim().toLowerCase();
+  const allUsers = buildUserRecords(allItems);
+  const query = normalized(filters.student);
+  let selectedUsers = allUsers.filter((user) =>
+    (!query || [user.userId, user.name, user.email].some((value) => normalized(value).includes(query))) &&
+    (!filters.plan || user.plan === filters.plan) &&
+    (!filters.status || user.status === filters.status)
+  );
+  const requestedCourse = typeof filters.course === "string" ? filters.course.trim() : "";
+  if (requestedCourse) {
+    const enrolledUserIds = new Set(
+      buildEnrollmentRecords(allItems, range)
+        .filter((record) => record.course === requestedCourse)
+        .map((record) => record.userId)
+    );
+    selectedUsers = selectedUsers.filter((user) => enrolledUserIds.has(user.userId));
+  }
+  const userIds = new Set(selectedUsers.map((user) => user.userId));
+  const scoped = Object.fromEntries(
+    Object.entries(allItems).map(([key, records]) => [
+      key,
+      records.filter((record) => userIds.has(userOf(record))),
+    ])
+  );
+  return { items: scoped, users: selectedUsers, allUsers, allItems, requestedCourse };
+}
+
+function filterCourseItems(items, course) {
+  if (!course) return items;
+  return {
+    ...items,
+    progress: items.progress.filter((item) => cleanCourseName(item?.moduleId) === course),
+    attendance: items.attendance.filter((item) =>
+      cleanCourseName(item?.subject || item?.className || item?.course) === course
+    ),
+    interviews: items.interviews.filter((item) =>
+      cleanCourseName(item?.role || item?.position || item?.jobRole) === course
+    ),
+  };
+}
+
+export function buildUsageStats(items, range = null, filters = {}) {
+  const scope = scopeUsageItems(items, range, filters);
+  const allItems = scope.items;
+  const allUserRecords = scope.users;
 
   const inR = (item, key) => !range || inRange(stampOf(item, STAMP_FIELDS[key]), range);
 
@@ -611,19 +780,18 @@ export function buildUsageStats(items, range = null) {
     settings: allItems.settings.filter((i) => inR(i, "settings")),
     activityLog: allItems.activityLog.filter((i) => inR(i, "activityLog")),
   };
-  const allUserRecords = buildUserRecords(allItems, null);
-
   const users = {
     total: allUserRecords.length,
     free: allUserRecords.filter((u) => u.plan === "free").length,
     paid: allUserRecords.filter((u) => u.plan === "paid").length,
+    unknown: allUserRecords.filter((u) => u.plan === "unknown").length,
   };
 
-  const subscriptionStats = { free: 0, active: 0, expired: 0, cancelled: 0 };
+  const subscriptionStats = { free: 0, active: 0, expired: 0, cancelled: 0, unknown: 0 };
   for (const u of buildSubscriptionRecords(allItems, null)) {
     const s = u.paymentStatus === "free" ? "free" : u.paymentStatus;
     if (s in subscriptionStats) subscriptionStats[s] += 1;
-    else subscriptionStats.free += 1;
+    else subscriptionStats.unknown += 1;
   }
 
   const listeners = buildListenerRecords(allItems, range);
@@ -695,8 +863,11 @@ export function buildUsageStats(items, range = null) {
   const classEngagement = buildClassEngagement(listeners);
 
   const loginAnalytics = buildLoginAnalytics(allItems, range);
-  const enrollmentStats = buildEnrollmentStats(allItems, range);
+  const enrollmentItems = filterCourseItems(allItems, scope.requestedCourse);
+  const enrollmentStats = buildEnrollmentStats(enrollmentItems, range);
   const studentComparison = buildStudentComparison(allUserRecords);
+  const engagement = buildEngagementStats(allItems, range);
+  const allEnrollmentStats = buildEnrollmentStats(scope.allItems, range);
 
   return {
     users,
@@ -711,6 +882,8 @@ export function buildUsageStats(items, range = null) {
     logins: {
       sessions: loginAnalytics.sessions,
       uniqueStudents: loginAnalytics.uniqueStudents,
+      newStudents: loginAnalytics.newStudents,
+      returningStudents: loginAnalytics.returningStudents,
       today: loginAnalytics.today,
       last7Days: loginAnalytics.last7Days,
       last30Days: loginAnalytics.last30Days,
@@ -724,9 +897,18 @@ export function buildUsageStats(items, range = null) {
       totalEnrollments: enrollmentStats.totalEnrollments,
       uniqueStudents: enrollmentStats.uniqueStudents,
       topCourse: enrollmentStats.topCourse,
-      courses: enrollmentStats.courses.slice(0, 12),
+      lowestCourse: enrollmentStats.lowestCourse,
+      courses: enrollmentStats.courses,
     },
     studentComparison,
+    engagement,
+    filterOptions: {
+      courses: allEnrollmentStats.courses.map((course) => course.name),
+      students: scope.allUsers.map((user) => ({
+        value: user.userId,
+        label: user.name ? `${user.name} (${user.userId})` : user.userId,
+      })),
+    },
     metrics,
     ratings,
     feedback,
@@ -785,12 +967,20 @@ export const RECORD_TYPES = {
     label: "Activity",
     build: (items, range) => buildActivityRecords(items, range),
   },
+  engagement: {
+    label: "Student engagement duration",
+    build: (items, range) => buildEngagementRecords(items, range),
+  },
 };
 
-export function buildUsageRecords(items, type, range = null) {
+export function buildUsageRecords(items, type, range = null, filters = {}) {
   const def = RECORD_TYPES[type];
   if (!def) return null;
-  return def.build(items, def.allTime ? null : range);
+  const scope = scopeUsageItems(items, range, filters);
+  const records = def.build(scope.items, def.allTime ? null : range);
+  return type === "enrollments" && scope.requestedCourse
+    ? records.filter((record) => record.course === scope.requestedCourse)
+    : records;
 }
 
 /** Client/server-side table helpers: search, sort, paginate. */

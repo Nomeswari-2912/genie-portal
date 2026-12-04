@@ -83,8 +83,8 @@ export default function App() {
 
   // Record one portal session ping per browser session (Usage Report analytics).
   useEffect(() => {
-    trackPortalActivity();
-  }, []);
+    trackPortalActivity(activeTool);
+  }, [activeTool]);
 
   const openTool = (toolId) => {
     setActiveTool(toolId);

@@ -93,10 +93,10 @@ export function resolveLocalRange(range) {
   return range; // already { from, to }
 }
 
-export function buildLocalUsageStats(range = null) {
+export function buildLocalUsageStats(range = null, filters = {}) {
   const resolved = resolveLocalRange(range);
   const items = collectLocalUsageItems();
-  const stats = buildUsageStats(items, resolved);
+  const stats = buildUsageStats(items, resolved, filters);
   return {
     generatedAt: new Date().toISOString(),
     dbOnline: false,
@@ -105,8 +105,8 @@ export function buildLocalUsageStats(range = null) {
   };
 }
 
-export function buildLocalUsageRecords(type, range = null) {
+export function buildLocalUsageRecords(type, range = null, filters = {}) {
   if (!RECORD_TYPES[type]) return null;
   const resolved = resolveLocalRange(range);
-  return buildUsageRecords(collectLocalUsageItems(), type, resolved);
+  return buildUsageRecords(collectLocalUsageItems(), type, resolved, filters);
 }

@@ -32,6 +32,7 @@ export default function DoubtClarification() {
   const [imagePreview, setImagePreview] = useState("");
   const [message, setMessage] = useState("");
   const [answer, setAnswer] = useState("");
+  const [answerProvider, setAnswerProvider] = useState(null);
   const [messages, setMessages] = useState([]);
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -147,6 +148,7 @@ export default function DoubtClarification() {
     setErrorMessage("");
     setActionMessage("");
     setAnswer("");
+    setAnswerProvider(null);
     setMessages([]);
     if (!selected.type.startsWith("image/")) {
       setImage(null);
@@ -175,12 +177,13 @@ export default function DoubtClarification() {
     setStatus("loading");
     setErrorMessage("");
     setActionMessage("");
+    setAnswerProvider(null);
 
     const formData = new FormData();
     if (image) formData.append("image", image);
     formData.append("language", language);
     formData.append("message", currentMessage);
-    formData.append("history", JSON.stringify(messages.slice(-10).map((turn) => ({
+    formData.append("history", JSON.stringify(messages.slice(-6).map((turn) => ({
       role: turn.role === "assistant" ? "model" : "user",
       text: turn.text,
     }))));
@@ -201,6 +204,11 @@ export default function DoubtClarification() {
 
       const answerText = result.answer.trim();
       setAnswer(answerText);
+      setAnswerProvider({
+        provider: result.provider,
+        model: result.model,
+        cacheHit: result.cacheHit === true,
+      });
       setMessage("");
       setMessages((current) => [
         ...current,
@@ -221,6 +229,7 @@ export default function DoubtClarification() {
     setImage(null);
     setMessage("");
     setAnswer("");
+    setAnswerProvider(null);
     setMessages([]);
     setStatus("idle");
     setErrorMessage("");
@@ -303,7 +312,17 @@ export default function DoubtClarification() {
           <section className="doubt-answer panel" aria-labelledby="answer-title" aria-live="polite" ref={answerRef}>
             <div className="doubt-section-heading answer-heading">
               <div><span className="section-kicker">GENIE’S EXPLANATION</span><h2 id="answer-title">{messages.length ? "Conversation with Genie" : "Answer"}</h2></div>
-              {status === "answered" && <span className="answer-ready"><i /> Answer ready</span>}
+              {status === "answered" && (
+                <span className="answer-ready">
+                  <i /> Answer ready
+                  {answerProvider && (
+                    <small className="genie-provider-meta">
+                      {answerProvider.provider === "ollama" ? "Local" : "External"} · {answerProvider.provider} · {answerProvider.model}
+                      {answerProvider.cacheHit ? " · cached" : ""}
+                    </small>
+                  )}
+                </span>
+              )}
             </div>
 
             {messages.length > 0 && (
