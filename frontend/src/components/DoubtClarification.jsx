@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import QuestionBankPractice from "./QuestionBankPractice.jsx";
 
 const languages = [
   { code: "en", name: "English", flag: "🇺🇸" },
@@ -46,16 +47,13 @@ export default function DoubtClarification() {
   const [listening, setListening] = useState(false);
   const [voiceDraft, setVoiceDraft] = useState("");
   const [voiceError, setVoiceError] = useState("");
-  const [genieMode, setGenieMode] = useState("ask");
-  const [practiceCategory, setPracticeCategory] = useState("technical");
-  const [practiceDifficulty, setPracticeDifficulty] = useState("L1");
-  const [practiceQuestions, setPracticeQuestions] = useState([]);
-  const [practiceIndex, setPracticeIndex] = useState(0);
-  const [practiceAnswer, setPracticeAnswer] = useState("");
-  const [practiceEvaluation, setPracticeEvaluation] = useState(null);
-  const [practiceLoading, setPracticeLoading] = useState(false);
-  const [practiceEvaluating, setPracticeEvaluating] = useState(false);
-  const [practiceError, setPracticeError] = useState("");
+  const [genieMode, setGenieMode] = useState(() => {
+    if (sessionStorage.getItem("genieBotInitialMode") === "practice") {
+      sessionStorage.removeItem("genieBotInitialMode");
+      return "practice";
+    }
+    return "ask";
+  });
 
   useEffect(() => {
     if (!image) {
@@ -86,64 +84,6 @@ export default function DoubtClarification() {
       window.removeEventListener("resize", syncHeight);
     };
   }, []);
-
-  useEffect(() => {
-    if (genieMode !== "practice") return undefined;
-    let active = true;
-    setPracticeLoading(true);
-    setPracticeError("");
-    setPracticeEvaluation(null);
-    setPracticeAnswer("");
-    fetch(`/api/interview-questions/practice?category=${encodeURIComponent(practiceCategory)}&difficulty=${encodeURIComponent(practiceDifficulty)}`)
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not load interview practice questions.");
-        if (active) {
-          setPracticeQuestions(result.questions || []);
-          setPracticeIndex(0);
-        }
-      })
-      .catch((error) => {
-        if (active) {
-          setPracticeQuestions([]);
-          setPracticeError(error instanceof Error ? error.message : "Could not load interview practice questions.");
-        }
-      })
-      .finally(() => {
-        if (active) setPracticeLoading(false);
-      });
-    return () => { active = false; };
-  }, [genieMode, practiceCategory, practiceDifficulty]);
-
-  const submitPracticeAnswer = async (event) => {
-    event.preventDefault();
-    const currentQuestion = practiceQuestions[practiceIndex];
-    if (!currentQuestion || !practiceAnswer.trim() || practiceEvaluating) return;
-    setPracticeEvaluating(true);
-    setPracticeError("");
-    setPracticeEvaluation(null);
-    try {
-      const response = await fetch("/api/interview-questions/practice/evaluate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ questionId: currentQuestion.questionId, answer: practiceAnswer.trim() }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Genie could not evaluate this answer.");
-      setPracticeEvaluation(result);
-    } catch (error) {
-      setPracticeError(error instanceof Error ? error.message : "Genie could not evaluate this answer.");
-    } finally {
-      setPracticeEvaluating(false);
-    }
-  };
-
-  const nextPracticeQuestion = () => {
-    setPracticeIndex((current) => (current + 1) % practiceQuestions.length);
-    setPracticeAnswer("");
-    setPracticeEvaluation(null);
-    setPracticeError("");
-  };
 
   const toggleVoiceInput = () => {
     if (listening) {
@@ -333,7 +273,7 @@ export default function DoubtClarification() {
         <div>
           <div className="eyebrow"><span className="eyebrow-dot" /> YOUR DOUBT-CLARIFICATION COMPANION</div>
           <h1>Every question deserves <span className="serif-accent">a clear answer.</span></h1>
-          <p>{genieMode === "practice" ? "Practice from the approved interview question bank and get AI-powered feedback." : "Upload a screenshot or type a question, then continue with follow-ups."}</p>
+          <p>{genieMode === "practice" ? "Practice multilingual, skill-tagged interview questions, get speech feedback, and track your progress." : "Upload a screenshot or type a question, then continue with follow-ups."}</p>
         </div>
         {genieMode === "ask" && <label className="language-picker">
           <span>ANSWER LANGUAGE</span>
@@ -349,52 +289,7 @@ export default function DoubtClarification() {
       </div>
 
       {genieMode === "practice" ? (
-        <section className="genie-practice-panel panel" aria-label="Interview question practice">
-          <div className="genie-practice-filters">
-            <label>Interview category<select value={practiceCategory} onChange={(event) => setPracticeCategory(event.target.value)}>
-              <option value="basic">Basic</option><option value="technical">Technical</option><option value="advanced">Advanced-level</option><option value="company">Company-based</option><option value="hr">HR</option><option value="coding">Programming and coding</option><option value="resume">Resume-based</option><option value="subject">Subject-specific</option>
-            </select></label>
-            <label>Difficulty<select value={practiceDifficulty} onChange={(event) => setPracticeDifficulty(event.target.value)}>{["L1", "L2", "L3"].map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
-          </div>
-          {practiceCategory === "company" && <p className="genie-practice-disclaimer">Company-based questions are AI-generated practice material, not verified or actual company interview questions.</p>}
-          <p className="genie-practice-disclaimer">Only approved and published general questions are available here. Course-specific practice will be enabled when verified student enrollment data is integrated.</p>
-          <p className="genie-practice-disclaimer">Your submitted answer is sent to the configured Genie AI provider for feedback. Do not include personal or confidential information.</p>
-          {practiceLoading ? <div className="answer-placeholder loading-answer" role="status"><span className="answer-spinner" /><p>Loading approved questions…</p></div> :
-            practiceError && !practiceQuestions.length ? <div className="answer-notice" role="alert"><span>!</span><p>{practiceError}</p></div> :
-              practiceQuestions.length === 0 ? <div className="question-bank-empty">No published questions are available for this category and level yet. Check back after an administrator publishes questions.</div> :
-                <form onSubmit={submitPracticeAnswer}>
-                  <article className="genie-practice-question">
-                    <div className="genie-practice-question-meta"><span>{practiceCategory}</span><span>{practiceDifficulty}</span><span>{practiceIndex + 1} of {practiceQuestions.length}</span></div>
-                    <h2>{practiceQuestions[practiceIndex].title}</h2>
-                    <p>{practiceQuestions[practiceIndex].description}</p>
-                    {practiceQuestions[practiceIndex].subject && <small>Subject: {practiceQuestions[practiceIndex].subject}</small>}
-                    {practiceQuestions[practiceIndex].companyName && <small>Company practice: {practiceQuestions[practiceIndex].companyName}{practiceQuestions[practiceIndex].jobRole ? ` · ${practiceQuestions[practiceIndex].jobRole}` : ""}</small>}
-                    {practiceQuestions[practiceIndex].coding && <div className="genie-practice-coding">
-                      <p><strong>Problem</strong><br />{practiceQuestions[practiceIndex].coding.problemStatement}</p>
-                      <p><strong>Input format</strong><br />{practiceQuestions[practiceIndex].coding.inputFormat}</p>
-                      <p><strong>Output format</strong><br />{practiceQuestions[practiceIndex].coding.outputFormat}</p>
-                      <p><strong>Constraints</strong><br />{practiceQuestions[practiceIndex].coding.constraints}</p>
-                      <div><strong>Sample input</strong><pre>{practiceQuestions[practiceIndex].coding.sampleInput}</pre></div>
-                      <div><strong>Sample output</strong><pre>{practiceQuestions[practiceIndex].coding.sampleOutput}</pre></div>
-                    </div>}
-                  </article>
-                  <label className="genie-practice-answer-label" htmlFor="genie-practice-answer">Your answer</label>
-                  <textarea id="genie-practice-answer" className="genie-practice-answer" value={practiceAnswer} onChange={(event) => setPracticeAnswer(event.target.value)} maxLength={5000} rows={6} placeholder="Write your answer here…" disabled={practiceEvaluating} />
-                  {practiceError && <p className="question-bank-error" role="alert">{practiceError}</p>}
-                  <div className="genie-practice-actions">
-                    <button type="submit" className="primary-button" disabled={!practiceAnswer.trim() || practiceEvaluating}>{practiceEvaluating ? "Evaluating…" : "Submit answer"}</button>
-                    {practiceQuestions.length > 1 && <button type="button" className="secondary-button" onClick={nextPracticeQuestion}>Next question</button>}
-                  </div>
-                  {practiceEvaluation && <article className="genie-practice-feedback" aria-live="polite">
-                    <div><span className="section-kicker">GENIE FEEDBACK</span><strong>{practiceEvaluation.score}/100</strong></div>
-                    <p>{practiceEvaluation.feedback}</p>
-                    {!!practiceEvaluation.strengths?.length && <section><h3>Strengths</h3><ul>{practiceEvaluation.strengths.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
-                    {!!practiceEvaluation.improvements?.length && <section><h3>Suggestions to improve</h3><ul>{practiceEvaluation.improvements.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
-                    {practiceEvaluation.followUp && <section><h3>Suggested follow-up question</h3><p>{practiceEvaluation.followUp}</p></section>}
-                    <small>Evaluation by {practiceEvaluation.provider} · {practiceEvaluation.model}</small>
-                  </article>}
-                </form>}
-        </section>
+        <QuestionBankPractice />
       ) : <div className="doubt-layout">
         <div className="doubt-main">
           <section className="doubt-question panel" aria-labelledby="question-title">

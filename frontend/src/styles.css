@@ -1751,7 +1751,10 @@ button { cursor: pointer; }
 .genie-mode-tabs button { border: 0; border-radius: 7px; padding: 8px 13px; color: #777588; background: transparent; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .genie-mode-tabs button.active { color: #654ac2; background: #f1edfc; }
 .genie-practice-panel { display: grid; gap: 16px; max-width: 900px; margin: 0 auto; padding: 22px; }
-.genie-practice-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.genie-practice-source-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.genie-practice-source-row label { display: grid; gap: 6px; color: #5a586b; font-size: 13px; font-weight: 700; }
+.genie-practice-source-row select { min-width: 0; border: 1px solid #e8e5ee; border-radius: 8px; padding: 10px 12px; color: #4c4957; background: #fff; font: inherit; }
+.genie-practice-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .genie-practice-filters label, .genie-practice-answer-label { display: grid; gap: 6px; color: #5a586b; font-size: 13px; font-weight: 700; }
 .genie-practice-filters select, .genie-practice-answer { min-width: 0; border: 1px solid #e8e5ee; border-radius: 8px; padding: 10px 12px; outline: none; color: #4c4957; background: #fff; font: inherit; }
 .genie-practice-filters select:focus, .genie-practice-answer:focus { border-color: #ac9ae6; box-shadow: 0 0 0 3px #f4f1fc; }
@@ -1767,6 +1770,11 @@ button { cursor: pointer; }
 .genie-practice-coding pre { overflow: auto; margin: 5px 0 0; padding: 8px; border-radius: 6px; color: #4c4957; background: #f1eff5; white-space: pre-wrap; }
 .genie-practice-answer { width: 100%; resize: vertical; }
 .genie-practice-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.genie-practice-hint { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.genie-practice-hint p { flex: 1 1 300px; margin: 0; padding: 11px 13px; border-radius: 8px; color: #6b5422; background: #fff9e8; font-size: 13px; line-height: 1.55; }
+.genie-practice-persistence { margin: 0; padding: 9px 12px; border-radius: 8px; color: #6b5422; background: #fff9e8; font-size: 13px; }
+.genie-speech-metrics { padding-top: 9px; border-top: 1px solid #e5eee7; }
+.genie-speech-metrics p { font-size: 13px; }
 .genie-practice-feedback { display: grid; gap: 10px; padding: 17px; border: 1px solid #dfeee4; border-radius: 12px; background: #f7fcf8; }
 .genie-practice-feedback > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .genie-practice-feedback > div strong { color: #2f9a5b; font-size: 22px; }
@@ -1777,6 +1785,8 @@ button { cursor: pointer; }
 @media (max-width: 560px) {
   .genie-practice-panel { padding: 15px; }
   .genie-practice-filters { grid-template-columns: 1fr; }
+  .genie-practice-source-row { grid-template-columns: 1fr; }
+  .genie-practice-source-row > button { width: 100%; }
   .genie-practice-coding { grid-template-columns: 1fr; }
   .genie-mode-tabs { width: 100%; }
   .genie-mode-tabs button { flex: 1; }
@@ -3272,6 +3282,13 @@ button:not(.attendance-day):not(.attendance-weekday) { font-size: 15.5px !import
 .usage-legend-btn:hover { background: #faf9ff; color: #5b21b6; }
 
 .usage-class-chart { display: flex; flex-direction: column; gap: 10px; }
+.usage-skill-score-list { display: grid; gap: 14px; }
+.usage-skill-score-row { display: grid; gap: 6px; }
+.usage-skill-score-heading { display: flex; justify-content: space-between; gap: 12px; color: #4c4957; font-size: 13px; }
+.usage-skill-score-heading span { color: #654ac2; font-weight: 800; }
+.usage-skill-score-track { height: 8px; overflow: hidden; border-radius: 999px; background: #f0edf5; }
+.usage-skill-score-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9b83e5, #684dc4); }
+.usage-skill-score-row small { color: #8b8798; font-size: 11px; }
 .usage-class-row { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 10px; border: 0; background: none; padding: 6px 8px; margin: 0 -8px; border-radius: 9px; cursor: pointer; font: inherit; text-align: left; }
 .usage-class-row:hover { background: #faf9ff; }
 .usage-class-name { font-size: 13px; font-weight: 700; color: #33323e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

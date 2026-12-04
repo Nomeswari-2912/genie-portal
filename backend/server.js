@@ -1,5 +1,6 @@
 import { spawn, execSync } from "node:child_process";
 import { createServer as createHttpServer } from "node:http";
+import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
 import express from "express";
 import multer from "multer";
@@ -30,6 +31,8 @@ const backendDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(backendDirectory, "..");
 const frontendDirectory = resolve(projectRoot, "frontend");
 const distDirectory = resolve(frontendDirectory, "dist");
+const curatedQuestionBank = JSON.parse(readFileSync(resolve(projectRoot, "shared/interviewQuestionBank.json"), "utf8"));
+const curatedQuestionsById = new Map(curatedQuestionBank.questions.map((question) => [question.id, question]));
 dotenv.config({ path: resolve(projectRoot, ".env") });
 
 const app = express();
@@ -2976,18 +2979,33 @@ app.get("/api/interview-questions/practice", async (request, response) => {
 app.post("/api/interview-questions/practice/evaluate", parseQuestionJson, guardrailMonitor.enforceInput, async (request, response) => {
   const questionId = typeof request.body?.questionId === "string" ? request.body.questionId : "";
   const answer = typeof request.body?.answer === "string" ? request.body.answer.trim() : "";
+  const language = ["en", "hi", "te"].includes(request.body?.language) ? request.body.language : "en";
   if (!questionId || !answer || answer.length > 5000) {
     response.status(400).json({ error: "Select a published question and provide an answer under 5,000 characters." });
     return;
   }
-  const result = await db.getInterviewQuestion(questionId);
-  if (!questionRepositoryResult(response, result, "read")) return;
-  const question = result.item;
-  if (!question || !question.approved || !question.published || question.courseName) {
-    response.status(404).json({ error: "This published practice question is unavailable." });
-    return;
+  let question = curatedQuestionsById.get(questionId);
+  if (!question) {
+    const result = await db.getInterviewQuestion(questionId);
+    if (!questionRepositoryResult(response, result, "read")) return;
+    question = result.item;
+    if (!question || !question.approved || !question.published || question.courseName) {
+      response.status(404).json({ error: "This published practice question is unavailable." });
+      return;
+    }
   }
-  const followUps = Array.isArray(question.followUps) ? question.followUps : [];
+  const localize = (value) => {
+    if (typeof value === "string") return value;
+    if (!value || typeof value !== "object") return "";
+    return value[language] || value.en || "";
+  };
+  const followUps = Array.isArray(question.followUps)
+    ? question.followUps
+    : Array.isArray(question.followUpQuestions)
+      ? question.followUpQuestions
+      : [];
+  const questionText = question.description || localize(question.question);
+  const answerPoints = question.answerPoints || question.idealAnswerPoints?.map(localize) || [];
   const messages = [
     {
       role: "system",
@@ -3003,13 +3021,14 @@ app.post("/api/interview-questions/practice/evaluate", parseQuestionJson, guardr
     {
       role: "user",
       content: JSON.stringify({
-        question: question.description,
+        language,
+        question: questionText,
         expectedAnswer: question.expectedAnswer,
-        answerPoints: question.answerPoints,
+        answerPoints,
         concepts: question.concepts,
         evaluationCriteria: question.evaluationCriteria,
         marks: question.marks,
-        approvedFollowUps: followUps,
+        approvedFollowUps: followUps.map(localize).filter(Boolean),
         studentAnswer: answer,
       }),
     },
@@ -3038,7 +3057,7 @@ app.post("/api/interview-questions/practice/evaluate", parseQuestionJson, guardr
       feedback: evaluation.feedback.slice(0, 2000),
       strengths: Array.isArray(evaluation.strengths) ? evaluation.strengths.filter((item) => typeof item === "string").slice(0, 5) : [],
       improvements: Array.isArray(evaluation.improvements) ? evaluation.improvements.filter((item) => typeof item === "string").slice(0, 5) : [],
-      followUp: followUpIndex === null ? null : followUps[followUpIndex],
+      followUp: followUpIndex === null ? null : localize(followUps[followUpIndex]),
       provider: ai.provider,
       model: ai.model,
     });

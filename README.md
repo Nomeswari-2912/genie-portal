@@ -114,13 +114,22 @@ administrators can create questions manually or import a JSON export. Imported
 and generated questions start as drafts; only approved and published questions
 are available in Genie Bot.
 
-Genie Bot's **Interview Practice** tab currently serves published questions
-without a course restriction. Course-tagged questions are withheld because the
-portal has no authenticated student identity or enrollment API to verify access.
-Answer evaluations use the currently configured Genie AI provider; this feature
-does not retain student answers or practice history. Company-based entries are
-practice questions and are not represented as verified or actual company
-interview questions.
+Genie Bot's **Interview Practice** tab includes a curated multilingual bank in
+`shared/interviewQuestionBank.json` (English, Hindi, and Telugu; eight questions
+per general category and ten technical questions) as well as approved,
+published administrator questions. The curated bank supports category,
+difficulty, skill, and language filters and avoids repeats in a practice
+session. Submitted answers are evaluated by the configured Genie AI provider,
+analyzed for speech clarity, and saved for Interview Replay; per-question scores
+feed the Progress Dashboard and Usage Report.
+
+Practice session state, transcripts, and scores use the existing database API
+with browser storage as a fallback. The portal still uses the placeholder
+`default-user` identity and has no authenticated student identity or enrollment
+API, so practice history is not isolated by authenticated student and
+course-tagged questions remain withheld. Do not enter personal or confidential
+information. Company-based entries are practice questions and are not
+represented as verified or actual company interview questions.
 
 ## AI Safety & Guardrails
 

@@ -1,0 +1,850 @@
+{
+  "version": 1,
+  "languages": ["en", "hi", "te"],
+  "questions": [
+    {
+      "id": "hr-01",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "easy",
+      "question": {
+        "en": "Tell me about yourself and the strengths you would bring to an entry-level role.",
+        "hi": "अपने बारे में बताइए और बताइए कि आप शुरुआती स्तर की भूमिका में अपनी कौन-सी खूबियाँ योगदान के रूप में लाएँगे।",
+        "te": "మీ గురించి మరియు ప్రారంభ స్థాయి ఉద్యోగానికి మీరు తీసుకురాగల బలాల గురించి చెప్పండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Give a concise education and skills summary.", "hi": "शिक्षा और कौशल का संक्षिप्त परिचय दें।", "te": "విద్య మరియు నైపుణ్యాలను సంక్షిప్తంగా పరిచయం చేయండి." },
+        { "en": "Connect one relevant strength to an example and the role.", "hi": "एक प्रासंगिक खूबी को उदाहरण और भूमिका से जोड़ें।", "te": "ఒక సంబంధిత బలాన్ని ఉదాహరణతో, ఉద్యోగ పాత్రతో అనుసంధానించండి." }
+      ],
+      "hint": { "en": "Use present, past, and future: what you do, what you learned, and what you want to contribute.", "hi": "वर्तमान, अतीत और भविष्य का क्रम रखें: आप क्या करते हैं, क्या सीखा और क्या योगदान देना चाहते हैं।", "te": "ప్రస్తుతం, గతం, భవిష్యత్తు క్రమాన్ని వాడండి: మీరు ఏమి చేస్తున్నారు, ఏమి నేర్చుకున్నారు, ఏమి అందించాలనుకుంటున్నారు." },
+      "followUpQuestions": [
+        { "en": "Which recent experience best demonstrates that strength?", "hi": "कौन-सा हालिया अनुभव उस खूबी को सबसे अच्छी तरह दिखाता है?", "te": "ఆ బలాన్ని స్పష్టంగా చూపించే మీ ఇటీవలి అనుభవం ఏది?" }
+      ],
+      "skillTags": ["communication", "self-awareness"]
+    },
+    {
+      "id": "hr-02",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "easy",
+      "question": {
+        "en": "Why are you interested in this role and in starting your career with this kind of team?",
+        "hi": "आप इस भूमिका और इस तरह की टीम के साथ अपना करियर शुरू करने में क्यों रुचि रखते हैं?",
+        "te": "ఈ ఉద్యోగ పాత్రపై, ఈ తరహా బృందంతో మీ కెరీర్ ప్రారంభించడంపై మీకు ఎందుకు ఆసక్తి ఉంది?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Show you understand the role's day-to-day contribution.", "hi": "भूमिका के रोज़मर्रा के योगदान की समझ दिखाएँ।", "te": "ఉద్యోగంలో రోజువారీగా చేయాల్సిన సహకారం మీకు తెలుసని చూపండి." },
+        { "en": "Connect the role to genuine interests and a learning goal.", "hi": "भूमिका को अपनी वास्तविक रुचि और सीखने के लक्ष्य से जोड़ें।", "te": "ఉద్యోగాన్ని మీ నిజమైన ఆసక్తి, నేర్చుకోవాలనే లక్ష్యంతో అనుసంధానించండి." }
+      ],
+      "hint": { "en": "Mention a specific responsibility or product area rather than saying only that you need a job.", "hi": "सिर्फ नौकरी की आवश्यकता कहने के बजाय किसी खास जिम्मेदारी या उत्पाद क्षेत्र का उल्लेख करें।", "te": "ఉద్యోగం కావాలని మాత్రమే కాకుండా, ప్రత్యేక బాధ్యత లేదా ఉత్పత్తి విభాగాన్ని ప్రస్తావించండి." },
+      "followUpQuestions": [
+        { "en": "What would you hope to learn in your first six months?", "hi": "पहले छह महीनों में आप क्या सीखने की उम्मीद करेंगे?", "te": "మొదటి ఆరు నెలల్లో మీరు ఏమి నేర్చుకోవాలని ఆశిస్తున్నారు?" }
+      ],
+      "skillTags": ["motivation", "role-awareness"]
+    },
+    {
+      "id": "hr-03",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "easy",
+      "question": {
+        "en": "Describe a time you received constructive feedback. What did you do with it?",
+        "hi": "ऐसा समय बताइए जब आपको सुधार के लिए प्रतिक्रिया मिली। आपने उसका उपयोग कैसे किया?",
+        "te": "మీకు నిర్మాణాత్మక అభిప్రాయం అందిన సందర్భాన్ని చెప్పండి. దాన్ని మీరు ఎలా ఉపయోగించారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Explain the feedback without blaming the person who gave it.", "hi": "प्रतिक्रिया बताएं, लेकिन उसे देने वाले व्यक्ति को दोष न दें।", "te": "అభిప్రాయాన్ని వివరించండి; ఇచ్చిన వ్యక్తిని నిందించవద్దు." },
+        { "en": "Describe a specific change and what improved afterward.", "hi": "एक ठोस बदलाव और उसके बाद हुए सुधार का वर्णन करें।", "te": "మీరు చేసిన నిర్దిష్ట మార్పు, ఆ తర్వాత వచ్చిన మెరుగుదలను వివరించండి." }
+      ],
+      "hint": { "en": "Choose a small, real example and focus on how you acted on the feedback.", "hi": "एक छोटा, वास्तविक उदाहरण चुनें और प्रतिक्रिया पर किए गए काम पर ध्यान दें।", "te": "నిజమైన చిన్న ఉదాహరణను ఎంచుకుని, అభిప్రాయంపై మీరు తీసుకున్న చర్యను వివరించండి." },
+      "followUpQuestions": [
+        { "en": "How do you now ask for feedback when you are unsure?", "hi": "अब अनिश्चित होने पर आप प्रतिक्रिया कैसे माँगते हैं?", "te": "ఇప్పుడు సందేహం ఉన్నప్పుడు మీరు అభిప్రాయాన్ని ఎలా అడుగుతారు?" }
+      ],
+      "skillTags": ["coachability", "reflection"]
+    },
+    {
+      "id": "hr-04",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "medium",
+      "question": {
+        "en": "Tell me about a time you had to learn a new skill quickly to complete a task.",
+        "hi": "ऐसा समय बताइए जब किसी काम को पूरा करने के लिए आपको जल्दी से नया कौशल सीखना पड़ा।",
+        "te": "ఒక పనిని పూర్తి చేయడానికి మీరు త్వరగా కొత్త నైపుణ్యాన్ని నేర్చుకోవాల్సి వచ్చిన సందర్భాన్ని చెప్పండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Set the context, deadline, and skill gap.", "hi": "परिस्थिति, समय-सीमा और कौशल की कमी स्पष्ट करें।", "te": "పరిస్థితి, గడువు, నైపుణ్యంలో ఉన్న లోటును వివరించండి." },
+        { "en": "Name the learning steps and show the result.", "hi": "सीखने के चरण बताएं और परिणाम दिखाएँ।", "te": "నేర్చుకున్న దశలను, వచ్చిన ఫలితాన్ని చెప్పండి." }
+      ],
+      "hint": { "en": "Include how you checked that your new knowledge was correct.", "hi": "यह भी बताएं कि आपने नई जानकारी की शुद्धता कैसे जाँची।", "te": "కొత్తగా నేర్చుకున్నది సరైనదని ఎలా నిర్ధారించుకున్నారో చెప్పండి." },
+      "followUpQuestions": [
+        { "en": "What would you do differently if you had to learn it again?", "hi": "यदि आपको फिर सीखना पड़े, तो आप क्या अलग करेंगे?", "te": "మళ్లీ నేర్చుకోవాల్సి వస్తే మీరు ఏమి భిన్నంగా చేస్తారు?" }
+      ],
+      "skillTags": ["learning-agility", "ownership"]
+    },
+    {
+      "id": "hr-05",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "medium",
+      "question": {
+        "en": "Describe a disagreement in a student team and how you helped the team move forward.",
+        "hi": "छात्र टीम में हुए मतभेद का वर्णन करें और बताएं कि आपने टीम को आगे बढ़ने में कैसे मदद की।",
+        "te": "విద్యార్థుల బృందంలో వచ్చిన విభేదాన్ని, బృందం ముందుకు సాగేందుకు మీరు చేసిన సహాయాన్ని వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Explain the shared goal and each viewpoint respectfully.", "hi": "साझा लक्ष्य और सभी दृष्टिकोण सम्मानपूर्वक बताएँ।", "te": "సామూహిక లక్ష్యాన్ని, ప్రతి అభిప్రాయాన్ని గౌరవంగా వివరించండి." },
+        { "en": "Show listening, evidence-based discussion, and an agreed next step.", "hi": "ध्यान से सुनना, प्रमाण के आधार पर चर्चा और सहमत अगला कदम दिखाएँ।", "te": "శ్రద్ధగా వినడం, ఆధారాలతో చర్చించడం, అంగీకరించిన తదుపరి చర్యను చూపండి." }
+      ],
+      "hint": { "en": "Avoid presenting the story as a winner and a loser; focus on the team's decision.", "hi": "कहानी को जीत-हार की तरह न बताएँ; टीम के निर्णय पर ध्यान दें।", "te": "గెలుపు-ఓటమిగా కాకుండా, బృందం తీసుకున్న నిర్ణయంపై దృష్టి పెట్టండి." },
+      "followUpQuestions": [
+        { "en": "How did you confirm that everyone supported the final decision?", "hi": "आपने कैसे सुनिश्चित किया कि सभी अंतिम निर्णय से सहमत थे?", "te": "చివరి నిర్ణయానికి అందరూ మద్దతిచ్చారని ఎలా నిర్ధారించారు?" }
+      ],
+      "skillTags": ["teamwork", "conflict-resolution"]
+    },
+    {
+      "id": "hr-06",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "medium",
+      "question": {
+        "en": "How do you prioritize when coursework, a team commitment, and a deadline overlap?",
+        "hi": "जब पढ़ाई, टीम की जिम्मेदारी और समय-सीमा एक साथ आ जाएँ, तो आप प्राथमिकता कैसे तय करते हैं?",
+        "te": "చదువు, బృంద బాధ్యత, గడువు ఒకేసారి ఎదురైనప్పుడు మీరు ప్రాధాన్యతలను ఎలా నిర్ణయిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Compare urgency, impact, and dependencies.", "hi": "तात्कालिकता, प्रभाव और निर्भरता की तुलना करें।", "te": "అత్యవసరత, ప్రభావం, ఆధారపడే పనులను పోల్చండి." },
+        { "en": "Plan milestones and communicate early if a trade-off is needed.", "hi": "चरण तय करें और समझौता आवश्यक हो तो पहले से संवाद करें।", "te": "దశలను ప్రణాళిక చేయండి; ప్రాధాన్యత మార్చాల్సి వస్తే ముందుగానే తెలియజేయండి." }
+      ],
+      "hint": { "en": "Use a real example and say what you communicated, not just what you listed.", "hi": "वास्तविक उदाहरण दें और केवल सूची नहीं, बल्कि संवाद भी बताएँ।", "te": "నిజమైన ఉదాహరణతో పాటు, మీరు ఏమి తెలియజేశారో చెప్పండి." },
+      "followUpQuestions": [
+        { "en": "What signal tells you that you should ask for help?", "hi": "कौन-सा संकेत बताता है कि आपको मदद माँगनी चाहिए?", "te": "సహాయం అడగాల్సిన సమయం వచ్చిందని ఏ సంకేతం చెబుతుంది?" }
+      ],
+      "skillTags": ["prioritization", "communication"]
+    },
+    {
+      "id": "hr-07",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "hard",
+      "question": {
+        "en": "Tell me about a mistake you made in a project. How did you take responsibility and prevent a repeat?",
+        "hi": "किसी परियोजना में हुई अपनी गलती के बारे में बताइए। आपने जिम्मेदारी कैसे ली और उसे दोहराने से कैसे रोका?",
+        "te": "ఒక ప్రాజెక్టులో మీరు చేసిన తప్పు గురించి చెప్పండి. బాధ్యత తీసుకుని, అది మళ్లీ జరగకుండా ఎలా చూశారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Own the mistake and explain its impact accurately.", "hi": "गलती की जिम्मेदारी लें और उसका प्रभाव सही ढंग से बताएँ।", "te": "తప్పుకు బాధ్యత తీసుకుని, దాని ప్రభావాన్ని నిజాయితీగా వివరించండి." },
+        { "en": "Describe the correction and a concrete prevention step.", "hi": "सुधार और दोबारा रोकने का ठोस कदम बताएँ।", "te": "సరిదిద్దిన విధానాన్ని, మళ్లీ జరగకుండా తీసుకున్న చర్యను వివరించండి." }
+      ],
+      "hint": { "en": "Choose a genuine, bounded mistake and show learning rather than making excuses.", "hi": "वास्तविक और सीमित गलती चुनें; बहाना बनाने के बजाय सीख दिखाएँ।", "te": "నిజమైన, పరిమితమైన తప్పును ఎంచుకుని, కారణాలు చెప్పకుండా నేర్చుకున్నది చూపండి." },
+      "followUpQuestions": [
+        { "en": "What check or habit did you add afterward?", "hi": "इसके बाद आपने कौन-सी जाँच या आदत जोड़ी?", "te": "ఆ తర్వాత మీరు ఏ తనిఖీ లేదా అలవాటును జోడించారు?" }
+      ],
+      "skillTags": ["accountability", "reflection"]
+    },
+    {
+      "id": "hr-08",
+      "category": "hr-behavioral",
+      "tool": "suggestions",
+      "difficulty": "hard",
+      "question": {
+        "en": "How would you respond if a teammate repeatedly missed agreed tasks and the deadline was approaching?",
+        "hi": "यदि कोई टीम सदस्य बार-बार सहमत काम पूरा न करे और समय-सीमा पास आ रही हो, तो आप क्या करेंगे?",
+        "te": "బృంద సభ్యుడు అంగీకరించిన పనులను పదేపదే పూర్తి చేయకపోతే, గడువు దగ్గరపడుతున్నప్పుడు మీరు ఎలా స్పందిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Speak privately, ask about blockers, and restate the shared deadline.", "hi": "निजी रूप से बात करें, बाधाएँ पूछें और साझा समय-सीमा दोहराएँ।", "te": "వ్యక్తిగతంగా మాట్లాడి, అడ్డంకులు అడిగి, గడువును మళ్లీ స్పష్టం చేయండి." },
+        { "en": "Agree on a recovery plan and escalate factually if project risk remains.", "hi": "सुधार योजना पर सहमत हों और जोखिम बना रहे तो तथ्यात्मक रूप से आगे बताएँ।", "te": "పునరుద్ధరణ ప్రణాళికపై అంగీకరించి, ప్రమాదం ఉంటే వాస్తవాలతో పైస్థాయికి తెలియజేయండి." }
+      ],
+      "hint": { "en": "Balance empathy with clear ownership, deadlines, and a backup plan.", "hi": "सहानुभूति के साथ स्पष्ट जिम्मेदारी, समय-सीमा और वैकल्पिक योजना रखें।", "te": "సానుభూతితో పాటు బాధ్యత, గడువు, ప్రత్యామ్నాయ ప్రణాళికను స్పష్టంగా ఉంచండి." },
+      "followUpQuestions": [
+        { "en": "How would you keep the conversation respectful if the teammate became defensive?", "hi": "यदि टीम सदस्य रक्षात्मक हो जाए, तो बातचीत सम्मानजनक कैसे रखेंगे?", "te": "ఆ సభ్యుడు రక్షణాత్మకంగా స్పందిస్తే, సంభాషణను గౌరవంగా ఎలా కొనసాగిస్తారు?" }
+      ],
+      "skillTags": ["teamwork", "accountability", "communication"]
+    },
+
+    {
+      "id": "tech-01",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "easy",
+      "question": {
+        "en": "Given a list of numbers, how would you find the largest value in one pass?",
+        "hi": "संख्याओं की सूची में एक ही बार देखकर सबसे बड़ी संख्या कैसे खोजेंगे?",
+        "te": "సంఖ్యల జాబితాలో ఒక్కసారి పరిశీలిస్తూ గరిష్ఠ విలువను ఎలా కనుగొంటారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Initialize the maximum from the first value and update it while scanning.", "hi": "पहली संख्या से अधिकतम शुरू करें और सूची देखते हुए उसे बदलें।", "te": "మొదటి విలువతో గరిష్ఠాన్ని ప్రారంభించి, జాబితాను పరిశీలిస్తూ నవీకరించండి." },
+        { "en": "State O(n) time and O(1) extra space; mention the empty-list case.", "hi": "O(n) समय, O(1) अतिरिक्त स्थान बताएँ और खाली सूची का मामला बताएँ।", "te": "O(n) సమయం, O(1) అదనపు స్థలాన్ని చెప్పి, ఖాళీ జాబితా పరిస్థితిని ప్రస్తావించండి." }
+      ],
+      "hint": { "en": "Keep one variable for the best value seen so far.", "hi": "अब तक मिली सबसे अच्छी संख्या के लिए एक चर रखें।", "te": "ఇప్పటివరకు చూసిన ఉత్తమ విలువ కోసం ఒక చరాన్ని ఉంచండి." },
+      "followUpQuestions": [
+        { "en": "How would your answer change if the list could be empty?", "hi": "यदि सूची खाली हो सकती है, तो आपका उत्तर कैसे बदलेगा?", "te": "జాబితా ఖాళీగా ఉండవచ్చంటే మీ పరిష్కారం ఎలా మారుతుంది?" }
+      ],
+      "skillTags": ["DSA", "arrays", "complexity"]
+    },
+    {
+      "id": "tech-02",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "medium",
+      "question": {
+        "en": "How can a hash map help detect whether an array contains a duplicate?",
+        "hi": "ऐरे में दोहराई गई संख्या पहचानने में हैश मैप कैसे मदद कर सकता है?",
+        "te": "అర్రేలో నకిలీ విలువ ఉందో గుర్తించడానికి హ్యాష్ మ్యాప్ ఎలా సహాయపడుతుంది?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Track values already seen and stop when a value appears again.", "hi": "पहले देखी गई संख्याएँ रखें और दोबारा मिलने पर रुकें।", "te": "ఇప్పటికే చూసిన విలువలను నమోదు చేసి, మళ్లీ కనిపించినప్పుడు ఆపండి." },
+        { "en": "Explain expected O(n) time and O(n) space, including hash assumptions.", "hi": "हैश की सामान्य मान्यता के साथ अपेक्षित O(n) समय और O(n) स्थान बताएँ।", "te": "హ్యాష్ సాధారణ పరిస్థితిలో అంచనా O(n) సమయం, O(n) స్థలం వివరించండి." }
+      ],
+      "hint": { "en": "Ask what information you need to remember as you scan from left to right.", "hi": "सोचें कि बाएँ से दाएँ देखते समय कौन-सी जानकारी याद रखनी है।", "te": "ఎడమ నుంచి కుడికి పరిశీలించేటప్పుడు ఏ సమాచారాన్ని గుర్తుంచుకోవాలో ఆలోచించండి." },
+      "followUpQuestions": [
+        { "en": "What trade-off would sorting first introduce?", "hi": "पहले क्रमबद्ध करने से कौन-सा समझौता आएगा?", "te": "ముందుగా క్రమబద్ధీకరిస్తే ఏ మార్పిడి ప్రయోజనం ఉంటుంది?" }
+      ],
+      "skillTags": ["DSA", "hash-map", "complexity"]
+    },
+    {
+      "id": "tech-03",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "medium",
+      "question": {
+        "en": "In Python, why can a mutable default argument cause surprising behavior?",
+        "hi": "Python में mutable default argument अप्रत्याशित व्यवहार क्यों पैदा कर सकता है?",
+        "te": "Pythonలో mutable default argument ఊహించని ప్రవర్తనకు ఎందుకు దారితీస్తుంది?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Default arguments are created once when the function is defined.", "hi": "डिफ़ॉल्ट तर्क फ़ंक्शन परिभाषित होते समय एक बार बनते हैं।", "te": "ఫంక్షన్ నిర్వచించినప్పుడు డిఫాల్ట్ ఆర్గ్యుమెంట్లు ఒక్కసారి సృష్టించబడతాయి." },
+        { "en": "Use None as the default and create a fresh list or dictionary inside.", "hi": "डिफ़ॉल्ट में None रखें और अंदर नई सूची या डिक्शनरी बनाएँ।", "te": "డిఫాల్ట్‌గా None వాడి, ఫంక్షన్‌లో కొత్త జాబితా లేదా డిక్షనరీ సృష్టించండి." }
+      ],
+      "hint": { "en": "Consider what happens when two calls append to the same default list.", "hi": "सोचें कि दो कॉल एक ही डिफ़ॉल्ट सूची में जोड़ें तो क्या होगा।", "te": "రెండు కాల్స్ ఒకే డిఫాల్ట్ జాబితాలో చేర్చితే ఏమవుతుందో ఆలోచించండి." },
+      "followUpQuestions": [
+        { "en": "When would a mutable default be intentional rather than a bug?", "hi": "mutable default कब जानबूझकर हो सकता है, न कि बग?", "te": "mutable default ఎప్పుడు బగ్ కాకుండా ఉద్దేశపూర్వకంగా వాడవచ్చు?" }
+      ],
+      "skillTags": ["Python", "functions", "mutability"]
+    },
+    {
+      "id": "tech-04",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "medium",
+      "question": {
+        "en": "What does the JavaScript event loop do when a promise callback is ready?",
+        "hi": "जब Promise callback तैयार हो, तब JavaScript event loop क्या करता है?",
+        "te": "Promise callback సిద్ధంగా ఉన్నప్పుడు JavaScript event loop ఏమి చేస్తుంది?"
+      },
+      "idealAnswerPoints": [
+        { "en": "JavaScript runs synchronous work on the call stack first.", "hi": "JavaScript पहले call stack पर synchronous काम चलाता है।", "te": "JavaScript ముందుగా call stackలో synchronous పనిని నిర్వహిస్తుంది." },
+        { "en": "Promise callbacks run as microtasks before the next task from the task queue.", "hi": "Promise callbacks microtask के रूप में अगली task queue task से पहले चलते हैं।", "te": "Promise callbacks, తదుపరి task queue పనికి ముందు microtasksగా నడుస్తాయి." }
+      ],
+      "hint": { "en": "Compare a resolved Promise callback with setTimeout(..., 0).", "hi": "Resolved Promise callback की तुलना setTimeout(..., 0) से करें।", "te": "Resolved Promise callbackను setTimeout(..., 0)తో పోల్చండి." },
+      "followUpQuestions": [
+        { "en": "Why can repeatedly queuing microtasks delay rendering?", "hi": "बार-बार microtasks जोड़ने से rendering में देरी क्यों हो सकती है?", "te": "మళ్లీ మళ్లీ microtasks జోడిస్తే rendering ఎందుకు ఆలస్యం కావచ్చు?" }
+      ],
+      "skillTags": ["JavaScript", "event-loop", "async"]
+    },
+    {
+      "id": "tech-05",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "easy",
+      "question": {
+        "en": "What is the difference between an INNER JOIN and a LEFT JOIN in SQL?",
+        "hi": "SQL में INNER JOIN और LEFT JOIN में क्या अंतर है?",
+        "te": "SQLలో INNER JOIN, LEFT JOIN మధ్య తేడా ఏమిటి?"
+      },
+      "idealAnswerPoints": [
+        { "en": "INNER JOIN keeps rows with matching keys on both sides.", "hi": "INNER JOIN दोनों ओर मेल खाने वाली पंक्तियाँ रखता है।", "te": "INNER JOIN రెండు పట్టికల్లో సరిపోలే కీలను కలిగిన వరుసలను ఉంచుతుంది." },
+        { "en": "LEFT JOIN keeps every left-side row and fills unmatched right-side columns with NULL.", "hi": "LEFT JOIN बाईं ओर की सभी पंक्तियाँ रखता है; मेल न होने पर दाईं ओर NULL देता है।", "te": "LEFT JOIN ఎడమ పట్టికలోని అన్ని వరుసలను ఉంచి, సరిపోలని కుడి కాలమ్‌లను NULLగా చూపుతుంది." }
+      ],
+      "hint": { "en": "Ask whether unmatched rows from the first table should remain in the result.", "hi": "सोचें कि पहली तालिका की बिना मेल वाली पंक्तियाँ परिणाम में रहनी चाहिए या नहीं।", "te": "మొదటి పట్టికలో సరిపోలని వరుసలు ఫలితంలో ఉండాలా అని ఆలోచించండి." },
+      "followUpQuestions": [
+        { "en": "How can a WHERE condition on the right table affect a LEFT JOIN?", "hi": "दाईं तालिका पर WHERE शर्त LEFT JOIN को कैसे प्रभावित कर सकती है?", "te": "కుడి పట్టికపై WHERE షరతు LEFT JOINను ఎలా ప్రభావితం చేస్తుంది?" }
+      ],
+      "skillTags": ["SQL", "joins", "databases"]
+    },
+    {
+      "id": "tech-06",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "medium",
+      "question": {
+        "en": "Why are stable keys important when rendering a list in React?",
+        "hi": "React में सूची दिखाते समय स्थिर keys क्यों महत्वपूर्ण हैं?",
+        "te": "Reactలో జాబితాను చూపేటప్పుడు స్థిరమైన keys ఎందుకు ముఖ్యమైనవి?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Keys let React match each item between renders.", "hi": "Keys से React अलग-अलग renders में हर item को पहचानता है।", "te": "వేర్వేరు rendersలో ప్రతి itemను గుర్తించడానికి Reactకు keys సహాయపడతాయి." },
+        { "en": "Stable IDs prevent incorrect state reuse when items move, change, or disappear.", "hi": "स्थिर IDs से items बदलने या हटने पर गलत state दोबारा उपयोग नहीं होती।", "te": "items మారినప్పుడు లేదా తొలగినప్పుడు తప్పు state మళ్లీ వాడకుండా స్థిర IDs నిరోధిస్తాయి." }
+      ],
+      "hint": { "en": "Think about what can go wrong if an array index is used and the list is reordered.", "hi": "सोचें कि सूची का क्रम बदलने पर array index key से क्या समस्या हो सकती है।", "te": "జాబితా క్రమం మారినప్పుడు array index key వాడితే ఏమి తప్పవచ్చో ఆలోచించండి." },
+      "followUpQuestions": [
+        { "en": "When is an array index an acceptable key?", "hi": "Array index को key के रूप में कब स्वीकार किया जा सकता है?", "te": "array indexను keyగా ఎప్పుడు ఉపయోగించవచ్చు?" }
+      ],
+      "skillTags": ["React", "rendering", "UI"]
+    },
+    {
+      "id": "tech-07",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "medium",
+      "question": {
+        "en": "How would you handle an error thrown by an asynchronous Express route?",
+        "hi": "Express route में asynchronous error आने पर आप उसे कैसे संभालेंगे?",
+        "te": "Express routeలో asynchronous error వస్తే దాన్ని ఎలా నిర్వహిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Pass the error to Express error middleware, using next(error) or an async wrapper.", "hi": "next(error) या async wrapper से error को Express error middleware तक पहुँचाएँ।", "te": "next(error) లేదా async wrapper ద్వారా errorను Express error middlewareకు పంపండి." },
+        { "en": "Return a consistent status and safe message without leaking internals.", "hi": "आंतरिक जानकारी उजागर किए बिना स्पष्ट status और सुरक्षित संदेश दें।", "te": "అంతర్గత వివరాలు బయటపెట్టకుండా సరైన status, సురక్షిత సందేశం ఇవ్వండి." }
+      ],
+      "hint": { "en": "Remember that unhandled rejected promises were not automatically caught by older Express versions.", "hi": "ध्यान रखें कि पुराने Express संस्करण rejected promises को अपने-आप नहीं पकड़ते थे।", "te": "పాత Express సంచికలు rejected promisesను ఆటోమేటిక్‌గా పట్టుకోలేదని గుర్తుంచుకోండి." },
+      "followUpQuestions": [
+        { "en": "What should your error handler log, and what should it avoid logging?", "hi": "Error handler को क्या log करना चाहिए और क्या नहीं?", "te": "Error handler ఏమి log చేయాలి, ఏమి log చేయకూడదు?" }
+      ],
+      "skillTags": ["Node", "Express", "error-handling"]
+    },
+    {
+      "id": "tech-08",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "easy",
+      "question": {
+        "en": "How does a Pydantic model help validate a request body in FastAPI?",
+        "hi": "FastAPI में request body की जाँच करने में Pydantic model कैसे मदद करता है?",
+        "te": "FastAPIలో request bodyను ధృవీకరించడానికి Pydantic model ఎలా సహాయపడుతుంది?"
+      },
+      "idealAnswerPoints": [
+        { "en": "The model declares expected fields and types.", "hi": "Model अपेक्षित fields और types घोषित करता है।", "te": "Model ఆశించిన fields, typesను ప్రకటిస్తుంది." },
+        { "en": "FastAPI parses and validates input and returns a validation error for invalid data.", "hi": "FastAPI input को parse और validate करता है तथा गलत data पर validation error देता है।", "te": "FastAPI inputను parse చేసి validate చేసి, తప్పు dataకు validation error ఇస్తుంది." }
+      ],
+      "hint": { "en": "Think about what the endpoint receives before its function body runs.", "hi": "सोचें कि function body चलने से पहले endpoint को क्या मिलता है।", "te": "function body నడవకముందు endpointకు ఏమి అందుతుందో ఆలోచించండి." },
+      "followUpQuestions": [
+        { "en": "How would you represent a field that may be omitted?", "hi": "जो field छोड़ा जा सकता है, उसे कैसे दर्शाएँगे?", "te": "వదిలేయవచ్చే fieldను ఎలా సూచిస్తారు?" }
+      ],
+      "skillTags": ["FastAPI", "Python", "validation"]
+    },
+    {
+      "id": "tech-09",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "medium",
+      "question": {
+        "en": "When would you embed related data in MongoDB, and when would you reference another document?",
+        "hi": "MongoDB में संबंधित data को embed कब करेंगे और दूसरे document का reference कब रखेंगे?",
+        "te": "MongoDBలో సంబంధిత dataను ఎప్పుడు embed చేస్తారు, ఎప్పుడు మరో documentను reference చేస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Embed small, bounded data that is read and updated with its parent.", "hi": "छोटा, सीमित data embed करें जिसे parent के साथ पढ़ा और बदला जाता है।", "te": "parentతో పాటు చదివే, మార్చే చిన్న పరిమిత dataను embed చేయండి." },
+        { "en": "Reference large, shared, or independently changing data; consider access patterns.", "hi": "बड़े, साझा या स्वतंत्र रूप से बदलने वाले data को reference करें; access patterns देखें।", "te": "పెద్ద, పంచుకునే లేదా స్వతంత్రంగా మారే dataను reference చేయండి; access patternsను పరిగణించండి." }
+      ],
+      "hint": { "en": "Start with how often the records are read together and whether the related list can grow without bound.", "hi": "पहले देखें कि records कितनी बार साथ पढ़े जाते हैं और संबंधित सूची कितनी बढ़ सकती है।", "te": "రికార్డులను కలిసి ఎంత తరచుగా చదువుతారు, సంబంధిత జాబితా ఎంత పెరుగుతుందో ముందుగా చూడండి." },
+      "followUpQuestions": [
+        { "en": "What index might support your most common query?", "hi": "आपकी सबसे आम query के लिए कौन-सा index उपयोगी होगा?", "te": "మీ సాధారణ queryకు ఏ index సహాయపడుతుంది?" }
+      ],
+      "skillTags": ["MongoDB", "data-modeling", "databases"]
+    },
+    {
+      "id": "tech-10",
+      "category": "technical",
+      "tool": "hints",
+      "difficulty": "hard",
+      "question": {
+        "en": "How would you check whether a machine-learning model is overfitting?",
+        "hi": "आप कैसे जाँचेंगे कि machine-learning model overfitting कर रहा है?",
+        "te": "Machine-learning model overfitting అవుతోందో లేదో ఎలా పరిశీలిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Compare training and validation performance on a suitable split.", "hi": "उचित data split पर training और validation प्रदर्शन की तुलना करें।", "te": "సరైన data విభజనపై training, validation పనితీరును పోల్చండి." },
+        { "en": "Look for a large generalization gap and use regularization, simpler models, or more data.", "hi": "बड़ा generalization gap देखें; regularization, सरल model या अधिक data अपनाएँ।", "te": "పెద్ద generalization gapను గుర్తించి, regularization, సరళమైన model లేదా ఎక్కువ data వాడండి." }
+      ],
+      "hint": { "en": "A model that memorizes training examples may perform differently on unseen examples.", "hi": "Training उदाहरण याद करने वाला model नए उदाहरणों पर अलग प्रदर्शन कर सकता है।", "te": "Training ఉదాహరణలను కంఠస్థం చేసిన model, చూడని ఉదాహరణలపై భిన్నంగా పనిచేయవచ్చు." },
+      "followUpQuestions": [
+        { "en": "Why should the test set remain untouched until final evaluation?", "hi": "अंतिम मूल्यांकन तक test set को अलग क्यों रखना चाहिए?", "te": "చివరి మూల్యాంకనం వరకు test setను తాకకుండా ఎందుకు ఉంచాలి?" }
+      ],
+      "skillTags": ["ML/AI basics", "model-evaluation", "data"]
+    },
+
+    {
+      "id": "project-01",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "easy",
+      "question": {
+        "en": "Choose a project you built. What problem did it solve, and who was it for?",
+        "hi": "अपने बनाए किसी project को चुनें। उसने कौन-सी समस्या हल की और वह किसके लिए था?",
+        "te": "మీరు రూపొందించిన ఒక projectను ఎంచుకోండి. అది ఏ సమస్యను పరిష్కరించింది, ఎవరి కోసం రూపొందించారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Describe a real user need and a clear project goal.", "hi": "वास्तविक उपयोगकर्ता की जरूरत और स्पष्ट लक्ष्य बताएँ।", "te": "నిజమైన వినియోగదారుడి అవసరాన్ని, స్పష్టమైన లక్ష్యాన్ని వివరించండి." },
+        { "en": "State your own contribution and one outcome or lesson.", "hi": "अपना योगदान और एक परिणाम या सीख बताएँ।", "te": "మీ స్వంత సహకారాన్ని, ఒక ఫలితం లేదా నేర్చుకున్న విషయాన్ని చెప్పండి." }
+      ],
+      "hint": { "en": "Start with the problem before listing technologies.", "hi": "तकनीकों की सूची से पहले समस्या बताएं।", "te": "సాంకేతికతలను చెప్పే ముందు సమస్యను వివరించండి." },
+      "followUpQuestions": [
+        { "en": "How did you decide which feature to build first?", "hi": "पहले कौन-सी सुविधा बनानी है, यह कैसे तय किया?", "te": "ముందుగా ఏ ఫీచర్ నిర్మించాలో ఎలా నిర్ణయించారు?" }
+      ],
+      "skillTags": ["projects", "product-thinking", "communication"]
+    },
+    {
+      "id": "project-02",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "medium",
+      "question": {
+        "en": "Explain the architecture of a project you built and why you chose its main components.",
+        "hi": "अपने बनाए project की architecture समझाएँ और बताएँ कि मुख्य components क्यों चुने।",
+        "te": "మీరు నిర్మించిన project architectureను వివరించి, ప్రధాన భాగాలను ఎందుకు ఎంచుకున్నారో చెప్పండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Trace the main data flow and component responsibilities.", "hi": "मुख्य data flow और components की जिम्मेदारियाँ बताएँ।", "te": "ప్రధాన data flow, ప్రతి component బాధ్యతను వివరించండి." },
+        { "en": "Explain one trade-off and a reasonable alternative.", "hi": "एक trade-off और उचित विकल्प समझाएँ।", "te": "ఒక trade-offను, సరైన ప్రత్యామ్నాయాన్ని వివరించండి." }
+      ],
+      "hint": { "en": "Describe the system from user action to stored result.", "hi": "उपयोगकर्ता की कार्रवाई से सहेजे गए परिणाम तक system समझाएँ।", "te": "వినియోగదారు చర్య నుంచి నిల్వైన ఫలితం వరకు systemను వివరించండి." },
+      "followUpQuestions": [
+        { "en": "Which component would you change first if usage grew tenfold?", "hi": "यदि उपयोग दस गुना बढ़े, तो पहले किस component को बदलेंगे?", "te": "వినియోగం పది రెట్లు పెరిగితే ముందుగా ఏ componentను మార్చుతారు?" }
+      ],
+      "skillTags": ["projects", "architecture", "trade-offs"]
+    },
+    {
+      "id": "project-03",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "easy",
+      "question": {
+        "en": "What was the most challenging bug in your project, and how did you isolate it?",
+        "hi": "आपके project का सबसे कठिन bug क्या था और आपने उसे अलग करके कैसे खोजा?",
+        "te": "మీ projectలో అత్యంత కష్టమైన bug ఏది? దాన్ని వేరు చేసి ఎలా గుర్తించారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Describe the symptom and a reproducible case.", "hi": "लक्षण और दोहराए जा सकने वाला उदाहरण बताएँ।", "te": "లక్షణాన్ని, మళ్లీ పరీక్షించగల ఉదాహరణను వివరించండి." },
+        { "en": "Explain the debugging steps and verified fix.", "hi": "Debugging के चरण और जाँचा हुआ समाधान बताएँ।", "te": "Debugging దశలను, నిర్ధారించిన పరిష్కారాన్ని చెప్పండి." }
+      ],
+      "hint": { "en": "Mention the evidence that narrowed the cause, not just the tool you used.", "hi": "कारण सीमित करने वाले प्रमाण बताएँ, केवल tool का नाम नहीं।", "te": "కారణాన్ని తగ్గించిన ఆధారాలను చెప్పండి; వాడిన tool పేరు మాత్రమే కాదు." },
+      "followUpQuestions": [
+        { "en": "What test would help prevent that bug from returning?", "hi": "उस bug की वापसी रोकने में कौन-सा test मदद करेगा?", "te": "ఆ bug మళ్లీ రాకుండా ఏ test సహాయపడుతుంది?" }
+      ],
+      "skillTags": ["projects", "debugging", "testing"]
+    },
+    {
+      "id": "project-04",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "medium",
+      "question": {
+        "en": "How did you decide what data your project should store and how to represent it?",
+        "hi": "आपने कैसे तय किया कि project कौन-सा data सहेजे और उसे कैसे represent करे?",
+        "te": "మీ project ఏ dataను నిల్వ చేయాలి, దాన్ని ఎలా సూచించాలి అని ఎలా నిర్ణయించారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Connect data fields to requirements and access patterns.", "hi": "Data fields को requirements और access patterns से जोड़ें।", "te": "Data fieldsను అవసరాలు, access patternsతో అనుసంధానించండి." },
+        { "en": "Mention validation, relationships, and one trade-off.", "hi": "Validation, संबंध और एक trade-off का उल्लेख करें।", "te": "Validation, సంబంధాలు, ఒక trade-offను ప్రస్తావించండి." }
+      ],
+      "hint": { "en": "Use one example record and explain how the application reads it.", "hi": "एक record का उदाहरण देकर बताएँ कि app उसे कैसे पढ़ती है।", "te": "ఒక record ఉదాహరణతో app దాన్ని ఎలా చదువుతుందో వివరించండి." },
+      "followUpQuestions": [
+        { "en": "How would you handle a future change to that data shape?", "hi": "भविष्य में data shape बदले तो आप कैसे संभालेंगे?", "te": "భవిష్యత్తులో data ఆకారం మారితే ఎలా నిర్వహిస్తారు?" }
+      ],
+      "skillTags": ["projects", "data-modeling", "databases"]
+    },
+    {
+      "id": "project-05",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "medium",
+      "question": {
+        "en": "How did you test your project, and what important case did your first tests miss?",
+        "hi": "आपने project का परीक्षण कैसे किया और शुरुआती tests में कौन-सा महत्वपूर्ण case छूट गया?",
+        "te": "మీ projectను ఎలా పరీక్షించారు? మొదటి testsలో ఏ ముఖ్యమైన పరిస్థితి మిస్సైంది?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Name test levels or representative normal and edge cases.", "hi": "Test के स्तर या सामान्य और edge cases बताएँ।", "te": "Test స్థాయిలను లేదా సాధారణ, edge పరిస్థితులను చెప్పండి." },
+        { "en": "Explain how the missed case changed the test suite or design.", "hi": "छूटे case से test suite या design में हुआ बदलाव बताएँ।", "te": "మిస్సైన పరిస్థితి test suite లేదా designను ఎలా మార్చిందో వివరించండి." }
+      ],
+      "hint": { "en": "A useful example could be empty input, invalid data, or repeated requests.", "hi": "खाली input, गलत data या बार-बार request अच्छा उदाहरण हो सकता है।", "te": "ఖాళీ input, చెల్లని data లేదా పునరావృత requests మంచి ఉదాహరణలు." },
+      "followUpQuestions": [
+        { "en": "Which test gives you the most confidence in the core feature?", "hi": "मुख्य सुविधा पर सबसे अधिक भरोसा कौन-सा test देता है?", "te": "ప్రధాన ఫీచర్‌పై మీకు అత్యంత నమ్మకం కలిగించే test ఏది?" }
+      ],
+      "skillTags": ["projects", "testing", "quality"]
+    },
+    {
+      "id": "project-06",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "hard",
+      "question": {
+        "en": "Describe a technical trade-off you made in a project and how you evaluated its impact.",
+        "hi": "Project में किए गए किसी technical trade-off का वर्णन करें और उसके प्रभाव का मूल्यांकन कैसे किया।",
+        "te": "Projectలో మీరు చేసిన technical trade-offను, దాని ప్రభావాన్ని ఎలా అంచనా వేశారో వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "State constraints and compare the options considered.", "hi": "सीमाएँ बताएँ और विचार किए गए विकल्पों की तुलना करें।", "te": "పరిమితులను చెప్పి, పరిశీలించిన ఎంపికలను పోల్చండి." },
+        { "en": "Use measured or observable outcomes and acknowledge remaining costs.", "hi": "मापे गए या देखे गए परिणाम बताएँ और शेष लागत स्वीकारें।", "te": "కొలిచిన లేదా గమనించిన ఫలితాలను చెప్పి, మిగిలిన ఖర్చులను గుర్తించండి." }
+      ],
+      "hint": { "en": "Avoid claiming one choice was universally best; explain why it fit that project's constraints.", "hi": "एक विकल्प को हमेशा सर्वोत्तम न कहें; बताएँ कि वह उस project की सीमाओं में क्यों ठीक था।", "te": "ఒక ఎంపిక ఎప్పుడూ ఉత్తమమని చెప్పకుండా, ఆ project పరిమితులకు అది ఎందుకు సరిపోయిందో వివరించండి." },
+      "followUpQuestions": [
+        { "en": "What new evidence would make you revisit that decision?", "hi": "कौन-सा नया प्रमाण आपको उस निर्णय पर फिर विचार करने को प्रेरित करेगा?", "te": "ఏ కొత్త ఆధారం ఆ నిర్ణయాన్ని మళ్లీ పరిశీలించేలా చేస్తుంది?" }
+      ],
+      "skillTags": ["projects", "trade-offs", "decision-making"]
+    },
+    {
+      "id": "project-07",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "easy",
+      "question": {
+        "en": "Which part of a team project did you personally own, and how did teammates depend on it?",
+        "hi": "Team project का कौन-सा हिस्सा आपकी व्यक्तिगत जिम्मेदारी था और teammates उस पर कैसे निर्भर थे?",
+        "te": "బృంద projectలో మీరు వ్యక్తిగతంగా ఏ భాగానికి బాధ్యత వహించారు? సహచరులు దానిపై ఎలా ఆధారపడ్డారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Separate personal work from the team's overall work.", "hi": "अपने काम और पूरी टीम के काम को अलग-अलग स्पष्ट करें।", "te": "మీ పనిని, మొత్తం బృందం చేసిన పనిని వేరు చేసి చెప్పండి." },
+        { "en": "Explain interfaces, hand-offs, or communication with teammates.", "hi": "Interfaces, hand-offs या teammates के साथ संवाद बताएँ।", "te": "Interfaces, hand-offs లేదా సహచరులతో సమాచార మార్పిడిని వివరించండి." }
+      ],
+      "hint": { "en": "Use 'I' for your contribution and 'we' for shared outcomes.", "hi": "अपने योगदान के लिए 'मैं' और साझा परिणाम के लिए 'हम' कहें।", "te": "మీ సహకారానికి 'నేను', ఉమ్మడి ఫలితానికి 'మేము' అని చెప్పండి." },
+      "followUpQuestions": [
+        { "en": "How did you resolve a dependency that was blocked?", "hi": "रुकी हुई dependency को आपने कैसे हल किया?", "te": "ఆగిపోయిన dependencyను ఎలా పరిష్కరించారు?" }
+      ],
+      "skillTags": ["projects", "ownership", "teamwork"]
+    },
+    {
+      "id": "project-08",
+      "category": "project-based",
+      "tool": "replay",
+      "difficulty": "hard",
+      "question": {
+        "en": "If you had two more weeks to improve your project, what would you prioritize and why?",
+        "hi": "यदि project सुधारने के लिए दो सप्ताह और मिलें, तो आप किस काम को प्राथमिकता देंगे और क्यों?",
+        "te": "మీ projectను మెరుగుపరచడానికి మరో రెండు వారాలు ఉంటే, ఏ పనికి ప్రాధాన్యత ఇస్తారు? ఎందుకు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Choose an improvement based on user value, risk, or evidence.", "hi": "उपयोगकर्ता के लाभ, जोखिम या प्रमाण के आधार पर सुधार चुनें।", "te": "వినియోగదారుడి విలువ, ప్రమాదం లేదా ఆధారాలపై మెరుగుదలను ఎంచుకోండి." },
+        { "en": "Break it into a feasible first milestone and a way to verify success.", "hi": "इसे संभव पहले चरण और सफलता जाँचने के तरीके में बाँटें।", "te": "సాధ్యమైన మొదటి దశగా విభజించి, విజయాన్ని నిర్ధారించే విధానాన్ని చెప్పండి." }
+      ],
+      "hint": { "en": "Avoid listing many features; defend one high-impact choice.", "hi": "कई सुविधाएँ गिनाने के बजाय एक बड़े प्रभाव वाले चुनाव का कारण दें।", "te": "చాలా ఫీచర్ల జాబితా కాకుండా, అధిక ప్రభావం ఉన్న ఒక ఎంపికను సమర్థించండి." },
+      "followUpQuestions": [
+        { "en": "What would you deliberately leave out of that two-week plan?", "hi": "दो सप्ताह की योजना में आप जानबूझकर क्या शामिल नहीं करेंगे?", "te": "ఆ రెండు వారాల ప్రణాళికలో మీరు ఉద్దేశపూర్వకంగా ఏది చేర్చరు?" }
+      ],
+      "skillTags": ["projects", "prioritization", "product-thinking"]
+    },
+
+    {
+      "id": "situ-01",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "easy",
+      "question": {
+        "en": "A task is unclear and your mentor is busy. What would you do before asking for help?",
+        "hi": "काम स्पष्ट नहीं है और mentor व्यस्त हैं। मदद माँगने से पहले आप क्या करेंगे?",
+        "te": "పని స్పష్టంగా లేదు, మీ mentor బిజీగా ఉన్నారు. సహాయం అడగడానికి ముందు మీరు ఏమి చేస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Review available notes, examples, and the expected outcome.", "hi": "उपलब्ध notes, उदाहरण और अपेक्षित परिणाम देखें।", "te": "అందుబాటులో ఉన్న notes, ఉదాహరణలు, ఆశించిన ఫలితాన్ని పరిశీలించండి." },
+        { "en": "Prepare a focused question and state what you already tried.", "hi": "स्पष्ट प्रश्न तैयार करें और बताएं कि आपने क्या प्रयास किया।", "te": "స్పష్టమైన ప్రశ్న సిద్ధం చేసి, ఇప్పటికే చేసిన ప్రయత్నాలను చెప్పండి." }
+      ],
+      "hint": { "en": "Show initiative without hiding a blocker that could affect the deadline.", "hi": "पहल दिखाएँ, लेकिन समय-सीमा प्रभावित करने वाली बाधा न छिपाएँ।", "te": "చొరవ చూపండి; గడువును ప్రభావితం చేసే అడ్డంకిని దాచవద్దు." },
+      "followUpQuestions": [
+        { "en": "When would you decide the blocker needs immediate escalation?", "hi": "आप कब तय करेंगे कि बाधा को तुरंत आगे बताना चाहिए?", "te": "అడ్డంకిని వెంటనే పైస్థాయికి తెలియజేయాలని ఎప్పుడు నిర్ణయిస్తారు?" }
+      ],
+      "skillTags": ["problem-solving", "initiative"]
+    },
+    {
+      "id": "situ-02",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "medium",
+      "question": {
+        "en": "You discover a likely defect shortly before a demo. How would you handle it?",
+        "hi": "Demo से कुछ समय पहले आपको संभावित defect मिलता है। आप इसे कैसे संभालेंगे?",
+        "te": "Demoకు కొద్దిసేపటి ముందు ఒక సంభావ్య defect కనిపిస్తే, దాన్ని ఎలా నిర్వహిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Reproduce and assess user impact and severity.", "hi": "समस्या दोहराकर उपयोगकर्ता पर प्रभाव और गंभीरता जाँचें।", "te": "సమస్యను పునరుత్పత్తి చేసి, వినియోగదారుడిపై ప్రభావం, తీవ్రతను అంచనా వేయండి." },
+        { "en": "Tell the team promptly, propose a safe mitigation, and verify any fix.", "hi": "टीम को तुरंत बताएँ, सुरक्षित उपाय सुझाएँ और fix जाँचें।", "te": "బృందానికి వెంటనే తెలియజేసి, సురక్షిత పరిష్కారం సూచించి, fixను పరీక్షించండి." }
+      ],
+      "hint": { "en": "Do not conceal the issue or make an untested last-minute change.", "hi": "समस्या न छिपाएँ और बिना जाँचा अंतिम क्षण का बदलाव न करें।", "te": "సమస్యను దాచవద్దు; పరీక్షించని చివరి నిమిషపు మార్పు చేయవద్దు." },
+      "followUpQuestions": [
+        { "en": "What information would you give a stakeholder if the defect cannot be fixed in time?", "hi": "यदि समय पर defect ठीक न हो, तो stakeholder को क्या जानकारी देंगे?", "te": "గడువులో defectను సరిచేయలేకపోతే stakeholderకు ఏమి తెలియజేస్తారు?" }
+      ],
+      "skillTags": ["judgment", "communication", "quality"]
+    },
+    {
+      "id": "situ-03",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "easy",
+      "question": {
+        "en": "A teammate asks you to review their work, but you notice a basic issue. How would you respond?",
+        "hi": "एक teammate आपसे काम review करने को कहता है और आपको एक बुनियादी समस्या दिखती है। आप कैसे जवाब देंगे?",
+        "te": "ఒక సహచరుడు తన పనిని review చేయమంటే, మీకు ప్రాథమిక సమస్య కనిపిస్తుంది. ఎలా స్పందిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Describe the issue specifically and respectfully.", "hi": "समस्या को स्पष्ट और सम्मानपूर्वक बताएँ।", "te": "సమస్యను నిర్దిష్టంగా, గౌరవంగా వివరించండి." },
+        { "en": "Explain its effect and offer a suggestion or question.", "hi": "उसका प्रभाव समझाएँ और सुझाव या प्रश्न दें।", "te": "దాని ప్రభావాన్ని చెప్పి, సూచన లేదా ప్రశ్నను ఇవ్వండి." }
+      ],
+      "hint": { "en": "Comment on the work, not the person's ability.", "hi": "व्यक्ति की क्षमता पर नहीं, काम पर प्रतिक्रिया दें।", "te": "వ్యక్తి సామర్థ్యంపై కాకుండా పనిపై వ్యాఖ్యానించండి." },
+      "followUpQuestions": [
+        { "en": "How would you handle it if you were not sure your observation was correct?", "hi": "यदि आपको अपनी बात की शुद्धता पर संदेह हो, तो क्या करेंगे?", "te": "మీ పరిశీలన సరైందో లేదో తెలియకపోతే ఎలా వ్యవహరిస్తారు?" }
+      ],
+      "skillTags": ["teamwork", "feedback", "respect"]
+    },
+    {
+      "id": "situ-04",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "medium",
+      "question": {
+        "en": "Two tasks are both described as urgent, but you cannot finish both today. What is your next step?",
+        "hi": "दोनों काम urgent हैं, लेकिन आप आज दोनों पूरे नहीं कर सकते। आपका अगला कदम क्या होगा?",
+        "te": "రెండు పనులూ అత్యవసరమని చెబుతున్నారు, కానీ ఈరోజు రెండింటినీ పూర్తి చేయలేరు. మీ తదుపరి చర్య ఏమిటి?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Clarify impact, deadlines, and dependencies with the requesters.", "hi": "अनुरोधकर्ताओं से प्रभाव, समय-सीमा और निर्भरता स्पष्ट करें।", "te": "అభ్యర్థించిన వారితో ప్రభావం, గడువులు, ఆధారపడే పనులను స్పష్టం చేయండి." },
+        { "en": "Propose a priority and communicate the trade-off early.", "hi": "प्राथमिकता सुझाएँ और समझौते की बात पहले बताएँ।", "te": "ప్రాధాన్యతను సూచించి, trade-offను ముందుగానే తెలియజేయండి." }
+      ],
+      "hint": { "en": "Do not silently guess which stakeholder matters more.", "hi": "चुपचाप यह अनुमान न लगाएँ कि किस stakeholder का काम अधिक महत्वपूर्ण है।", "te": "ఏ stakeholder పని ముఖ్యమో మౌనంగా ఊహించవద్దు." },
+      "followUpQuestions": [
+        { "en": "What would you do if both requesters still insist their task comes first?", "hi": "यदि दोनों अनुरोधकर्ता अपने काम को पहले रखने पर जोर दें, तो क्या करेंगे?", "te": "ఇద్దరూ తమ పనికే మొదటి ప్రాధాన్యత కావాలని పట్టుబడితే ఏమి చేస్తారు?" }
+      ],
+      "skillTags": ["prioritization", "stakeholder-communication"]
+    },
+    {
+      "id": "situ-05",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "hard",
+      "question": {
+        "en": "A requirement changes after you have completed much of the work. How would you assess and manage the change?",
+        "hi": "काफी काम पूरा होने के बाद requirement बदल जाती है। आप बदलाव का आकलन और प्रबंधन कैसे करेंगे?",
+        "te": "పని ఎక్కువ భాగం పూర్తయ్యాక requirement మారితే, ఆ మార్పును ఎలా అంచనా వేసి నిర్వహిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Confirm the new need and identify affected work and dependencies.", "hi": "नई जरूरत की पुष्टि करें और प्रभावित काम व निर्भरता पहचानें।", "te": "కొత్త అవసరాన్ని నిర్ధారించి, ప్రభావిత పనులు, ఆధారాలను గుర్తించండి." },
+        { "en": "Estimate impact, present options, and get agreement on revised scope.", "hi": "प्रभाव का अनुमान लगाएँ, विकल्प दें और संशोधित scope पर सहमति लें।", "te": "ప్రభావాన్ని అంచనా వేసి, ఎంపికలు ఇచ్చి, సవరించిన scopeపై అంగీకారం పొందండి." }
+      ],
+      "hint": { "en": "Separate the value of the change from the effort already spent.", "hi": "बदलाव के लाभ को पहले से किए गए प्रयास से अलग रखकर देखें।", "te": "మార్పు విలువను, ఇప్పటికే ఖర్చు చేసిన శ్రమను వేరుగా పరిశీలించండి." },
+      "followUpQuestions": [
+        { "en": "How would you document the decision so the team can act consistently?", "hi": "टीम एकरूपता से काम करे, इसके लिए निर्णय कैसे दर्ज करेंगे?", "te": "బృందం ఒకే విధంగా పనిచేయడానికి నిర్ణయాన్ని ఎలా నమోదు చేస్తారు?" }
+      ],
+      "skillTags": ["change-management", "planning", "communication"]
+    },
+    {
+      "id": "situ-06",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "medium",
+      "question": {
+        "en": "You find that a data source may be incomplete just before analysis is due. What would you do?",
+        "hi": "Analysis जमा करने से पहले आपको लगता है कि data source अधूरा हो सकता है। आप क्या करेंगे?",
+        "te": "Analysis సమర్పించే ముందు data source అసంపూర్ణంగా ఉండవచ్చని గుర్తిస్తే, మీరు ఏమి చేస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Check the source, scope, and missing-data pattern.", "hi": "Source, scope और missing data के pattern की जाँच करें।", "te": "Source, scope, missing data నమూనాను పరిశీలించండి." },
+        { "en": "Disclose limitations and provide a qualified result or revised timeline.", "hi": "सीमाएँ स्पष्ट करें और शर्तों सहित परिणाम या संशोधित समय-सीमा दें।", "te": "పరిమితులను వెల్లడించి, షరతులతో కూడిన ఫలితం లేదా సవరించిన గడువు ఇవ్వండి." }
+      ],
+      "hint": { "en": "Avoid filling gaps with assumptions without labeling them.", "hi": "बिना बताए assumptions से खाली जगह न भरें।", "te": "స్పష్టంగా చెప్పకుండా ఊహలతో లోటును పూరించవద్దు." },
+      "followUpQuestions": [
+        { "en": "What checks would you add to catch this earlier next time?", "hi": "अगली बार इसे पहले पकड़ने के लिए कौन-सी जाँच जोड़ेंगे?", "te": "తదుపరి సారి ముందే గుర్తించడానికి ఏ తనిఖీలు జోడిస్తారు?" }
+      ],
+      "skillTags": ["data-quality", "integrity", "judgment"]
+    },
+    {
+      "id": "situ-07",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "easy",
+      "question": {
+        "en": "You are assigned a task using a tool you have never used. How would you make progress safely?",
+        "hi": "आपको ऐसे tool का काम मिलता है जिसे आपने कभी इस्तेमाल नहीं किया। सुरक्षित रूप से आगे कैसे बढ़ेंगे?",
+        "te": "మీరు ఎప్పుడూ ఉపయోగించని toolతో పని అప్పగిస్తే, సురక్షితంగా ఎలా ముందుకు సాగుతారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Read trusted documentation and try a small, reversible example.", "hi": "विश्वसनीय documentation पढ़ें और छोटा, वापस बदला जा सकने वाला उदाहरण आजमाएँ।", "te": "నమ్మదగిన documentation చదివి, చిన్నగా వెనక్కి మార్చగల ఉదాహరణను ప్రయత్నించండి." },
+        { "en": "Confirm access and safety requirements before touching shared or production data.", "hi": "Shared या production data बदलने से पहले access और सुरक्षा नियम जाँचें।", "te": "Shared లేదా production dataను మార్చేముందు access, భద్రతా నియమాలను నిర్ధారించండి." }
+      ],
+      "hint": { "en": "Make the first experiment small and easy to undo.", "hi": "पहला प्रयोग छोटा और आसानी से वापस किया जा सकने वाला रखें।", "te": "మొదటి ప్రయోగాన్ని చిన్నదిగా, సులభంగా వెనక్కి మార్చగలిగేదిగా ఉంచండి." },
+      "followUpQuestions": [
+        { "en": "How would you know when to stop experimenting and ask for guidance?", "hi": "आप कब प्रयोग रोककर मार्गदर्शन माँगेंगे?", "te": "ప్రయోగాలు ఆపి మార్గదర్శనం అడగాల్సిన సమయం వచ్చిందని ఎలా తెలుసుకుంటారు?" }
+      ],
+      "skillTags": ["learning-agility", "risk-awareness"]
+    },
+    {
+      "id": "situ-08",
+      "category": "situational",
+      "tool": "plan",
+      "difficulty": "hard",
+      "question": {
+        "en": "A colleague suggests a shortcut that could expose confidential information. How would you respond?",
+        "hi": "एक सहकर्मी ऐसा shortcut सुझाता है जिससे confidential जानकारी उजागर हो सकती है। आप क्या करेंगे?",
+        "te": "గోప్యమైన సమాచారం బయటపడే ప్రమాదమున్న shortcutను సహచరుడు సూచిస్తే, మీరు ఎలా స్పందిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Explain the specific risk calmly and avoid sharing the information.", "hi": "विशिष्ट जोखिम शांतिपूर्वक समझाएँ और जानकारी साझा न करें।", "te": "నిర్దిష్ట ప్రమాదాన్ని ప్రశాంతంగా వివరించి, సమాచారాన్ని పంచుకోకుండా ఉండండి." },
+        { "en": "Suggest an approved secure alternative and follow the team's reporting process if needed.", "hi": "स्वीकृत सुरक्षित विकल्प दें और आवश्यकता पर reporting प्रक्रिया अपनाएँ।", "te": "ఆమోదించిన సురక్షిత ప్రత్యామ్నాయాన్ని సూచించి, అవసరమైతే reporting విధానాన్ని అనుసరించండి." }
+      ],
+      "hint": { "en": "Protect people and data while keeping the conversation factual and respectful.", "hi": "बातचीत तथ्यात्मक और सम्मानजनक रखते हुए लोगों और data की रक्षा करें।", "te": "సంభాషణను వాస్తవాధారంగా, గౌరవంగా ఉంచుతూ వ్యక్తులు, dataను రక్షించండి." },
+      "followUpQuestions": [
+        { "en": "What would you do if the colleague continued with the shortcut?", "hi": "यदि सहकर्मी shortcut जारी रखे, तो आप क्या करेंगे?", "te": "సహచరుడు ఆ shortcutను కొనసాగిస్తే మీరు ఏమి చేస్తారు?" }
+      ],
+      "skillTags": ["ethics", "privacy", "judgment"]
+    },
+
+    {
+      "id": "speech-01",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "easy",
+      "question": {
+        "en": "Introduce yourself in about one minute for an entry-level interview.",
+        "hi": "शुरुआती स्तर के interview के लिए लगभग एक मिनट में अपना परिचय दें।",
+        "te": "ప్రారంభ స్థాయి ఇంటర్వ్యూ కోసం సుమారు ఒక నిమిషంలో మీ పరిచయం ఇవ్వండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Use a clear opening, relevant background, and one strength.", "hi": "स्पष्ट शुरुआत, प्रासंगिक पृष्ठभूमि और एक खूबी बताएँ।", "te": "స్పష్టమైన ప్రారంభం, సంబంధిత నేపథ్యం, ఒక బలాన్ని చెప్పండి." },
+        { "en": "Finish with the contribution or learning goal you seek.", "hi": "जिस योगदान या सीखने के लक्ष्य की तलाश है, उससे समाप्त करें।", "te": "మీరు కోరుకునే సహకారం లేదా నేర్చుకునే లక్ష్యంతో ముగించండి." }
+      ],
+      "hint": { "en": "Keep it focused; do not recite your entire resume.", "hi": "बात केंद्रित रखें; पूरा resume न दोहराएँ।", "te": "సంక్షిప్తంగా ఉంచండి; మొత్తం resumeను చదవవద్దు." },
+      "followUpQuestions": [
+        { "en": "Which part of your introduction would you tailor for a different role?", "hi": "अलग भूमिका के लिए परिचय का कौन-सा हिस्सा बदलेंगे?", "te": "వేరే ఉద్యోగ పాత్రకు మీ పరిచయంలో ఏ భాగాన్ని మార్చుతారు?" }
+      ],
+      "skillTags": ["speech", "clarity", "self-introduction"]
+    },
+    {
+      "id": "speech-02",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "easy",
+      "question": {
+        "en": "Explain one project you completed in 60 seconds to someone outside your field.",
+        "hi": "अपने किसी project को अपने क्षेत्र से बाहर के व्यक्ति को 60 सेकंड में समझाएँ।",
+        "te": "మీ రంగానికి చెందని వ్యక్తికి మీరు చేసిన ఒక projectను 60 సెకंडల్లో వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Explain the problem and user impact in plain language.", "hi": "समस्या और उपयोगकर्ता पर प्रभाव सरल भाषा में बताएँ।", "te": "సమస్యను, వినియోగదారుడిపై ప్రభావాన్ని సరళంగా వివరించండి." },
+        { "en": "State your contribution and a measurable or observable outcome.", "hi": "अपना योगदान और मापने योग्य या स्पष्ट परिणाम बताएँ।", "te": "మీ సహకారాన్ని, కొలవగల లేదా గమనించగల ఫలితాన్ని చెప్పండి." }
+      ],
+      "hint": { "en": "Replace unexplained acronyms with everyday words.", "hi": "बिना समझाए acronyms कहने के बजाय आम शब्द इस्तेमाल करें।", "te": "వివరించని సంక్షిప్త పదాల బదులు సాధారణ పదాలు వాడండి." },
+      "followUpQuestions": [
+        { "en": "What single detail would you add for a technical interviewer?", "hi": "Technical interviewer के लिए कौन-सी एक जानकारी जोड़ेंगे?", "te": "Technical interviewer కోసం ఏ ఒక్క వివరాన్ని జోడిస్తారు?" }
+      ],
+      "skillTags": ["speech", "audience-awareness", "project-storytelling"]
+    },
+    {
+      "id": "speech-03",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "medium",
+      "question": {
+        "en": "Explain a technical idea you recently learned using a simple example.",
+        "hi": "हाल में सीखी गई technical बात को एक सरल उदाहरण से समझाएँ।",
+        "te": "ఇటీవల నేర్చుకున్న ఒక technical భావనను సరళమైన ఉదాహరణతో వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Define the idea briefly and avoid unnecessary jargon.", "hi": "विचार की संक्षिप्त परिभाषा दें और अनावश्यक jargon से बचें।", "te": "భావనను సంక్షిప్తంగా నిర్వచించి, అవసరం లేని jargonను నివారించండి." },
+        { "en": "Use an accurate example and state one limitation.", "hi": "सही उदाहरण दें और एक सीमा बताएँ।", "te": "ఖచ్చితమైన ఉదాహరణ ఇచ్చి, ఒక పరిమితిని చెప్పండి." }
+      ],
+      "hint": { "en": "Imagine explaining it to a classmate who has not used the concept yet.", "hi": "ऐसे सहपाठी को समझाने की कल्पना करें जिसने यह concept अभी नहीं देखा।", "te": "ఆ భావనను ఇంకా చూడని సహవిద్యార్థికి వివరిస్తున్నట్లు ఊహించండి." },
+      "followUpQuestions": [
+        { "en": "What misconception do beginners often have about this idea?", "hi": "शुरुआती लोग इस विचार के बारे में कौन-सी गलत धारणा रखते हैं?", "te": "ప్రారంభకులు ఈ భావన గురించి సాధారణంగా ఏ అపోహ కలిగి ఉంటారు?" }
+      ],
+      "skillTags": ["speech", "technical-communication", "clarity"]
+    },
+    {
+      "id": "speech-04",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "medium",
+      "question": {
+        "en": "Give a concise update about a task that is on track and one risk you are watching.",
+        "hi": "समय पर चल रहे काम और देखे जा रहे एक जोखिम पर संक्षिप्त update दें।",
+        "te": "సక్రమంగా సాగుతున్న పనిపై, మీరు గమనిస్తున్న ఒక ప్రమాదంపై సంక్షిప్త update ఇవ్వండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "State status, completed work, and the next milestone.", "hi": "स्थिति, पूरा काम और अगला चरण बताएँ।", "te": "స్థితి, పూర్తయిన పని, తదుపరి దశను చెప్పండి." },
+        { "en": "Describe the risk and the action or help needed.", "hi": "जोखिम और आवश्यक कार्रवाई या मदद बताएँ।", "te": "ప్రమాదాన్ని, అవసరమైన చర్య లేదా సహాయాన్ని వివరించండి." }
+      ],
+      "hint": { "en": "Put the most decision-relevant information first.", "hi": "निर्णय के लिए सबसे जरूरी जानकारी पहले दें।", "te": "నిర్ణయానికి ముఖ్యమైన సమాచారాన్ని ముందుగా చెప్పండి." },
+      "followUpQuestions": [
+        { "en": "How would you adapt the update for a non-technical stakeholder?", "hi": "Non-technical stakeholder के लिए update कैसे बदलेंगे?", "te": "Non-technical stakeholder కోసం updateను ఎలా మార్చుతారు?" }
+      ],
+      "skillTags": ["speech", "conciseness", "status-reporting"]
+    },
+    {
+      "id": "speech-05",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "easy",
+      "question": {
+        "en": "Describe a strength of yours in 30 seconds, using a specific example.",
+        "hi": "एक विशिष्ट उदाहरण के साथ 30 सेकंड में अपनी एक खूबी बताएँ।",
+        "te": "నిర్దిష్ట ఉదాహరణతో 30 సెకండ్లలో మీ ఒక బలాన్ని వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "Name one relevant strength rather than a list of traits.", "hi": "कई गुण गिनाने के बजाय एक प्रासंगिक खूबी बताएँ।", "te": "చాలా లక్షణాలను జాబితా చేయకుండా ఒక సంబంధిత బలాన్ని చెప్పండి." },
+        { "en": "Support it with an action and result.", "hi": "कार्य और परिणाम से उसका समर्थन करें।", "te": "చర్య, ఫలితంతో దానికి ఆధారం ఇవ్వండి." }
+      ],
+      "hint": { "en": "Choose a strength that matters for the role you want.", "hi": "ऐसी खूबी चुनें जो इच्छित भूमिका के लिए उपयोगी हो।", "te": "మీరు కోరుకునే పాత్రకు ఉపయోగపడే బలాన్ని ఎంచుకోండి." },
+      "followUpQuestions": [
+        { "en": "How are you developing that strength further?", "hi": "आप उस खूबी को और कैसे विकसित कर रहे हैं?", "te": "ఆ బలాన్ని మరింత ఎలా అభివృద్ధి చేస్తున్నారు?" }
+      ],
+      "skillTags": ["speech", "confidence", "self-awareness"]
+    },
+    {
+      "id": "speech-06",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "medium",
+      "question": {
+        "en": "You do not know the answer to an interview question. Explain how you would respond clearly.",
+        "hi": "Interview के किसी प्रश्न का उत्तर आपको नहीं पता। आप स्पष्ट रूप से कैसे जवाब देंगे?",
+        "te": "ఇంటర్వ్యూ ప్రశ్నకు సమాధానం తెలియనప్పుడు, మీరు స్పష్టంగా ఎలా స్పందిస్తారు?"
+      },
+      "idealAnswerPoints": [
+        { "en": "Acknowledge the gap honestly and share any relevant reasoning.", "hi": "कमी ईमानदारी से स्वीकारें और प्रासंगिक सोच बताएँ।", "te": "తెలియని విషయాన్ని నిజాయితీగా అంగీకరించి, సంబంధిత ఆలోచనను పంచుకోండి." },
+        { "en": "Explain how you would find and verify the answer.", "hi": "उत्तर खोजने और सत्यापित करने का तरीका बताएँ।", "te": "సమాధానాన్ని ఎలా కనుగొని ధృవీకరిస్తారో వివరించండి." }
+      ],
+      "hint": { "en": "A calm, honest response is stronger than guessing with false certainty.", "hi": "शांत और ईमानदार जवाब झूठे आत्मविश्वास से अनुमान लगाने से बेहतर है।", "te": "తప్పుడు నిశ్చయంతో ఊహించడం కంటే ప్రశాంతమైన, నిజాయితీగల సమాధానం మెరుగైనది." },
+      "followUpQuestions": [
+        { "en": "What would you do if the question were central to the role?", "hi": "यदि प्रश्न भूमिका के लिए बहुत महत्वपूर्ण हो, तो क्या करेंगे?", "te": "ఆ ప్రశ్న ఉద్యోగానికి చాలా కీలకమైతే మీరు ఏమి చేస్తారు?" }
+      ],
+      "skillTags": ["speech", "honesty", "composure"]
+    },
+    {
+      "id": "speech-07",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "hard",
+      "question": {
+        "en": "Explain a project setback to an interviewer, including what you learned without blaming others.",
+        "hi": "दूसरों को दोष दिए बिना, project की बाधा और उससे मिली सीख interviewer को समझाएँ।",
+        "te": "ఇతరులను నిందించకుండా, projectలో ఎదురైన ఆటంకం, దాని నుంచి నేర్చుకున్నదాన్ని interviewలో వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "State the setback, your responsibility, and its impact.", "hi": "बाधा, अपनी जिम्मेदारी और प्रभाव स्पष्ट करें।", "te": "ఆటంకం, మీ బాధ్యత, దాని ప్రభావాన్ని వివరించండి." },
+        { "en": "Explain the response and a lesson applied afterward.", "hi": "प्रतिक्रिया और बाद में लागू की गई सीख बताएँ।", "te": "మీ స్పందనను, తర్వాత అమలు చేసిన పాఠాన్ని చెప్పండి." }
+      ],
+      "hint": { "en": "Be specific, balanced, and brief; avoid confidential details.", "hi": "विशिष्ट, संतुलित और संक्षिप्त रहें; गोपनीय विवरण न बताएँ।", "te": "నిర్దిష్టంగా, సమతుల్యంగా, సంక్షిప్తంగా చెప్పండి; గోప్య వివరాలు వెల్లడించవద్దు." },
+      "followUpQuestions": [
+        { "en": "What early warning would you look for if a similar project began again?", "hi": "ऐसा project फिर शुरू हो तो आप कौन-सा शुरुआती संकेत देखेंगे?", "te": "అలాంటి project మళ్లీ ప్రారంభమైతే ఏ ముందస్తు సంకేతాన్ని గమనిస్తారు?" }
+      ],
+      "skillTags": ["speech", "accountability", "reflection"]
+    },
+    {
+      "id": "speech-08",
+      "category": "communication",
+      "tool": "speech",
+      "difficulty": "hard",
+      "question": {
+        "en": "Summarize a technical decision for a manager in three clear sentences.",
+        "hi": "किसी technical निर्णय को manager के लिए तीन स्पष्ट वाक्यों में संक्षेप करें।",
+        "te": "ఒక technical నిర్ణయాన్ని managerకు మూడు స్పష్టమైన వాక్యాల్లో సంక్షిప్తంగా వివరించండి."
+      },
+      "idealAnswerPoints": [
+        { "en": "State the decision and the user or business problem.", "hi": "निर्णय और उपयोगकर्ता या व्यवसाय की समस्या बताएँ।", "te": "నిర్ణయాన్ని, వినియోగదారు లేదా వ్యాపార సమస్యను చెప్పండి." },
+        { "en": "Give the main reason, trade-off, and next step.", "hi": "मुख्य कारण, trade-off और अगला कदम बताएँ।", "te": "ప్రధాన కారణం, trade-off, తదుపరి చర్యను చెప్పండి." }
+      ],
+      "hint": { "en": "Lead with the conclusion, then add only the context needed to act.", "hi": "पहले निष्कर्ष दें, फिर कार्रवाई के लिए जरूरी संदर्भ जोड़ें।", "te": "ముందుగా నిర్ణయాన్ని చెప్పి, చర్యకు అవసరమైన సందర్భాన్ని మాత్రమే జోడించండి." },
+      "followUpQuestions": [
+        { "en": "What additional detail would you provide if the manager asked for evidence?", "hi": "यदि manager प्रमाण माँगे, तो कौन-सी अतिरिक्त जानकारी देंगे?", "te": "Manager ఆధారం అడిగితే ఏ అదనపు వివరాన్ని అందిస్తారు?" }
+      ],
+      "skillTags": ["speech", "executive-communication", "conciseness"]
+    }
+  ]
+}

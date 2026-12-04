@@ -16,12 +16,15 @@ const tools = [
   { id: "guardrails", label: "AI Safety & Guardrails", icon: "⛨", note: "Monitor Genie safety" },
 ];
 
-function SmartToolsWrapper() {
+function SmartToolsWrapper({ onNavigate }) {
   const handleOpenTool = (id) => {
-    // Navigate to MockInterview with the specific tool
-    window.location.hash = `#/interview`;
-    // Store the tool ID in localStorage for MockInterview to pick up
+    if (id === "practice") {
+      sessionStorage.setItem("genieBotInitialMode", "practice");
+      onNavigate("genie");
+      return;
+    }
     localStorage.setItem("smartToolToOpen", id);
+    onNavigate("interview");
   };
 
   return (
@@ -216,6 +219,8 @@ export default function App() {
             />
           ) : activeTool === "guardrails" ? (
             <AIGuardrails activeModule={safetyModule} onOpenWorkspace={() => openTool("workspace")} />
+          ) : activeTool === "smarttools" ? (
+            <SmartToolsWrapper onNavigate={openTool} />
           ) : activeTool === "interview" ? (
             <MockInterview key={interviewRemount} initialView={interviewInitialView} />
           ) : (

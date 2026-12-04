@@ -150,6 +150,21 @@ const smartTools = [
       </svg>
     ),
   },
+  {
+    id: "practice",
+    label: "Interview Practice",
+    note: "Practice curated questions in English, Hindi, or Telugu",
+    tone: "cyan",
+    icon: (
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="24" cy="24" r="18" fill="#cffafe" />
+        <path d="M15 25v-2a9 9 0 0 1 18 0v2" fill="none" stroke="#0891b2" strokeWidth="3" strokeLinecap="round" />
+        <rect x="12" y="23" width="7" height="12" rx="3.5" fill="#06b6d4" />
+        <rect x="29" y="23" width="7" height="12" rx="3.5" fill="#06b6d4" />
+        <path d="M33 34c-1 4-5 5-9 5" fill="none" stroke="#0891b2" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    ),
+  },
 ];
 
 function SmartToolCard({ tool, onClick, active }) {

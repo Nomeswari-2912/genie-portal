@@ -91,3 +91,21 @@ test("global course and plan filters scope summary analytics to matching student
   assert.equal(stats.enrollments.totalEnrollments, 1);
   assert.equal(stats.enrollments.courses[0].name, "math");
 });
+
+test("question-practice scores aggregate by skill and honor the selected date range", () => {
+  const recent = iso(-1000);
+  const old = "2020-01-02T12:00:00.000Z";
+  const items = {
+    progress: [
+      { userId: "alice", kind: "interview-question-practice", skillTags: ["Python", "communication"], score: 80, updatedAt: recent },
+      { userId: "bob", kind: "interview-question-practice", skillTags: ["Python"], score: 60, updatedAt: recent },
+      { userId: "alice", kind: "interview-question-practice", skillTags: ["Python"], score: 100, updatedAt: old },
+    ],
+  };
+  const stats = buildUsageStats(items, { from: Date.now() - 86400000, to: Date.now() });
+
+  assert.deepEqual(stats.skillScores.map(({ skill, attempts, averageScore }) => ({ skill, attempts, averageScore })), [
+    { skill: "communication", attempts: 1, averageScore: 80 },
+    { skill: "Python", attempts: 2, averageScore: 70 },
+  ]);
+});

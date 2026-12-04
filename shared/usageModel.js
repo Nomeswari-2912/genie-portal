@@ -620,12 +620,15 @@ export function buildActivityRecords(items, range = null) {
   const push = (type, label, item, fields, extra = {}) => {
     const at = stampOf(item, fields);
     if (!at || (range && !inRange(at, range))) return;
+    const rawScore = item?.overall ?? item?.score;
     activity.push({
       type,
       label,
       userId: userOf(item),
       at,
-      score: Number.isFinite(Number(item?.overall)) ? Number(item.overall) : null,
+      score: rawScore !== null && rawScore !== undefined && rawScore !== "" && Number.isFinite(Number(rawScore))
+        ? Number(rawScore)
+        : null,
       detail: {
         id: item?.interviewId || item?.id || item?.attendanceId || null,
         role: item?.role || null,
@@ -656,7 +659,20 @@ export function buildActivityRecords(items, range = null) {
     push("questions", "Question bank generated", b, STAMP_FIELDS.banks);
   }
   for (const p of items.progress || []) {
-    push("practice", `Practice updated — ${p?.moduleId || "module"}`, p, STAMP_FIELDS.progress);
+    const skill = Array.isArray(p?.skillTags) ? p.skillTags[0] : p?.skillTag;
+    push(
+      "practice",
+      p?.kind === "interview-question-practice"
+        ? `Interview practice — ${skill || p?.moduleId || "question"}`
+        : `Practice updated — ${p?.moduleId || "module"}`,
+      p,
+      STAMP_FIELDS.progress,
+      {
+        skillTags: Array.isArray(p?.skillTags) ? p.skillTags : [],
+        difficulty: p?.difficulty || null,
+        questionCategory: p?.questionCategory || null,
+      },
+    );
   }
   for (const a of items.attendance || []) {
     push("attendance", `Attendance marked — ${a?.subject || "class"} on ${a?.date || ""}`, a, STAMP_FIELDS.attendance);
@@ -679,6 +695,46 @@ export function buildActivityRecords(items, range = null) {
 
   activity.sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
   return activity;
+}
+
+export function buildSkillScoreRecords(progress = []) {
+  const scores = new Map();
+  for (const record of progress) {
+    if (record?.kind !== "interview-question-practice") continue;
+    const rawScore = record.score ?? record.overall;
+    if (rawScore === null || rawScore === undefined || rawScore === "" || !Number.isFinite(Number(rawScore))) continue;
+    const tags = [...new Set((Array.isArray(record.skillTags) ? record.skillTags : [record.skillTag])
+      .filter((tag) => typeof tag === "string" && tag.trim())
+      .map((tag) => tag.trim()))];
+    for (const skill of tags) {
+      const current = scores.get(skill) || {
+        skill,
+        attempts: 0,
+        totalScore: 0,
+        bestScore: null,
+        lastScore: null,
+        lastAt: null,
+        students: new Set(),
+      };
+      const score = Math.max(0, Math.min(100, Number(rawScore)));
+      current.attempts += 1;
+      current.totalScore += score;
+      current.bestScore = current.bestScore === null ? score : Math.max(current.bestScore, score);
+      if (!current.lastAt || (timeOf(record.updatedAt) || 0) > (timeOf(current.lastAt) || 0)) {
+        current.lastAt = record.updatedAt || null;
+        current.lastScore = score;
+      }
+      current.students.add(userOf(record));
+      scores.set(skill, current);
+    }
+  }
+  return [...scores.values()]
+    .map(({ totalScore, students, ...record }) => ({
+      ...record,
+      averageScore: Math.round((totalScore / record.attempts) * 10) / 10,
+      students: students.size,
+    }))
+    .sort((left, right) => right.averageScore - left.averageScore || right.attempts - left.attempts);
 }
 
 // ---------- stats assembly ----------------------------------------------------
@@ -815,6 +871,7 @@ export function buildUsageStats(items, range = null, filters = {}) {
     practiceModules: rangedItems.progress.length,
     attendanceRecords: rangedItems.attendance.length,
   };
+  const skillScores = buildSkillScoreRecords(rangedItems.progress);
 
   const scored = rangedItems.interviews.filter((i) => Number.isFinite(Number(i?.overall)));
   const ratings = {
@@ -910,6 +967,7 @@ export function buildUsageStats(items, range = null, filters = {}) {
       })),
     },
     metrics,
+    skillScores,
     ratings,
     feedback,
     timeline,

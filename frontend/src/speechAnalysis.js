@@ -1,5 +1,5 @@
-const FILLER_PATTERN = /\b(um+|uh+|ah+|er+|erm+|hmm+|mm+|like|actually|basically|literally|honestly|you know|i mean|sort of|kind of)\b/gi;
-const WORD_PATTERN = /[a-zA-Z']+/g;
+const FILLER_PATTERN = /\b(um+|uh+|ah+|er+|erm+|hmm+|mm+|like|actually|basically|literally|honestly|you know|i mean|sort of|kind of)\b|उम्+|उम्म+|अं+|अहम्+|यानी|అమ్+|హ్మ్+|అంటే|ఆహ్+/giu;
+const WORD_PATTERN = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu;
 const WINDOW_SECONDS = 0.05;
 const LONG_PAUSE_SECONDS = 1.0;
 

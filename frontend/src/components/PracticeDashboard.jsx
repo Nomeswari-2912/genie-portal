@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { getAllPracticeProgress } from "../dbHelpers.js";
+import { buildSkillScoreRecords } from "../../../shared/usageModel.js";
 
 const NAV_ITEMS = [
   { id: "home", label: "Home", icon: "🏠" },
@@ -13,7 +15,8 @@ const NAV_ITEMS = [
 function ProgressCircle({ percent, color = "#3b82f6" }) {
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percent / 100) * circumference;
+  const value = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
+  const offset = circumference - (value / 100) * circumference;
   return (
     <div className="tw-circle">
       <svg viewBox="0 0 80 80" width="80" height="80">
@@ -25,12 +28,15 @@ function ProgressCircle({ percent, color = "#3b82f6" }) {
           transform="rotate(-90 40 40)"
         />
       </svg>
-      <span className="tw-circle-label">{percent}%</span>
+      <span className="tw-circle-label">{Number.isFinite(percent) ? `${Math.round(percent)}%` : "—"}</span>
     </div>
   );
 }
 
 export default function PracticeDashboard({ onNavigate }) {
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const navTarget = {
     home: "workspace",
     questions: "practice",
@@ -40,16 +46,57 @@ export default function PracticeDashboard({ onNavigate }) {
     quiz: "practice",
     settings: "workspace",
   };
+  useEffect(() => {
+    let active = true;
+    getAllPracticeProgress()
+      .then((items) => {
+        if (active) setRecords(items.filter((item) => item?.kind === "interview-question-practice"));
+      })
+      .catch((error) => {
+        console.error("Could not load interview practice progress.", error);
+        if (active) setLoadError("Practice progress is unavailable right now.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const skills = useMemo(() => buildSkillScoreRecords(records), [records]);
+  const categoryScores = useMemo(() => {
+    const technical = new Set(["dsa", "arrays", "hash-map", "complexity", "python", "javascript", "event-loop", "async", "sql", "joins", "databases", "react", "rendering", "ui", "node", "express", "error-handling", "fastapi", "validation", "mongodb", "data-modeling", "ml/ai basics", "model-evaluation", "data"]);
+    const problemSolving = new Set(["problem-solving", "debugging", "complexity", "decision-making", "prioritization", "judgment", "testing", "quality"]);
+    const weightedAverage = (matches) => {
+      const selected = skills.filter((skill) => matches(skill.skill.toLowerCase()));
+      const attempts = selected.reduce((total, item) => total + item.attempts, 0);
+      return attempts
+        ? Math.round(selected.reduce((total, item) => total + item.averageScore * item.attempts, 0) / attempts)
+        : null;
+    };
+    return [
+      { title: "Technical Skills", description: "Algorithms, programming, and technical concepts.", color: "#3b82f6", score: weightedAverage((skill) => technical.has(skill)) },
+      { title: "Behavioral Skills", description: "Teamwork, reflection, and communication.", color: "#8b5cf6", score: weightedAverage((skill) => !technical.has(skill) && !problemSolving.has(skill)) },
+      { title: "Problem Solving", description: "Reasoning, debugging, and decision-making.", color: "#06b6d4", score: weightedAverage((skill) => problemSolving.has(skill)) },
+    ];
+  }, [skills]);
+  const totalAttempts = records.length;
+  const lastPractice = [...records].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))[0];
+  const lastPracticeDate = lastPractice?.updatedAt
+    ? new Date(lastPractice.updatedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+    : "No attempts recorded";
+  const averageScore = totalAttempts
+    ? Math.round(records.reduce((sum, record) => sum + Number(record.score || 0), 0) / totalAttempts)
+    : null;
 
   return (
     <div className="tw-dashboard">
       {/* Left sidebar */}
       <aside className="tw-sidebar">
         <div className="tw-logo">
-          <span className="tw-logo-icon">🚲</span>
+          <span className="tw-logo-icon">✦</span>
           <div>
-            <strong>Training Wheels</strong>
-            <small>AI Interview Prep</small>
+            <strong>Genie Portal</strong>
+            <small>Interview Practice</small>
           </div>
         </div>
         <nav className="tw-nav">
@@ -66,10 +113,10 @@ export default function PracticeDashboard({ onNavigate }) {
           ))}
         </nav>
         <div className="tw-profile">
-          <span className="tw-avatar">VN</span>
+          <span className="tw-avatar">G</span>
           <div className="tw-profile-info">
-            <strong>Vaka Nomeswari</strong>
-            <small>vaka.nomeswari@email.com</small>
+            <strong>Interview learner</strong>
+            <small>Practice profile</small>
           </div>
           <button type="button" className="tw-dots" aria-label="Profile menu">⋯</button>
         </div>
@@ -78,42 +125,33 @@ export default function PracticeDashboard({ onNavigate }) {
       {/* Main content */}
       <main className="tw-main">
         <h1 className="tw-title"><span className="tw-title-icon">📊</span> My Progress Dashboard</h1>
+        {loadError && <p className="question-bank-error" role="alert">{loadError}</p>}
 
         <div className="tw-skill-cards">
-          <div className="tw-card">
-            <ProgressCircle percent={0} color="#3b82f6" />
-            <h3>Technical Skills</h3>
-            <p>Algorithms, data structures, and coding challenges.</p>
-          </div>
-          <div className="tw-card">
-            <ProgressCircle percent={0} color="#8b5cf6" />
-            <h3>Behavioral Skills</h3>
-            <p>Teamwork, communication, and adaptability.</p>
-          </div>
-          <div className="tw-card">
-            <ProgressCircle percent={0} color="#06b6d4" />
-            <h3>Problem Solving</h3>
-            <p>Logical thinking and decision-making.</p>
-          </div>
+          {categoryScores.map((item) => (
+            <div className="tw-card" key={item.title}>
+              <ProgressCircle percent={item.score} color={item.color} />
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </div>
+          ))}
         </div>
 
         <div className="tw-card tw-breakdown">
           <h3>Detailed Progress Breakdown</h3>
           <table className="tw-table">
             <thead>
-              <tr><th>Module</th><th>Progress</th><th>Tasks Completed</th><th>Total Tasks</th></tr>
+              <tr><th>Skill</th><th>Average score</th><th>Attempts</th><th>Best score</th></tr>
             </thead>
             <tbody>
-              <tr>
-                <td>Algorithms</td>
-                <td><div className="tw-mini-bar"><span style={{ width: "0%" }} /></div> 0%</td>
-                <td>0</td><td>50</td>
-              </tr>
-              <tr>
-                <td>Behavioral Questions</td>
-                <td><div className="tw-mini-bar"><span style={{ width: "0%" }} /></div> 0%</td>
-                <td>0</td><td>20</td>
-              </tr>
+              {skills.map((item) => (
+                <tr key={item.skill}>
+                  <td>{item.skill}</td>
+                  <td><div className="tw-mini-bar"><span style={{ width: `${item.averageScore}%` }} /></div> {item.averageScore}%</td>
+                  <td>{item.attempts}</td><td>{item.bestScore}%</td>
+                </tr>
+              ))}
+              {!loading && !skills.length && <tr><td colSpan="4">No interview practice scores yet. Complete a question in Genie Bot to start tracking progress.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -122,33 +160,30 @@ export default function PracticeDashboard({ onNavigate }) {
       {/* Right sidebar */}
       <aside className="tw-right">
         <div className="tw-card">
-          <h3>Scheduled Interviews</h3>
+          <h3>Latest practice</h3>
           <div className="tw-sched-item">
             <div className="tw-sched-top">
-              <strong>AI Basics</strong>
-              <span className="tw-badge">Confirmed</span>
+              <strong>Question bank practice</strong>
+              <span className="tw-badge">{loading ? "Loading" : `${totalAttempts} attempts`}</span>
             </div>
             <div className="tw-sched-meta">
-              <span>Interviews: 0/40</span>
-              <span>Starts in: 45 min</span>
+              <span>Average score: {averageScore === null ? "—" : `${averageScore}%`}</span>
+              <span>{lastPracticeDate}</span>
             </div>
-            <div className="tw-mini-bar"><span style={{ width: "0%" }} /></div>
           </div>
         </div>
 
         <div className="tw-card">
           <h3>Progress Tracking</h3>
-          <p className="tw-updated">Last updated: 2h ago</p>
-          <div className="tw-track-item">
-            <div className="tw-track-top"><strong>AI Interview Practice</strong><span>0%</span></div>
-            <div className="tw-mini-bar"><span style={{ width: "0%" }} /></div>
-            <small>Completed: 0/50 · Next: System Design</small>
-          </div>
-          <div className="tw-track-item">
-            <div className="tw-track-top"><strong>Behavioral</strong><span>0%</span></div>
-            <div className="tw-mini-bar"><span style={{ width: "0%" }} /></div>
-            <small>Completed: 0/20</small>
-          </div>
+          <p className="tw-updated">{lastPracticeDate}</p>
+          {skills.slice(0, 5).map((item) => (
+            <div className="tw-track-item" key={item.skill}>
+              <div className="tw-track-top"><strong>{item.skill}</strong><span>{item.averageScore}%</span></div>
+              <div className="tw-mini-bar"><span style={{ width: `${item.averageScore}%` }} /></div>
+              <small>{item.attempts} attempt{item.attempts === 1 ? "" : "s"} · best {item.bestScore}%</small>
+            </div>
+          ))}
+          {!loading && !skills.length && <p className="tw-updated">Skill tracking starts after your first evaluated answer.</p>}
         </div>
       </aside>
     </div>

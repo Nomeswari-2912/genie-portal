@@ -6,22 +6,56 @@ const HISTORY_LIMIT = 20;
 const USER_ID = "default-user"; // TODO: Replace with actual user ID from auth
 
 export async function loadInterviewHistory() {
+  let databaseEntries = [];
   try {
     const result = await dbApi.getAllInterviewHistory(USER_ID);
-    if (result.success && result.items) {
-      return result.items.map(item => ({
-        id: item.interviewId,
+    if (result.success && Array.isArray(result.items)) {
+      databaseEntries = result.items.map((item) => ({
         ...item,
+        id: item.interviewId || item.id,
       }));
     }
-    // Fallback to localStorage for migration
-    const saved = JSON.parse(localStorage.getItem(INTERVIEW_HISTORY_KEY) || "null");
-    return Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry === "object") : [];
-  } catch {
-    // Fallback to localStorage
-    const saved = JSON.parse(localStorage.getItem(INTERVIEW_HISTORY_KEY) || "null");
-    return Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry === "object") : [];
+  } catch (error) {
+    console.error("Could not load interview history from the database.", error);
   }
+
+  let localEntries = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(INTERVIEW_HISTORY_KEY) || "null");
+    localEntries = Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry === "object") : [];
+  } catch (error) {
+    console.error("Could not load local interview history.", error);
+  }
+
+  const entries = new Map();
+  for (const entry of [...localEntries, ...databaseEntries]) {
+    const id = entry.id || entry.interviewId;
+    if (id) entries.set(id, { ...entries.get(id), ...entry, id });
+  }
+  return [...entries.values()].sort((left, right) =>
+    new Date(right.date || right.createdAt || 0).getTime() - new Date(left.date || left.createdAt || 0).getTime()
+  );
+}
+
+export async function saveInterviewHistoryEntry(entry) {
+  if (!entry?.id) throw new Error("Interview history entries require an id.");
+  let entries = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(INTERVIEW_HISTORY_KEY) || "null");
+    if (Array.isArray(saved)) entries = saved.filter((item) => item && typeof item === "object");
+  } catch (error) {
+    console.error("Could not read local interview history before saving.", error);
+  }
+  const next = [entry, ...entries.filter((item) => (item.id || item.interviewId) !== entry.id)].slice(0, HISTORY_LIMIT);
+  try {
+    localStorage.setItem(INTERVIEW_HISTORY_KEY, JSON.stringify(next));
+  } catch (error) {
+    console.error("Could not save interview history locally.", error);
+  }
+
+  const result = await dbApi.saveInterviewHistory(entry.id, entry);
+  if (!result.success) console.error("Interview history is saved locally, but database persistence failed:", result.error);
+  return result.success === true;
 }
 
 export async function saveInterviewHistory(entries) {

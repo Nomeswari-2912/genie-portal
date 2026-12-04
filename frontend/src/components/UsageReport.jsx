@@ -341,6 +341,28 @@ function EngagementChart({ items, onItemClick, emptyLabel }) {
   );
 }
 
+function SkillScoreChart({ items }) {
+  if (!items?.length) {
+    return <p className="usage-empty">Skill scores appear after students complete interview practice questions.</p>;
+  }
+  return (
+    <div className="usage-skill-score-list">
+      {items.map((item) => (
+        <div className="usage-skill-score-row" key={item.skill}>
+          <div className="usage-skill-score-heading">
+            <strong>{item.skill}</strong>
+            <span>{item.averageScore}% avg</span>
+          </div>
+          <div className="usage-skill-score-track" aria-label={`${item.skill}: ${item.averageScore}% average`}>
+            <span style={{ width: `${Math.max(0, Math.min(100, item.averageScore))}%` }} />
+          </div>
+          <small>{item.attempts} attempt{item.attempts === 1 ? "" : "s"} · best {item.bestScore}% · {item.students} student{item.students === 1 ? "" : "s"}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ---------- detail-row renderers ----------------------------------------------
 
 function DetailGrid({ items }) {
@@ -1348,6 +1370,10 @@ export default function UsageReport() {
                   ))}
                 </ul>
               )}
+            </article>
+            <article className="panel usage-panel">
+              <h2>Interview practice by skill <span className="usage-panel-sub">scores from submitted answers</span></h2>
+              <SkillScoreChart items={data.skillScores} />
             </article>
           </section>
         </>

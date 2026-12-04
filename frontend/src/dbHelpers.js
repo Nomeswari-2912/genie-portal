@@ -72,6 +72,39 @@ export async function savePracticeProgress(moduleId, data) {
   return await saveData("practice-progress", (userId, data) => dbApi.savePracticeProgress(userId, moduleId, data), `genie-practice-${moduleId}`, data);
 }
 
+export async function getAllPracticeProgress() {
+  let databaseItems = [];
+  try {
+    const result = await dbApi.getAllPracticeProgress(USER_ID);
+    if (result.success && Array.isArray(result.items)) databaseItems = result.items;
+  } catch (error) {
+    console.error("Error getting all practice progress:", error);
+  }
+
+  const localItems = [];
+  const prefix = "genie-practice-";
+  for (const key of Object.keys(localStorage).filter((item) => item.startsWith(prefix))) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved && typeof saved === "object") {
+        localItems.push({
+          userId: USER_ID,
+          moduleId: key.slice(prefix.length),
+          ...saved,
+        });
+      }
+    } catch (error) {
+      console.error(`Error reading local practice progress (${key}):`, error);
+    }
+  }
+
+  const byModule = new Map();
+  for (const item of [...localItems, ...databaseItems]) {
+    if (item?.moduleId) byModule.set(item.moduleId, { ...byModule.get(item.moduleId), ...item });
+  }
+  return [...byModule.values()];
+}
+
 export async function getAttendance(date) {
   return await getData("attendance", (userId) => dbApi.getAttendance(userId, date), `genie-attendance-${date}`);
 }
