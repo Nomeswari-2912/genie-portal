@@ -7,12 +7,22 @@ import mammoth from "mammoth";
 import { PDFParse } from "pdf-parse";
 import { createServer as createViteServer } from "vite";
 import { resolve, dirname } from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createGuardrailMonitor, evaluateGuardrailPrompt } from "./guardrails.js";
 import { requestAiContent, isAiConfigured } from "./sarvam.js";
 import { GenieAiError, requestGenieCompletion } from "./genieAI.js";
 import { CODE_LANGUAGE_IDS, CODE_LIMITS, executeSnippet, submitSnippet } from "./codeRunner.js";
+import {
+  QuestionBankError,
+  getClaudeConfiguration,
+  generateQuestionsWithClaude,
+  makeQuestionRecord,
+  questionDuplicateKey,
+  updateQuestionRecord,
+  validateGenerationRequest,
+  validateQuestionPayload,
+} from "./questionBank.js";
 import { buildUsageStats, buildUsageRecords, makeRange, RECORD_TYPES, filterSortPaginate } from "../shared/usageModel.js";
 import db from "./db.js";
 
@@ -36,6 +46,49 @@ const upload = multer({
     callback(new Error("Upload a PNG, JPG, WEBP, or GIF screenshot."));
   },
 });
+
+const questionJsonBody = express.json({ limit: "512kb" });
+function parseQuestionJson(request, response, next) {
+  questionJsonBody(request, response, (error) => {
+    if (!error) {
+      next();
+      return;
+    }
+    response.status(error.type === "entity.too.large" ? 413 : 400).json({
+      error: error.type === "entity.too.large"
+        ? "The question-bank request is too large."
+        : "The request must contain valid JSON.",
+    });
+  });
+}
+
+function requireQuestionAdmin(request, response, next) {
+  const expected = process.env.QUESTION_BANK_ADMIN_TOKEN || "";
+  if (!expected) {
+    response.status(503).json({ error: "Question management is disabled. Configure QUESTION_BANK_ADMIN_TOKEN on the backend." });
+    return;
+  }
+  const authorization = request.get("authorization") || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const expectedBuffer = Buffer.from(expected);
+  const suppliedBuffer = Buffer.from(supplied);
+  const authorized = suppliedBuffer.length === expectedBuffer.length &&
+    suppliedBuffer.length > 0 &&
+    timingSafeEqual(suppliedBuffer, expectedBuffer);
+  if (!authorized) {
+    response.status(401).json({ error: "Administrator access is required for question management." });
+    return;
+  }
+  next();
+}
+
+function questionRepositoryResult(response, result, action) {
+  if (!result?.success) {
+    response.status(503).json({ error: `Question repository ${action} failed. Check that DynamoDB is running and initialized.` });
+    return false;
+  }
+  return true;
+}
 const interviewAudioUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 1 },
@@ -2691,6 +2744,310 @@ app.get("/api/db/question-banks/:userId/:sessionId", async (req, res) => {
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/admin/interview-questions", requireQuestionAdmin, async (_request, response) => {
+  const result = await db.getAllInterviewQuestions();
+  if (!questionRepositoryResult(response, result, "read")) return;
+  const questions = result.items || [];
+  response.json({
+    questions: questions.sort((left, right) => String(right.updatedAt).localeCompare(String(left.updatedAt))),
+    counts: {
+      generated: questions.filter((question) => question.source === "claude").length,
+      published: questions.filter((question) => question.approved && question.published).length,
+      total: questions.length,
+    },
+    claudeConfigured: getClaudeConfiguration().configured,
+    courseEnrollmentAvailable: false,
+  });
+});
+
+app.get("/api/admin/interview-questions/export", requireQuestionAdmin, async (_request, response) => {
+  const result = await db.getAllInterviewQuestions();
+  if (!questionRepositoryResult(response, result, "export")) return;
+  response.setHeader("content-type", "application/json; charset=utf-8");
+  response.setHeader("content-disposition", 'attachment; filename="genie-interview-questions.json"');
+  response.json({ version: 1, questions: result.items || [] });
+});
+
+app.post("/api/admin/interview-questions/generate", requireQuestionAdmin, parseQuestionJson, guardrailMonitor.enforceInput, async (request, response) => {
+  try {
+    const settings = validateGenerationRequest(request.body);
+    const stored = await db.getAllInterviewQuestions();
+    if (!questionRepositoryResult(response, stored, "read")) return;
+    const existingKeys = new Set((stored.items || []).map(questionDuplicateKey));
+    const generated = await generateQuestionsWithClaude(settings);
+    const seen = new Set(existingKeys);
+    const questions = generated.filter((question) => {
+      const key = questionDuplicateKey(question);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    response.json({
+      questions,
+      requested: settings.count,
+      duplicatesSkipped: generated.length - questions.length,
+      saved: false,
+    });
+  } catch (error) {
+    response.status(error instanceof QuestionBankError ? error.status : 502).json({
+      error: error instanceof Error ? error.message : "Question generation failed.",
+    });
+  }
+});
+
+app.post("/api/admin/interview-questions/import", requireQuestionAdmin, parseQuestionJson, async (request, response) => {
+  const incoming = Array.isArray(request.body?.questions) ? request.body.questions : null;
+  if (!incoming || incoming.length < 1 || incoming.length > 100) {
+    response.status(400).json({ error: "Import between 1 and 100 questions in a { questions: [...] } JSON file." });
+    return;
+  }
+  const stored = await db.getAllInterviewQuestions();
+  if (!questionRepositoryResult(response, stored, "read")) return;
+  const seen = new Set((stored.items || []).map(questionDuplicateKey));
+  const questions = [];
+  let duplicatesSkipped = 0;
+  try {
+    for (const raw of incoming) {
+      const payload = validateQuestionPayload(raw);
+      const key = questionDuplicateKey(payload);
+      if (seen.has(key)) {
+        duplicatesSkipped += 1;
+        continue;
+      }
+      seen.add(key);
+      questions.push(makeQuestionRecord(payload, "import"));
+    }
+  } catch (error) {
+    response.status(error instanceof QuestionBankError ? error.status : 400).json({
+      error: error instanceof Error ? error.message : "The question import is invalid.",
+    });
+    return;
+  }
+  let saved = 0;
+  for (const question of questions) {
+    const result = await db.saveInterviewQuestion(question);
+    if (!result?.success) {
+      response.status(503).json({
+        error: `Question import stopped after saving ${saved} records. Check that DynamoDB is running and initialized.`,
+        imported: saved,
+        duplicatesSkipped,
+      });
+      return;
+    }
+    saved += 1;
+  }
+  response.json({ imported: saved, duplicatesSkipped });
+});
+
+app.post("/api/admin/interview-questions", requireQuestionAdmin, parseQuestionJson, async (request, response) => {
+  try {
+    const payload = validateQuestionPayload(request.body);
+    const stored = await db.getAllInterviewQuestions();
+    if (!questionRepositoryResult(response, stored, "read")) return;
+    const key = questionDuplicateKey(payload);
+    if ((stored.items || []).some((question) => questionDuplicateKey(question) === key)) {
+      response.status(409).json({ error: "A question with this category, course, subject, level, and title already exists." });
+      return;
+    }
+    const source = request.body?.source === "claude" ? "claude" : "manual";
+    const question = makeQuestionRecord(payload, source);
+    const result = await db.saveInterviewQuestion(question);
+    if (!questionRepositoryResult(response, result, "save")) return;
+    response.status(201).json({ question });
+  } catch (error) {
+    response.status(error instanceof QuestionBankError ? error.status : 400).json({
+      error: error instanceof Error ? error.message : "Question is invalid.",
+    });
+  }
+});
+
+app.put("/api/admin/interview-questions/:questionId", requireQuestionAdmin, parseQuestionJson, async (request, response) => {
+  try {
+    const payload = validateQuestionPayload(request.body);
+    const current = await db.getInterviewQuestion(request.params.questionId);
+    if (!questionRepositoryResult(response, current, "read")) return;
+    if (!current.item) {
+      response.status(404).json({ error: "Question not found." });
+      return;
+    }
+    const stored = await db.getAllInterviewQuestions();
+    if (!questionRepositoryResult(response, stored, "read")) return;
+    const key = questionDuplicateKey(payload);
+    if ((stored.items || []).some((question) => question.questionId !== request.params.questionId && questionDuplicateKey(question) === key)) {
+      response.status(409).json({ error: "Another question already has this category, course, subject, level, and title." });
+      return;
+    }
+    const question = updateQuestionRecord(current.item, payload);
+    const result = await db.saveInterviewQuestion(question);
+    if (!questionRepositoryResult(response, result, "save")) return;
+    response.json({ question });
+  } catch (error) {
+    response.status(error instanceof QuestionBankError ? error.status : 400).json({
+      error: error instanceof Error ? error.message : "Question update failed.",
+    });
+  }
+});
+
+app.patch("/api/admin/interview-questions/:questionId/status", requireQuestionAdmin, parseQuestionJson, async (request, response) => {
+  const current = await db.getInterviewQuestion(request.params.questionId);
+  if (!questionRepositoryResult(response, current, "read")) return;
+  if (!current.item) {
+    response.status(404).json({ error: "Question not found." });
+    return;
+  }
+  const { status } = request.body || {};
+  const question = { ...current.item, updatedAt: new Date().toISOString() };
+  if (status === "approved") {
+    question.approved = true;
+    question.published = false;
+    question.status = "approved";
+  } else if (status === "published") {
+    if (!question.approved || question.status === "rejected") {
+      response.status(409).json({ error: "Approve a question before publishing it." });
+      return;
+    }
+    question.published = true;
+    question.status = "published";
+  } else if (status === "rejected") {
+    question.approved = false;
+    question.published = false;
+    question.status = "rejected";
+  } else if (status === "draft") {
+    question.approved = false;
+    question.published = false;
+    question.status = "draft";
+  } else {
+    response.status(400).json({ error: "Choose approved, published, rejected, or draft." });
+    return;
+  }
+  const result = await db.saveInterviewQuestion(question);
+  if (!questionRepositoryResult(response, result, "update")) return;
+  response.json({ question });
+});
+
+app.delete("/api/admin/interview-questions/:questionId", requireQuestionAdmin, async (request, response) => {
+  const result = await db.deleteInterviewQuestion(request.params.questionId);
+  if (!questionRepositoryResult(response, result, "delete")) return;
+  response.json({ deleted: true });
+});
+
+app.get("/api/interview-questions/practice", async (request, response) => {
+  const result = await db.getAllInterviewQuestions();
+  if (!questionRepositoryResult(response, result, "read")) return;
+  const { category, difficulty } = request.query;
+  if (category && !["basic", "technical", "advanced", "company", "hr", "coding", "resume", "subject"].includes(category)) {
+    response.status(400).json({ error: "Choose a supported interview category." });
+    return;
+  }
+  if (difficulty && !["L1", "L2", "L3"].includes(difficulty)) {
+    response.status(400).json({ error: "Choose a difficulty level: L1, L2, or L3." });
+    return;
+  }
+  const questions = (result.items || [])
+    .filter((question) => question.approved && question.published && !question.courseName)
+    .filter((question) => !category || question.category === category)
+    .filter((question) => !difficulty || question.difficulty === difficulty)
+    .map(({ questionId, title, category: questionCategory, subject, companyName, jobRole, programmingLanguage, difficulty: questionDifficulty, description, marks, coding }) => ({
+      questionId,
+      title,
+      category: questionCategory,
+      subject,
+      companyName,
+      jobRole,
+      programmingLanguage,
+      difficulty: questionDifficulty,
+      description,
+      marks,
+      coding: coding ? {
+        problemStatement: coding.problemStatement,
+        inputFormat: coding.inputFormat,
+        outputFormat: coding.outputFormat,
+        constraints: coding.constraints,
+        sampleInput: coding.sampleInput,
+        sampleOutput: coding.sampleOutput,
+      } : null,
+    }));
+  response.json({ questions, courseFilteringAvailable: false });
+});
+
+app.post("/api/interview-questions/practice/evaluate", parseQuestionJson, guardrailMonitor.enforceInput, async (request, response) => {
+  const questionId = typeof request.body?.questionId === "string" ? request.body.questionId : "";
+  const answer = typeof request.body?.answer === "string" ? request.body.answer.trim() : "";
+  if (!questionId || !answer || answer.length > 5000) {
+    response.status(400).json({ error: "Select a published question and provide an answer under 5,000 characters." });
+    return;
+  }
+  const result = await db.getInterviewQuestion(questionId);
+  if (!questionRepositoryResult(response, result, "read")) return;
+  const question = result.item;
+  if (!question || !question.approved || !question.published || question.courseName) {
+    response.status(404).json({ error: "This published practice question is unavailable." });
+    return;
+  }
+  const followUps = Array.isArray(question.followUps) ? question.followUps : [];
+  const messages = [
+    {
+      role: "system",
+      content: [
+        "You are Genie, an interview practice evaluator.",
+        "Evaluate only the submitted answer against the approved question's criteria and expected-answer guidance.",
+        "Do not invent facts about the student, claim access to records, or rewrite the complete answer.",
+        "Return score as an integer percentage from 0 to 100, scaled to the question's marks.",
+        "Choose followUpIndex only from the provided stored follow-up list; use null if none is relevant.",
+        'Return only JSON: {"score":0,"feedback":"...","strengths":["..."],"improvements":["..."],"followUpIndex":null}.',
+      ].join(" "),
+    },
+    {
+      role: "user",
+      content: JSON.stringify({
+        question: question.description,
+        expectedAnswer: question.expectedAnswer,
+        answerPoints: question.answerPoints,
+        concepts: question.concepts,
+        evaluationCriteria: question.evaluationCriteria,
+        marks: question.marks,
+        approvedFollowUps: followUps,
+        studentAnswer: answer,
+      }),
+    },
+  ];
+  try {
+    const ai = await requestGenieCompletion({ messages });
+    let evaluation;
+    try {
+      evaluation = JSON.parse(ai.text);
+    } catch {
+      response.status(502).json({ error: "Genie returned an unreadable evaluation. Please retry." });
+      return;
+    }
+    const score = Number(evaluation?.score);
+    if (!Number.isFinite(score) || typeof evaluation?.feedback !== "string") {
+      response.status(502).json({ error: "Genie returned an incomplete evaluation. Please retry." });
+      return;
+    }
+    const followUpIndex = Number.isInteger(evaluation.followUpIndex) &&
+      evaluation.followUpIndex >= 0 &&
+      evaluation.followUpIndex < followUps.length
+      ? evaluation.followUpIndex
+      : null;
+    response.json({
+      score: Math.max(0, Math.min(100, Math.round(score))),
+      feedback: evaluation.feedback.slice(0, 2000),
+      strengths: Array.isArray(evaluation.strengths) ? evaluation.strengths.filter((item) => typeof item === "string").slice(0, 5) : [],
+      improvements: Array.isArray(evaluation.improvements) ? evaluation.improvements.filter((item) => typeof item === "string").slice(0, 5) : [],
+      followUp: followUpIndex === null ? null : followUps[followUpIndex],
+      provider: ai.provider,
+      model: ai.model,
+    });
+  } catch (error) {
+    const statusCode = error instanceof GenieAiError ? error.status : 502;
+    if (!(error instanceof GenieAiError)) console.error("Could not evaluate the interview practice answer.", error);
+    response.status(statusCode).json({
+      error: error instanceof Error ? error.message : "Genie could not evaluate this answer. Please try again.",
+    });
   }
 });
 

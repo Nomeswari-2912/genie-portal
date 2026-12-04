@@ -89,6 +89,39 @@ time is collected from this release onward; past duration cannot be recovered.
 Like the rest of the app, the report is not admin-gated until role-based access
 is implemented.
 
+## Smart Interview Tools question bank
+
+The **Interview Question Bank** card in Smart Interview Tools opens the
+question-management workflow. Start DynamoDB locally and initialize its tables
+before using it:
+
+```sh
+npm run db:start
+npm run db:init
+```
+
+Set a long, unique `QUESTION_BANK_ADMIN_TOKEN` in the backend `.env` file. The
+manager asks for this bearer token and keeps it in browser session storage only.
+This is a shared-secret gate, not user authentication or role-based access;
+deploy only behind HTTPS and do not expose the token to students. The repository
+does not yet have student accounts or admin roles.
+
+Claude generation is optional. Configure both `ANTHROPIC_API_KEY` and
+`ANTHROPIC_MODEL` on the backend to enable it. Claude is called only after an
+administrator explicitly submits a batch generation request; generation returns
+an editable preview and does not save automatically. Without Claude configured,
+administrators can create questions manually or import a JSON export. Imported
+and generated questions start as drafts; only approved and published questions
+are available in Genie Bot.
+
+Genie Bot's **Interview Practice** tab currently serves published questions
+without a course restriction. Course-tagged questions are withheld because the
+portal has no authenticated student identity or enrollment API to verify access.
+Answer evaluations use the currently configured Genie AI provider; this feature
+does not retain student answers or practice history. Company-based entries are
+practice questions and are not represented as verified or actual company
+interview questions.
+
 ## AI Safety & Guardrails
 
 Open **AI Safety & Guardrails** from the sidebar to review live request counts,

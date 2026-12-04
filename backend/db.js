@@ -21,6 +21,7 @@ const docClient = DynamoDBDocumentClient.from(client, {
 export const TABLES = {
   INTERVIEW_HISTORY: "genie-interview-history",
   QUESTION_BANKS: "genie-question-banks",
+  INTERVIEW_QUESTIONS: "genie-interview-questions",
   RESUME_DATA: "genie-resume-data",
   ATTENDANCE: "genie-attendance",
   PRACTICE_PROGRESS: "genie-practice-progress",
@@ -197,6 +198,22 @@ export async function getAllQuestionBanks(userId) {
   );
 }
 
+export async function saveInterviewQuestion(question) {
+  return await putItem(TABLES.INTERVIEW_QUESTIONS, question);
+}
+
+export async function getInterviewQuestion(questionId) {
+  return await getItem(TABLES.INTERVIEW_QUESTIONS, { questionId });
+}
+
+export async function getAllInterviewQuestions() {
+  return await scanItems(TABLES.INTERVIEW_QUESTIONS);
+}
+
+export async function deleteInterviewQuestion(questionId) {
+  return await deleteItem(TABLES.INTERVIEW_QUESTIONS, { questionId });
+}
+
 // Resume Data operations
 export async function saveResumeData(userId, resumeData) {
   const item = {
@@ -322,6 +339,12 @@ export async function createTables() {
       BillingMode: "PAY_PER_REQUEST",
     },
     {
+      TableName: TABLES.INTERVIEW_QUESTIONS,
+      KeySchema: [{ AttributeName: "questionId", KeyType: "HASH" }],
+      AttributeDefinitions: [{ AttributeName: "questionId", AttributeType: "S" }],
+      BillingMode: "PAY_PER_REQUEST",
+    },
+    {
       TableName: TABLES.RESUME_DATA,
       KeySchema: [{ AttributeName: "userId", KeyType: "HASH" }],
       AttributeDefinitions: [{ AttributeName: "userId", AttributeType: "S" }],
@@ -415,6 +438,10 @@ export default {
   saveQuestionBank,
   getQuestionBank,
   getAllQuestionBanks,
+  saveInterviewQuestion,
+  getInterviewQuestion,
+  getAllInterviewQuestions,
+  deleteInterviewQuestion,
   saveResumeData,
   getResumeData,
   saveAttendance,

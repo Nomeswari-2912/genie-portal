@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import QuestionBankManager from "./QuestionBankManager.jsx";
 
 const smartTools = [
   {
@@ -135,6 +136,20 @@ const smartTools = [
       </svg>
     ),
   },
+  {
+    id: "question-bank",
+    label: "Interview Question Bank",
+    note: "Manage approved practice questions for Genie Bot",
+    tone: "violet",
+    icon: (
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="7" y="8" width="34" height="32" rx="8" fill="#ede9fe" />
+        <path d="M16 17h16M16 23h16M16 29h10" stroke="#6d28d9" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="34" cy="33" r="7" fill="#7c3aed" />
+        <path d="M34 29v8M30 33h8" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    ),
+  },
 ];
 
 function SmartToolCard({ tool, onClick, active }) {
@@ -157,9 +172,18 @@ function SmartToolCard({ tool, onClick, active }) {
 }
 
 export default function SmartInterviewTools({ onOpenTool, activeTool }) {
+  const [questionBankOpen, setQuestionBankOpen] = useState(false);
   const handleToolClick = (id) => {
+    if (id === "question-bank") {
+      setQuestionBankOpen(true);
+      return;
+    }
     onOpenTool?.(id);
   };
+
+  if (questionBankOpen) {
+    return <QuestionBankManager onBack={() => setQuestionBankOpen(false)} />;
+  }
 
   return (
     <section className="smart-interview-tools">
