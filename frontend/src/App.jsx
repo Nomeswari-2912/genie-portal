@@ -5,11 +5,13 @@ import MockInterview from "./components/MockInterview.jsx";
 import UsageReport from "./components/UsageReport.jsx";
 import AIGuardrails, { SafetyWorkspace, safetyModules } from "./components/AIGuardrails.jsx";
 import SmartInterviewTools from "./components/SmartInterviewTools.jsx";
+import AssessmentPortal from "./components/AssessmentPortal.jsx";
 import { trackPortalActivity } from "./activityTracker.js";
 
 const tools = [
   { id: "genie", label: "Genie Bot", icon: "✦", note: "Your career copilot" },
   { id: "interview", label: "AI Mock Interview", icon: "◉", note: "Practice with confidence" },
+  { id: "assessments", label: "Assessments", icon: "✧", note: "Skills & certification" },
   { id: "resume", label: "Resume Builder", icon: "", note: "Build & tailor resumes" },
   { id: "smarttools", label: "Smart Interview Tools", icon: "", note: "Enhance your practice" },
   { id: "usage", label: "Usage Report", icon: "▦", note: "Portal analytics" },
@@ -42,6 +44,7 @@ function SmartToolsWrapper({ onNavigate }) {
 const components = {
   genie: GenieBot,
   interview: MockInterview,
+  assessments: AssessmentPortal,
   resume: ResumeBuilder,
   smarttools: SmartToolsWrapper,
   usage: UsageReport,
@@ -211,7 +214,7 @@ export default function App() {
             </section>
           )}
         </header>
-        <section className={`page-content ${activeTool === "resume" ? "career-dashboard-content" : ""}`} key={activeTool}>
+        <section className={`page-content ${activeTool === "resume" ? "career-dashboard-content" : ""} ${activeTool === "assessments" ? "assessment-page-content" : ""}`} key={activeTool}>
           {activeTool === "workspace" ? (
             <SafetyWorkspace
               activeModule={safetyModule}
