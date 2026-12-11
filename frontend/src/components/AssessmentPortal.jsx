@@ -106,7 +106,7 @@ function LevelCard({ level, status, latest, best, onStart }) {
         </div>
       )}
       <button className={`level-cta ${status.passed ? "level-cta-secondary" : ""}`} onClick={() => onStart(level)}>
-        {status.passed ? "Retake assessment" : status.attempts > 0 ? "Try again" : "Start assessment"}
+        {status.passed ? "Retake assessment" : "Start assessment"}
         <ArrowRight size={16} />
       </button>
     </article>
