@@ -81,14 +81,13 @@ function PageHeading({ onEditName, name }) {
 }
 
 function LevelCard({ level, status, latest, best, onStart }) {
-  const next = !status.passed && (level.id === "beginner" || status.previousPassed);
   return (
     <article className={`assessment-level-card level-${level.id} ${status.passed ? "level-complete" : ""}`}>
       <div className="level-card-top">
         <span className="level-label">{level.id === "beginner" ? "01" : level.id === "intermediate" ? "02" : "03"} / LEVEL</span>
         {status.passed ? <span className="assessment-status status-passed"><CheckCircle2 size={14} /> Passed</span> :
           status.attempts > 0 ? <span className="assessment-status status-retry">Retake available</span> :
-            <span className={`assessment-status ${next ? "status-ready" : "status-locked"}`}>{next ? "Ready to start" : "Complete prior level"}</span>}
+            <span className="assessment-status status-ready">Ready to start</span>}
       </div>
       <div className="level-title-row">
         <span className="level-symbol" aria-hidden="true">{level.id === "beginner" ? "✳" : level.id === "intermediate" ? "◈" : "✦"}</span>
@@ -107,7 +106,7 @@ function LevelCard({ level, status, latest, best, onStart }) {
         </div>
       )}
       <button className={`level-cta ${status.passed ? "level-cta-secondary" : ""}`} onClick={() => onStart(level)}>
-        {status.passed ? "Retake assessment" : status.attempts > 0 ? "Try again" : next ? "Start assessment" : "View pathway"}
+        {status.passed ? "Retake assessment" : status.attempts > 0 ? "Try again" : "Start assessment"}
         <ArrowRight size={16} />
       </button>
     </article>
@@ -184,7 +183,7 @@ function Dashboard({ name, attempts, onStart, onShowCertificate, certificateId }
             <LevelCard
               key={item.id}
               level={item}
-              status={{ passed: item.passed, attempts: levelAttempts.length, previousPassed: item.id !== "beginner" && progress[progress.findIndex((entry) => entry.id === item.id) - 1].passed }}
+              status={{ passed: item.passed, attempts: levelAttempts.length }}
               latest={levelAttempts[0]?.percentage ?? null}
               best={levelAttempts.length ? Math.max(...levelAttempts.map((attempt) => attempt.percentage)) : null}
               onStart={onStart}
@@ -445,7 +444,6 @@ export default function AssessmentPortal() {
   const certificateId = getCertificateId(attempts);
   const activeLevel = questions.length ? ASSESSMENT_LEVELS.find((item) => item.id === pendingLevel) : null;
   const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - clock) / 1000)) : 0;
-  const progress = getCertificationProgress(attempts);
 
   useEffect(() => {
     const openEditor = () => {
@@ -477,15 +475,6 @@ export default function AssessmentPortal() {
 
   function requestAssessment(level) {
     if (!level) return;
-    const levelIndex = ASSESSMENT_LEVELS.findIndex((item) => item.id === level.id);
-    if (levelIndex > 0 && !progress[levelIndex - 1].passed) {
-      setStorageMessage(`Pass the ${progress[levelIndex - 1].name} level to unlock ${level.name}.`);
-      return;
-    }
-    if (level.id === "advanced" && progress.some((item, index) => index < 2 && !item.passed)) {
-      setStorageMessage("Pass Beginner and Intermediate before starting Advanced.");
-      return;
-    }
     setCheckoutLevel(level);
     setStorageMessage("");
   }
@@ -616,13 +605,7 @@ export default function AssessmentPortal() {
       <Dashboard
         name={name}
         attempts={attempts}
-        onStart={(level) => {
-          if (level?.id === "advanced" && certificateId) {
-            showCertificate();
-            return;
-          }
-          requestAssessment(level);
-        }}
+        onStart={requestAssessment}
         onShowCertificate={showCertificate}
         certificateId={certificateId}
       />
