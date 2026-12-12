@@ -6,6 +6,9 @@ frontend/dist/
 .env.*
 !.env.example
 dynamodb-data/
+dynamodb-local/
+dynamodb-local-metadata.json
+.dynamodb-local.pid
 .env-*
 
 # Local dev server log

@@ -9,8 +9,8 @@
     "build": "vite build frontend",
     "preview": "vite preview frontend",
     "db:init": "node backend/init-db.js",
-    "db:start": "docker-compose up -d dynamodb-local",
-    "db:stop": "docker-compose down",
+    "db:start": "node backend/start-dynamodb-local.js",
+    "db:stop": "node backend/stop-dynamodb-local.js",
     "db:admin": "docker-compose up -d dynamodb-admin"
   },
   "dependencies": {
