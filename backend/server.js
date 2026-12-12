@@ -3215,7 +3215,10 @@ app.post("/api/track-activity", (request, response, next) => {
       page: typeof page === "string" ? page : undefined,
       durationSeconds,
     });
-    response.json({ success: result?.success !== false });
+    response.json({
+      success: result?.success !== false,
+      storage: result?.success === false ? "browser-local" : "dynamodb",
+    });
   } catch (error) {
     response.status(500).json({ error: error.message });
   }

@@ -126,6 +126,7 @@ export default function App() {
             >
               <span className={`nav-icon icon-${tool.id}`} aria-hidden="true">
                 {tool.id === "genie" ? <img className="genie-nav-mascot" src="/genie-mascot.png" alt="" /> :
+                  tool.id === "assessments" ? <img className="assessment-nav-icon" src="/assessment-magic-logo.png" alt="" /> :
                   tool.id === "interview" ? <img className="interview-nav-icon" src="/interview-nav-icon.jpe?v=1" alt="" /> :
                     tool.id === "resume" ? <img className="resume-nav-icon" src="/resume-builder-icon.png" alt="" /> :
                     tool.id === "smarttools" ? (

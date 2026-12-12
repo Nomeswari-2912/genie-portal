@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -28,6 +28,7 @@ import {
 
 const STORAGE_KEY = "genie-assessment-portal";
 const PASS_PERCENTAGE = 70;
+const FrontierEngineeringAssessments = lazy(() => import("./FrontierEngineeringAssessments.jsx"));
 
 function readSavedState() {
   try {
@@ -136,7 +137,7 @@ function TopicOverview() {
   );
 }
 
-function Dashboard({ name, attempts, onStart, onShowCertificate, certificateId }) {
+function Dashboard({ name, attempts, onStart, onShowCertificate, onExploreFrontier, certificateId }) {
   const progress = getCertificationProgress(attempts);
   const overallBest = attempts.length ? Math.max(...attempts.map((attempt) => attempt.percentage)) : null;
   const passedCount = progress.filter((item) => item.passed).length;
@@ -190,6 +191,10 @@ function Dashboard({ name, attempts, onStart, onShowCertificate, certificateId }
             />
           );
         })}
+      </section>
+      <section className="frontier-promo-card">
+        <div><span className="assessment-overline">NEW · 13 SEPARATE COURSES</span><h2>Frontier Engineering Assessments</h2><p>Explore 390 questions across AI, data, programming, and engineering practice.</p></div>
+        <button type="button" className="assessment-primary-button" onClick={onExploreFrontier}>Explore assessments <ArrowRight size={16} /></button>
       </section>
       {certificateId && (
         <section className="assessment-certificate-banner">
@@ -581,6 +586,10 @@ export default function AssessmentPortal() {
     }} certificateId={certificateId} />;
   }
 
+  if (mode === "frontier") {
+    return <Suspense fallback={<div className="assessment-inline-message" role="status">Loading Frontier Engineering Assessments…</div>}><FrontierEngineeringAssessments onBack={() => setMode("dashboard")} /></Suspense>;
+  }
+
   if (certificateOpen) {
     return (
       <div className="assessment-certificate-layout">
@@ -607,6 +616,7 @@ export default function AssessmentPortal() {
         attempts={attempts}
         onStart={requestAssessment}
         onShowCertificate={showCertificate}
+        onExploreFrontier={() => setMode("frontier")}
         certificateId={certificateId}
       />
       {storageMessage && <div className="assessment-inline-message" role="status">{storageMessage}<button onClick={() => setStorageMessage("")} aria-label="Dismiss message"><X size={14} /></button></div>}

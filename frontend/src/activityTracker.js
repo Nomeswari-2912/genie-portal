@@ -6,10 +6,13 @@ const STORAGE_KEY = "genie-activity-log";
 const PING_FLAG = "genie-activity-pinged";
 const MAX_LOCAL_ENTRIES = 1000;
 const DEFAULT_USER_ID = "default-user";
+const ACTIVITY_API_RETRY_DELAY_MS = 60000;
 let loginPinged = false;
 let currentPage = null;
 let segmentStartedAt = 0;
 let trackingListenersInstalled = false;
+let activityApiUnavailableUntil = 0;
+let activityApiRequestPending = false;
 
 function sessionId() {
   try {
@@ -37,13 +40,24 @@ function appendLocal(entry) {
 
 function saveEvent(entry) {
   appendLocal(entry);
+  if (activityApiRequestPending || Date.now() < activityApiUnavailableUntil) return;
+  activityApiRequestPending = true;
   fetch("/api/track-activity", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(entry),
     keepalive: true,
+  }).then(async (response) => {
+    const result = await response.json();
+    if (!response.ok || result?.success === false) {
+      activityApiUnavailableUntil = Date.now() + ACTIVITY_API_RETRY_DELAY_MS;
+    } else {
+      activityApiUnavailableUntil = 0;
+    }
   }).catch(() => {
-    // Offline or endpoint missing — local copy already stored.
+    activityApiUnavailableUntil = Date.now() + ACTIVITY_API_RETRY_DELAY_MS;
+  }).finally(() => {
+    activityApiRequestPending = false;
   });
 }
 

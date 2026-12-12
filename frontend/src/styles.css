@@ -33,6 +33,7 @@ button { cursor: pointer; }
 .smarttools-nav-icon { width: 24px; height: 24px; }
 .icon-genie { display: grid; place-items: center; }
 .genie-nav-mascot { width: 27px; height: 27px; object-fit: contain; }
+.assessment-nav-icon { width: 28px; height: 28px; object-fit: contain; }
 .resume-nav-icon { width: 28px; height: 28px; object-fit: contain; }
 .interview-nav-icon { width: 28px; height: 28px; object-fit: contain; }
 .attendance-nav-icon { width: 28px; height: 28px; object-fit: contain; }
@@ -309,6 +310,7 @@ button { cursor: pointer; }
   .nav-item { width: auto; min-width: max-content; height: 37px; gap: 6px; padding: 0 9px; font-size: 14px; }
   .nav-icon { width: auto; font-size: 15px; }
   .genie-nav-mascot { width: 23px; height: 23px; }
+  .assessment-nav-icon { width: 24px; height: 24px; }
   .resume-nav-icon { width: 24px; height: 24px; }
   .interview-nav-icon { width: 26px; height: 26px; }
   .attendance-nav-icon { width: 24px; height: 24px; }
@@ -461,6 +463,90 @@ button { cursor: pointer; }
   .assessment-empty-history p { margin: 7px 0 0; font-size: 10px; }
   .assessment-storage-note { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 12px 0 16px; color: #a5a2ae; font-size: 9px; }
   .assessment-storage-note svg { color: #9584c9; }
+  .frontier-promo-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 21px; border: 1px solid #e8e2f5; border-radius: 11px; padding: 17px 19px; background: linear-gradient(110deg,#faf8ff,#fff 70%); }
+  .frontier-promo-card h2 { margin: 5px 0; color: #39364e; font-size: 17px; }
+  .frontier-promo-card p { margin: 0; color: #888597; font-size: 10px; line-height: 1.6; }
+  .frontier-assessments { width: 100%; color: var(--assessment-ink,#29273e); }
+  .frontier-heading { margin-bottom: 19px; }
+  .frontier-back { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 5px 0; color: #777387; background: transparent; font-size: 10px; }
+  .frontier-back:hover { color: #5e47af; }
+  .frontier-heading > .assessment-eyebrow { margin-top: 15px; }
+  .frontier-heading h1, .frontier-landing-card h1 { margin: 10px 0 7px; color: #302e43; font-size: clamp(26px,3vw,36px); font-weight: 500; letter-spacing: -1px; }
+  .frontier-heading h1 em { color: #8065d4; font-family: "DM Serif Display",Georgia,serif; font-weight: 400; }
+  .frontier-heading > p { max-width: 720px; margin: 0; color: #858294; font-size: 12px; line-height: 1.7; }
+  .frontier-heading .frontier-demo-note { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: #8171a7; font-size: 10px; }
+  .frontier-demo-note svg { flex: 0 0 auto; }
+  .frontier-bundle-card { display: grid; grid-template-columns: minmax(230px,1.1fr) minmax(130px,.42fr) minmax(300px,1.5fr); align-items: center; gap: 18px; margin: 0 0 25px; border: 1px solid #ded5f5; border-radius: 13px; padding: 21px; background: linear-gradient(116deg,#f6f2ff 0%,#fff 75%); box-shadow: 0 9px 22px rgba(72,54,130,.06); }
+  .frontier-bundle-copy h2 { margin: 7px 0; color: #37334f; font-size: clamp(17px,2vw,22px); line-height: 1.3; }
+  .frontier-bundle-copy p { margin: 0; color: #817d91; font-size: 10px; line-height: 1.7; }
+  .frontier-bundle-price { display: block; margin: 11px 0; color: #43366f; font-size: 24px; }
+  .frontier-bundle-price small { color: #9994aa; font-size: 9px; font-weight: 500; }
+  .frontier-bundle-facts { display: grid; justify-items: center; gap: 8px; border-right: 1px solid #ece8f4; border-left: 1px solid #ece8f4; padding: 13px 8px; color: #51477a; }
+  .frontier-bundle-facts strong { font-size: 22px; }
+  .frontier-bundle-facts small { color: #908ba0; font-size: 9px; font-weight: 500; }
+  .frontier-bundle-topics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 13px; }
+  .frontier-bundle-topics span { display: flex; min-width: 0; align-items: center; gap: 7px; color: #666277; font-size: 9px; line-height: 1.35; }
+  .frontier-bundle-topics i { color: #8d7acb; font-size: 8px; font-style: normal; font-weight: 700; }
+  .frontier-courses-heading { margin-bottom: 12px; }
+  .frontier-course-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+  .frontier-course-card { min-width: 0; display: flex; flex-direction: column; border: 1px solid #eeedf3; border-radius: 10px; padding: 15px; background: #fff; transition: border-color .16s,box-shadow .16s,transform .16s; }
+  .frontier-course-card:hover { border-color: #d7ceec; box-shadow: 0 7px 18px rgba(47,39,81,.06); transform: translateY(-1px); }
+  .frontier-course-card-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+  .frontier-course-card-top .assessment-topic-icon { width: 31px; height: 31px; flex-basis: 31px; font-size: 10px; }
+  .frontier-unlocked, .frontier-locked { display: inline-flex; align-items: center; gap: 4px; color: #448b6c; font-size: 8px; }
+  .frontier-locked { color: #9995a4; }
+  .frontier-course-card h3 { margin: 13px 0 6px; color: #403d53; font-size: 14px; line-height: 1.35; }
+  .frontier-course-card > p { flex: 1; min-height: 49px; margin: 0 0 12px; color: #898697; font-size: 9px; line-height: 1.65; }
+  .frontier-course-card-facts { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f1eff4; padding: 9px 0; color: #858294; }
+  .frontier-course-card-facts span { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; }
+  .frontier-course-card-facts strong { color: #3b394d; font-size: 15px; }
+  .frontier-last-score { margin: -2px 0 6px; color: #8c789f; font-size: 8px; }
+  .frontier-course-button { width: 100%; min-height: 34px; display: flex; align-items: center; justify-content: space-between; border: 0; border-radius: 7px; padding: 0 10px; color: #fff; background: #7658d5; font-size: 9px; font-weight: 700; }
+  .frontier-course-button:hover { background: #6447c5; }
+  .frontier-bottom-back { display: flex; justify-content: center; border-top: 1px solid #f0eef4; padding: 11px 0 5px; }
+  .frontier-landing-card { max-width: 850px; margin: 12px auto 24px; border: 1px solid #eeedf3; border-radius: 12px; padding: clamp(19px,4vw,34px); background: #fff; }
+  .frontier-landing-card > p { margin: 0; color: #858294; font-size: 12px; line-height: 1.7; }
+  .frontier-landing-price { display: flex; align-items: baseline; gap: 10px; margin: 17px 0 11px; }
+  .frontier-landing-price strong { color: #39364e; font-size: 25px; }
+  .frontier-landing-price span { color: #9995a4; font-size: 9px; }
+  .frontier-landing-card > h2 { margin: 23px 0 10px; color: #403d53; font-size: 15px; }
+  .frontier-instructions { display: grid; gap: 9px; margin: 0; padding-left: 20px; color: #777487; font-size: 10px; line-height: 1.65; }
+  .frontier-attempt-history { margin-top: 24px; border-top: 1px solid #eeedf3; padding-top: 13px; }
+  .frontier-attempt-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; border-bottom: 1px solid #f1eff4; padding: 11px 2px; color: #858294; text-align: left; background: transparent; font-size: 9px; }
+  .frontier-attempt-row strong { margin-left: auto; color: #58546b; font-size: 9px; }
+  .frontier-quiz-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 3px 0 10px; }
+  .frontier-quiz-header > span { display: inline-flex; align-items: center; gap: 5px; color: #817d91; font-size: 9px; font-weight: 600; }
+  .frontier-quiz-layout { display: grid; grid-template-columns: minmax(0,1fr) 225px; gap: 13px; margin-top: 13px; }
+  .frontier-question-card, .frontier-question-map { border: 1px solid #eeedf3; border-radius: 10px; padding: clamp(17px,3vw,29px); background: #fff; }
+  .frontier-question-card { min-height: 410px; display: flex; flex-direction: column; }
+  .frontier-question-card h1 { margin: 14px 0 19px; color: #38354b; font-size: clamp(17px,2vw,23px); font-weight: 500; line-height: 1.5; }
+  .frontier-question-card .exam-option-list { margin-bottom: 20px; }
+  .frontier-quiz-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; }
+  .frontier-quiz-actions > button { min-height: 34px; display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; padding: 0 11px; font-size: 9px; }
+  .frontier-quiz-actions .exam-previous-button { border: 1px solid #ebe9f0; color: #777387; background: #fff; }
+  .frontier-quiz-actions .exam-previous-button:disabled { cursor: not-allowed; opacity: .43; }
+  .frontier-quiz-actions .exam-next-button { border: 0; color: #fff; background: #7658d5; }
+  .frontier-question-map { padding: 15px; }
+  .frontier-question-map > strong, .frontier-question-map > small { display: block; color: #696579; font-size: 9px; }
+  .frontier-question-map > small { margin: 5px 0 13px; color: #9a97a7; font-size: 8px; }
+  .frontier-question-map > div { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
+  .frontier-question-map button { aspect-ratio: 1; border: 1px solid #e9e7ef; border-radius: 6px; color: #858294; background: #fff; font-size: 8px; }
+  .frontier-question-map button.map-current { border-color: #9781db; color: #624abd; box-shadow: 0 0 0 2px #f1edfb; }
+  .frontier-question-map button.map-answered { border-color: #d0e9da; color: #43856a; background: #f0f8f3; }
+  .frontier-question-map button.map-current.map-answered { border-color: #9781db; background: #f1edfb; }
+  .frontier-result-hero { margin: 10px 0 16px; border: 1px solid #eeedf3; border-radius: 11px; padding: 22px; background: #fff; }
+  .frontier-result-hero h1 { margin: 7px 0; color: #38354b; font-size: 21px; }
+  .frontier-result-hero > strong { display: block; font-size: 31px; }
+  .frontier-result-pass { color: #438d70; }
+  .frontier-result-retry { color: #aa7e48; }
+  .frontier-result-hero p { margin: 4px 0 0; color: #898697; font-size: 10px; }
+  .frontier-review { display: grid; gap: 9px; }
+  .frontier-review > .assessment-section-heading { margin: 4px 0; }
+  .frontier-review-item { border: 1px solid #eeedf3; border-radius: 9px; padding: 14px; background: #fff; }
+  .frontier-review-meta { display: flex; align-items: center; justify-content: space-between; color: #9793a4; font-size: 8px; font-weight: 700; letter-spacing: .5px; }
+  .frontier-review-item h3 { margin: 9px 0; color: #4a475b; font-size: 11px; font-weight: 600; line-height: 1.6; }
+  .frontier-review-item p { margin: 5px 0 0; color: #777487; font-size: 9px; line-height: 1.6; }
+  .frontier-review-item p span { color: #565267; font-weight: 700; }
   .assessment-certificate-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; border: 1px solid #dfeee6; border-radius: 10px; padding: 13px 15px; background: #f5fbf7; }
   .assessment-certificate-banner > span { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: #448e6d; background: #e4f3e9; }
   .assessment-certificate-banner > div { flex: 1; display: grid; gap: 3px; }
@@ -699,6 +785,9 @@ button { cursor: pointer; }
     .assessment-path-visual { margin-right: 7px; transform: scale(.9); }
     .assessment-topic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .results-body-grid { grid-template-columns: minmax(0,1.2fr) minmax(220px,.8fr); }
+    .frontier-course-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .frontier-bundle-card { grid-template-columns: minmax(0,1fr) 115px; }
+    .frontier-bundle-topics { grid-column: 1/-1; }
   }
   @media (max-width: 700px) {
     .page-content.assessment-page-content { padding: 23px 16px 22px; }
@@ -739,6 +828,13 @@ button { cursor: pointer; }
     .assessment-topic small { font-size: 7px; }
     .assessment-topic > svg { width: 12px; }
     .assessment-topic-icon { width: 23px; height: 23px; flex-basis: 23px; }
+    .frontier-promo-card { align-items: flex-start; flex-direction: column; padding: 14px; }
+    .frontier-promo-card .assessment-primary-button { width: 100%; }
+    .frontier-bundle-card { gap: 14px; padding: 16px; }
+    .frontier-course-grid { gap: 8px; }
+    .frontier-course-card { padding: 12px; }
+    .frontier-quiz-layout { grid-template-columns: minmax(0,1fr) 175px; gap: 8px; }
+    .frontier-question-map { padding: 12px 9px; }
     .exam-header { grid-template-columns: 1fr auto; }
     .exam-level-label { display: none; }
     .exam-layout { grid-template-columns: minmax(0,1fr) 185px; gap: 9px; }
@@ -775,6 +871,19 @@ button { cursor: pointer; }
     .assessment-stat strong { font-size: 15px; }
     .assessment-section-heading h2 { font-size: 16px; }
     .assessment-pass-note { font-size: 8px; }
+    .frontier-course-grid { grid-template-columns: 1fr; }
+    .frontier-bundle-card { grid-template-columns: minmax(0,1fr) 84px; }
+    .frontier-bundle-topics { grid-template-columns: 1fr; }
+    .frontier-bundle-facts { padding: 8px 4px; }
+    .frontier-heading h1 { font-size: 25px; }
+    .frontier-quiz-header { align-items: flex-start; flex-wrap: wrap; }
+    .frontier-quiz-header > span { font-size: 8px; }
+    .frontier-quiz-layout { display: flex; flex-direction: column; }
+    .frontier-question-card { min-height: 0; padding: 17px 14px; }
+    .frontier-question-map { order: -1; }
+    .frontier-question-map > div { grid-template-columns: repeat(10,minmax(0,1fr)); }
+    .frontier-question-map button { min-height: 27px; }
+    .frontier-landing-price { flex-wrap: wrap; }
     .assessment-level-grid { grid-template-columns: 1fr; gap: 9px; }
     .assessment-level-card { padding: 15px; }
     .level-title-row { margin: 11px 0 7px; }

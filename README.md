@@ -60,6 +60,23 @@ management, and cross-device database persistence are not configured in this
 repository and must be integrated before using assessments for real
 certification or payments.
 
+## Frontier Engineering Assessments
+
+The **Frontier Engineering Assessments** option inside **Assessments** contains
+13 independent courses: AI Governance, AI Workflow, Generative AI (Gen AI), AI
+Hallucination, MET, Retrieval-Augmented Generation (RAG), Data Structures,
+Database Management, System Integration, Programming, Agile Methodology, API
+Development, and Software Engineering. Each course has its own 30-question
+assessment, instructions, scorecards, and answer explanations.
+
+The demo checkout displays **₹99 per individual course** and **₹799 for the
+complete bundle** (13 courses and 390 questions). Demo purchases, course access,
+and results are stored in this browser only. The project has no configured
+payment gateway or authenticated user accounts, so checkout does not charge
+money and browser-local access is not secure purchase enforcement. A real
+payment provider and server-side authenticated entitlements must be integrated
+before accepting payments or using this feature for paid access.
+
 ## Genie Bot AI providers
 
 Genie Bot now selects its provider on the backend with `GENIE_AI_PROVIDER` and

@@ -17,6 +17,8 @@ const docClient = DynamoDBDocumentClient.from(client, {
   },
 });
 
+let activityPersistenceWarningShown = false;
+
 // Table names
 export const TABLES = {
   INTERVIEW_HISTORY: "genie-interview-history",
@@ -38,9 +40,17 @@ export async function putItem(tableName, item) {
       Item: item,
     });
     await docClient.send(command);
+    if (tableName === TABLES.ACTIVITY_LOG) activityPersistenceWarningShown = false;
     return { success: true, item };
   } catch (error) {
-    console.error(`Error putting item in ${tableName}:`, error);
+    if (tableName === TABLES.ACTIVITY_LOG && error?.code === "ECONNREFUSED") {
+      if (!activityPersistenceWarningShown) {
+        console.warn("DynamoDB Local is unavailable at http://localhost:8000; activity events remain in browser localStorage. Start it with `npm run db:start` to enable database persistence.");
+        activityPersistenceWarningShown = true;
+      }
+    } else {
+      console.error(`Error putting item in ${tableName}:`, error);
+    }
     return { success: false, error: error.message };
   }
 }
