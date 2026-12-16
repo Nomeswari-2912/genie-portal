@@ -92,7 +92,7 @@ function CourseCatalog({ purchases, attempts, onSelectCourse, onBack }) {
               {status === "available" && <IndividualPrice />}
               {courseAttempts.length > 0 && <small className="frontier-last-score">Latest score: {courseAttempts[0].percentage}% · {courseAttempts.length} {courseAttempts.length === 1 ? "attempt" : "attempts"}</small>}
               <button type="button" className="frontier-course-button" onClick={() => onSelectCourse(course.id)}>
-                {status === "available" ? "View Course" : status === "completed" ? "Review Results" : "Open Assessment"} <ArrowRight size={15} />
+                {status === "available" ? "View Course" : "Open Assessment"} <ArrowRight size={15} />
               </button>
             </article>
           );
