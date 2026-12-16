@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock3, LockKeyhole, ShieldCheck, ShoppingBag, X } from "lucide-react";
 import {
-  FRONTIER_BUNDLE,
   FRONTIER_COURSES,
 } from "../frontierAssessmentBank.js";
 import {
   createFrontierQuestionSet,
+  FRONTIER_DISCOUNT_PERCENTAGE,
   FRONTIER_INDIVIDUAL_PRICE,
+  FRONTIER_ORIGINAL_PRICE,
+  getFrontierCourseStatus,
   isFrontierCourseUnlocked,
   recordFrontierPurchase,
   scoreFrontierAssessment,
@@ -43,9 +45,17 @@ function formatDuration(seconds) {
   return minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
 }
 
-function CourseCatalog({ purchases, attempts, onSelectCourse, onPurchaseBundle, onBack }) {
-  const bundleUnlocked = purchases.some((purchase) => purchase.productId === FRONTIER_BUNDLE.id);
+function IndividualPrice() {
+  return (
+    <div className="frontier-individual-price" aria-label={`Discounted price ₹${FRONTIER_INDIVIDUAL_PRICE}, ${FRONTIER_DISCOUNT_PERCENTAGE}% off, original price ₹${FRONTIER_ORIGINAL_PRICE}`}>
+      <strong>₹{FRONTIER_INDIVIDUAL_PRICE}</strong>
+      <span>{FRONTIER_DISCOUNT_PERCENTAGE}% OFF</span>
+      <del>₹{FRONTIER_ORIGINAL_PRICE}</del>
+    </div>
+  );
+}
 
+function CourseCatalog({ purchases, attempts, onSelectCourse, onBack }) {
   return (
     <div className="frontier-assessments">
       <header className="frontier-heading">
@@ -58,47 +68,31 @@ function CourseCatalog({ purchases, attempts, onSelectCourse, onPurchaseBundle, 
         <p className="frontier-demo-note"><ShieldCheck size={14} /> Demo mode: purchases and access are saved only in this browser. No payment is processed.</p>
       </header>
 
-      <section className="frontier-bundle-card">
-        <div className="frontier-bundle-copy">
-          <span className="assessment-overline">ONE-TIME DEMO BUNDLE</span>
-          <h2>Unlock All Frontier Engineering Assessments</h2>
-          <p>One demo purchase unlocks all 13 separate courses and their 390 questions in this browser.</p>
-          <strong className="frontier-bundle-price">₹799 <small>one time</small></strong>
-          <button type="button" className="assessment-primary-button" onClick={onPurchaseBundle}>
-            {bundleUnlocked ? <><CheckCircle2 size={16} /> All courses unlocked</> : <>Unlock All Courses <ArrowRight size={16} /></>}
-          </button>
-        </div>
-        <div className="frontier-bundle-facts">
-          <strong>13 <small>courses</small></strong>
-          <strong>390 <small>questions</small></strong>
-        </div>
-        <div className="frontier-bundle-topics" aria-label="All bundle topics">
-          {FRONTIER_COURSES.map((course, index) => (
-            <span key={course.id}><i>{String(index + 1).padStart(2, "0")}</i>{course.name}</span>
-          ))}
-        </div>
-      </section>
-
       <div className="assessment-section-heading frontier-courses-heading">
         <div><span className="assessment-overline">CHOOSE YOUR COURSE</span><h2>Individual assessments</h2></div>
-        <span className="topics-count">₹99 EACH · 30 QUESTIONS</span>
+        <span className="topics-count">13 COURSES · 30 QUESTIONS EACH</span>
       </div>
       <section className="frontier-course-grid">
         {FRONTIER_COURSES.map((course, index) => {
-          const unlocked = isFrontierCourseUnlocked(purchases, course.id);
           const courseAttempts = attempts.filter((attempt) => attempt.courseId === course.id);
+          const status = getFrontierCourseStatus(purchases, attempts, course.id);
           return (
             <article className="frontier-course-card" key={course.id}>
               <div className="frontier-course-card-top">
                 <span className={`assessment-topic-icon topic-tone-${index % 4}`} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                {unlocked ? <span className="frontier-unlocked"><CheckCircle2 size={13} /> Unlocked</span> : <span className="frontier-locked"><LockKeyhole size={12} /> Separate course</span>}
+                {status === "completed"
+                  ? <span className="frontier-completed"><CheckCircle2 size={13} /> Completed</span>
+                  : status === "purchased"
+                    ? <span className="frontier-unlocked"><CheckCircle2 size={13} /> Purchased</span>
+                    : <span className="frontier-locked"><LockKeyhole size={12} /> Available</span>}
               </div>
               <h3>{course.name}</h3>
               <p>{course.description}</p>
-              <div className="frontier-course-card-facts"><span><BookOpen size={14} /> 30 Questions</span><strong>₹99</strong></div>
+              <div className="frontier-course-card-facts"><span><BookOpen size={14} /> {course.questionCount} Questions</span></div>
+              {status === "available" && <IndividualPrice />}
               {courseAttempts.length > 0 && <small className="frontier-last-score">Latest score: {courseAttempts[0].percentage}% · {courseAttempts.length} {courseAttempts.length === 1 ? "attempt" : "attempts"}</small>}
               <button type="button" className="frontier-course-button" onClick={() => onSelectCourse(course.id)}>
-                {unlocked ? "Open Assessment" : "Buy Now"} <ArrowRight size={15} />
+                {status === "available" ? "View Course" : status === "completed" ? "Review Results" : "Open Assessment"} <ArrowRight size={15} />
               </button>
             </article>
           );
@@ -108,7 +102,7 @@ function CourseCatalog({ purchases, attempts, onSelectCourse, onPurchaseBundle, 
   );
 }
 
-function CourseLanding({ course, unlocked, attempts, onBack, onBuy, onStart, onViewResult }) {
+function CourseLanding({ course, status, attempts, onBack, onBuy, onStart, onViewResult }) {
   return (
     <div className="frontier-assessments">
       <button type="button" className="frontier-back" onClick={onBack}><ArrowLeft size={15} /> All Frontier assessments</button>
@@ -116,10 +110,18 @@ function CourseLanding({ course, unlocked, attempts, onBack, onBuy, onStart, onV
         <span className="assessment-overline">INDIVIDUAL ASSESSMENT · 30 QUESTIONS</span>
         <h1>{course.name}</h1>
         <p>{course.description}</p>
-        <div className="frontier-landing-price"><strong>₹99</strong><span>one-time demo purchase for this course</span></div>
-        {!unlocked ? (
+        {status === "available" ? <IndividualPrice /> : (
+          <p className={`frontier-course-state state-${status}`}>
+            {status === "completed"
+              ? "Assessment completed · results are available below."
+              : status === "pending"
+                ? "Purchase pending · confirm checkout to unlock this assessment."
+                : "Purchased · assessment is ready to start."}
+          </p>
+        )}
+        {status === "available" ? (
           <button type="button" className="assessment-primary-button" onClick={onBuy}><ShoppingBag size={16} /> Buy this assessment · ₹99</button>
-        ) : (
+        ) : status !== "pending" && (
           <button type="button" className="assessment-primary-button" onClick={onStart}><BookOpen size={16} /> Start Assessment</button>
         )}
         <h2>Assessment instructions</h2>
@@ -240,6 +242,9 @@ export default function FrontierEngineeringAssessments({ onBack }) {
   const selectedCourse = FRONTIER_COURSES.find((course) => course.id === selectedCourseId);
   const selectedAttempts = attempts.filter((attempt) => attempt.courseId === selectedCourseId)
     .sort((left, right) => String(right.completedAt).localeCompare(String(left.completedAt)));
+  const selectedCourseStatus = selectedCourse
+    ? getFrontierCourseStatus(purchases, attempts, selectedCourse.id, checkout?.productId)
+    : "available";
 
   useEffect(() => {
     try {
@@ -257,11 +262,15 @@ export default function FrontierEngineeringAssessments({ onBack }) {
 
   function requestPurchase(productId) {
     const course = FRONTIER_COURSES.find((item) => item.id === productId);
+    if (!course) {
+      setStorageMessage("Choose a valid Frontier Engineering assessment.");
+      return;
+    }
     setCheckout({
       productId,
-      name: productId === FRONTIER_BUNDLE.id ? FRONTIER_BUNDLE.name : course.name,
-      price: productId === FRONTIER_BUNDLE.id ? FRONTIER_BUNDLE.price : FRONTIER_INDIVIDUAL_PRICE,
-      questionCount: productId === FRONTIER_BUNDLE.id ? FRONTIER_BUNDLE.questionCount : course.questionCount,
+      name: course.name,
+      price: FRONTIER_INDIVIDUAL_PRICE,
+      questionCount: course.questionCount,
     });
   }
 
@@ -314,16 +323,12 @@ export default function FrontierEngineeringAssessments({ onBack }) {
           purchases={purchases}
           attempts={attempts}
           onSelectCourse={chooseCourse}
-          onPurchaseBundle={() => {
-            if (purchases.some((purchase) => purchase.productId === FRONTIER_BUNDLE.id)) return;
-            requestPurchase(FRONTIER_BUNDLE.id);
-          }}
         />
       )}
       {page === "course" && selectedCourse && (
         <CourseLanding
           course={selectedCourse}
-          unlocked={isFrontierCourseUnlocked(purchases, selectedCourse.id)}
+          status={selectedCourseStatus}
           attempts={selectedAttempts}
           onBack={() => setPage("catalog")}
           onBuy={() => requestPurchase(selectedCourse.id)}
@@ -355,7 +360,7 @@ export default function FrontierEngineeringAssessments({ onBack }) {
             <h2 id="frontier-checkout-title">Confirm demo access</h2>
             <p>This project has no payment gateway or sign-in. Continuing records a browser-local demo purchase; no money will be charged.</p>
             <div className="checkout-summary"><span>{checkout.name}<small>{checkout.questionCount} questions · separate assessments</small></span><strong>₹{checkout.price}</strong></div>
-            <div className="checkout-demo-note"><CheckCircle2 size={15} /><span>Prices shown are exact: ₹99 per course or ₹799 for the complete bundle.</span></div>
+            <div className="checkout-demo-note"><CheckCircle2 size={15} /><span>This purchase unlocks only this individual assessment.</span></div>
             <button type="button" className="assessment-primary-button checkout-confirm-button" onClick={confirmDemoPurchase}>Continue in demo mode <ArrowRight size={16} /></button>
             <button type="button" className="checkout-cancel-button" onClick={() => setCheckout(null)}>Not right now</button>
           </section>

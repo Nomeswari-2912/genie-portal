@@ -75,7 +75,7 @@ const courses = [
   },
   {
     id: "generative-ai",
-    name: "Generative AI (Gen AI)",
+    name: "Generative AI",
     description: "Core generative model concepts, capabilities, limitations, evaluation, and responsible application.",
     questions: [
       ["What does a large language model typically predict during text generation?", "A probability distribution over the next token", "Autoregressive language models generate by repeatedly predicting likely next tokens."],
@@ -186,7 +186,7 @@ const courses = [
   },
   {
     id: "rag",
-    name: "Retrieval-Augmented Generation (RAG)",
+    name: "RAG (Retrieval-Augmented Generation)",
     description: "Build grounded knowledge experiences with document ingestion, retrieval, citations, and evaluation.",
     questions: [
       ["What are the two core stages of a basic RAG system?", "Retrieve relevant content, then generate using that content as context", "RAG combines external information retrieval with model generation."],
@@ -260,7 +260,7 @@ const courses = [
   },
   {
     id: "database-management",
-    name: "Database Management",
+    name: "Database",
     description: "Model, query, protect, and maintain reliable databases with transactions and sound performance practices.",
     questions: [
       ["What does a primary key identify in a relational table?", "A row uniquely", "A primary key provides a unique identifier for each table row."],
@@ -297,7 +297,7 @@ const courses = [
   },
   {
     id: "system-integration",
-    name: "System Integration",
+    name: "Integration",
     description: "Connect services and platforms through reliable contracts, messaging, identity, and operational safeguards.",
     questions: [
       ["What is an API contract used for in an integration?", "Specify request, response, and error expectations between systems", "A contract makes the interface's behavior explicit to both sides."],
@@ -371,7 +371,7 @@ const courses = [
   },
   {
     id: "agile-methodology",
-    name: "Agile Methodology",
+    name: "Agile",
     description: "Use iterative planning, team collaboration, feedback, and continuous improvement to deliver value.",
     questions: [
       ["What is the primary purpose of an Agile iteration?", "Deliver a small increment and learn from feedback", "Short cycles support frequent inspection and adaptation."],
@@ -408,7 +408,7 @@ const courses = [
   },
   {
     id: "api-development",
-    name: "API Development",
+    name: "API",
     description: "Design and secure dependable APIs with clear contracts, validation, versioning, and predictable errors.",
     questions: [
       ["What does an HTTP GET request conventionally do?", "Retrieve a representation of a resource", "GET is intended to be a safe retrieval method."],
@@ -486,7 +486,6 @@ export const FRONTIER_COURSES = courses.map(({ questions, ...course }) => ({
   ...course,
   questionCount: questions.length,
 }));
-
 export const FRONTIER_QUESTION_BANKS = Object.fromEntries(courses.map((course) => {
   const answers = course.questions.map(([, answer]) => answer);
   return [course.id, course.questions.map(([prompt, answer, explanation], index) => {
@@ -505,11 +504,3 @@ export const FRONTIER_QUESTION_BANKS = Object.fromEntries(courses.map((course) =
     };
   })];
 }));
-
-export const FRONTIER_BUNDLE = {
-  id: "frontier-all-courses",
-  name: "Unlock All Frontier Engineering Assessments",
-  price: 799,
-  courseCount: FRONTIER_COURSES.length,
-  questionCount: FRONTIER_COURSES.reduce((total, course) => total + course.questionCount, 0),
-};

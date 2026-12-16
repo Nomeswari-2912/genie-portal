@@ -421,10 +421,15 @@ button { cursor: pointer; }
   .level-title-row h3 { margin: 0 0 3px; color: #38364b; font-size: 15px; font-weight: 600; }
   .level-title-row span:not(.level-symbol) { color: #9a97a8; font-size: 10px; }
   .level-card-description { min-height: 34px; margin: 0 0 13px; color: #888697; font-size: 10px; line-height: 1.7; }
+  .level-difficulty { display: block; margin: -5px 0 10px; color: #777487; font-size: 9px; font-weight: 600; }
   .level-facts { display: flex; align-items: center; gap: 11px; border-top: 1px solid #f1eff4; border-bottom: 1px solid #f1eff4; padding: 10px 0; color: #858294; }
   .level-facts > span { display: flex; align-items: center; gap: 4px; font-size: 9px; white-space: nowrap; }
   .level-facts > span svg { color: #a09bad; }
   .level-facts > strong { margin-left: auto; color: #3b394d; font-size: 15px; font-weight: 700; }
+  .advanced-assessment-sections { display: grid; gap: 8px; margin: 11px 0; }
+  .advanced-assessment-section { border: 1px solid #efedf4; border-radius: 7px; padding: 9px; background: #fcfbfe; }
+  .advanced-assessment-section > strong { color: #4b4660; font-size: 9px; }
+  .advanced-assessment-section ol { display: grid; gap: 4px; margin: 7px 0 0; padding-left: 17px; color: #777487; font-size: 8px; line-height: 1.4; }
   .level-scoreline { display: flex; justify-content: space-between; margin: 9px 0 -2px; color: #9d99a9; font-size: 9px; }
   .level-scoreline strong { margin-left: 4px; color: #575469; font-size: 10px; }
   .level-cta { width: 100%; min-height: 34px; display: flex; align-items: center; justify-content: space-between; margin-top: 11px; border: 0; border-radius: 7px; padding: 0 10px; color: #fff; background: var(--level-accent); font-size: 10px; font-weight: 700; }
@@ -495,11 +500,18 @@ button { cursor: pointer; }
   .frontier-course-card-top .assessment-topic-icon { width: 31px; height: 31px; flex-basis: 31px; font-size: 10px; }
   .frontier-unlocked, .frontier-locked { display: inline-flex; align-items: center; gap: 4px; color: #448b6c; font-size: 8px; }
   .frontier-locked { color: #9995a4; }
+  .frontier-completed { display: inline-flex; align-items: center; gap: 4px; color: #5c4db0; font-size: 8px; }
   .frontier-course-card h3 { margin: 13px 0 6px; color: #403d53; font-size: 14px; line-height: 1.35; }
   .frontier-course-card > p { flex: 1; min-height: 49px; margin: 0 0 12px; color: #898697; font-size: 9px; line-height: 1.65; }
   .frontier-course-card-facts { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f1eff4; padding: 9px 0; color: #858294; }
   .frontier-course-card-facts span { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; }
   .frontier-course-card-facts strong { color: #3b394d; font-size: 15px; }
+  .frontier-individual-price { display: grid; justify-items: start; gap: 3px; margin: 2px 0 10px; }
+  .frontier-individual-price strong { color: #39364e; font-size: 20px; line-height: 1.15; }
+  .frontier-individual-price span { color: #448b6c; font-size: 9px; font-weight: 700; }
+  .frontier-individual-price del { color: #9995a4; font-size: 10px; }
+  .frontier-course-state { margin: 17px 0 11px !important; color: #5c4db0 !important; font-weight: 600; }
+  .level-completion-label { margin-left: auto; color: #448b6c; font-size: 9px; font-weight: 600; }
   .frontier-last-score { margin: -2px 0 6px; color: #8c789f; font-size: 8px; }
   .frontier-course-button { width: 100%; min-height: 34px; display: flex; align-items: center; justify-content: space-between; border: 0; border-radius: 7px; padding: 0 10px; color: #fff; background: #7658d5; font-size: 9px; font-weight: 700; }
   .frontier-course-button:hover { background: #6447c5; }
@@ -582,6 +594,7 @@ button { cursor: pointer; }
   .difficulty-intermediate { color: #725ab7; background: #f2effa; }
   .difficulty-advanced { color: #a87134; background: #fbf3e8; }
   .exam-topic-tag { display: flex; align-items: center; gap: 7px; margin-top: 30px; color: #777387; font-size: 10px; font-weight: 600; }
+  .exam-section-tag { margin-top: 23px; color: #6b58ad; font-size: 9px; font-weight: 700; letter-spacing: .04em; }
   .exam-topic-tag .assessment-topic-icon { width: 24px; height: 24px; flex-basis: 24px; font-size: 11px; }
   .exam-question-panel h1 { max-width: 700px; margin: 17px 0 22px; color: #343247; font-size: clamp(19px,2.4vw,26px); font-weight: 500; letter-spacing: -.65px; line-height: 1.45; }
   .exam-code-sample { max-width: 100%; overflow-x: auto; margin: -9px 0 17px; border: 1px solid #eeebf3; border-radius: 7px; padding: 11px 12px; color: #555168; background: #faf9fc; font: 10px/1.65 Consolas, "Courier New", monospace; white-space: pre; }
@@ -698,6 +711,10 @@ button { cursor: pointer; }
   .results-topics-panel { padding: 16px; }
   .results-topics-panel .assessment-section-heading > svg { color: #9181c4; }
   .results-topic-list { display: grid; gap: 13px; margin-top: 18px; }
+  .results-section-breakdown { display: grid; gap: 7px; margin-top: 13px; }
+  .results-section-score { display: flex; justify-content: space-between; gap: 10px; border: 1px solid #efedf4; border-radius: 7px; padding: 9px; color: #59556b; font-size: 9px; }
+  .results-section-score span { color: #777487; }
+  .results-topic-section { display: block; margin: 3px 0 5px 30px; color: #8d7acb; font-size: 8px; }
   .results-topic-row { display: grid; gap: 6px; }
   .topic-result-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .topic-result-heading > span { min-width: 0; display: flex; align-items: center; gap: 7px; color: #5c586c; font-size: 9px; font-weight: 600; }

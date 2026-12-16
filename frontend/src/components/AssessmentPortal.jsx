@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,8 +17,10 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { ASSESSMENT_BANK, ASSESSMENT_TOPICS } from "../assessmentBank.js";
+import { ASSESSMENT_TOPICS } from "../assessmentBank.js";
+import { ADVANCED_SECTION_DEFINITIONS } from "../advancedAssessmentBank.js";
 import {
+  ASSESSMENT_TOPIC_BANK,
   ASSESSMENT_LEVELS,
   createQuestionSet,
   getCertificateId,
@@ -30,16 +32,50 @@ const STORAGE_KEY = "genie-assessment-portal";
 const PASS_PERCENTAGE = 70;
 const FrontierEngineeringAssessments = lazy(() => import("./FrontierEngineeringAssessments.jsx"));
 
+function validateSavedAssessment(assessment) {
+  if (!assessment || typeof assessment !== "object") return null;
+  const level = ASSESSMENT_LEVELS.find((item) => item.id === assessment.levelId);
+  if (!level || !Array.isArray(assessment.questions) || assessment.questions.length !== level.questions) return null;
+  if (!assessment.answers || typeof assessment.answers !== "object" || Array.isArray(assessment.answers)) return null;
+  if (!Number.isInteger(assessment.currentIndex) || assessment.currentIndex < 0 || assessment.currentIndex >= level.questions) return null;
+  if (!Number.isFinite(assessment.startedAt) || !Number.isFinite(assessment.endsAt)) return null;
+  if (!Array.isArray(assessment.marked) || !assessment.marked.every((id) => typeof id === "string")) return null;
+  const questionIds = new Set();
+  for (const question of assessment.questions) {
+    if (
+      !question || typeof question.id !== "string" || questionIds.has(question.id) ||
+      typeof question.topic !== "string" || typeof question.prompt !== "string" ||
+      !Array.isArray(question.options) || question.options.length !== 4 ||
+      !question.options.every((option) => typeof option === "string") ||
+      !Number.isInteger(question.answer) || question.answer < 0 || question.answer >= question.options.length ||
+      typeof question.explanation !== "string"
+    ) return null;
+    questionIds.add(question.id);
+  }
+  if (Object.entries(assessment.answers).some(([id, answer]) => !questionIds.has(id) || !Number.isInteger(answer) || answer < 0 || answer > 3)) {
+    return null;
+  }
+  if (assessment.marked.some((id) => !questionIds.has(id))) return null;
+  return {
+    ...assessment,
+    marked: [...new Set(assessment.marked)],
+  };
+}
+
 function readSavedState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const activeAssessment = validateSavedAssessment(saved.activeAssessment);
     return {
       name: typeof saved.name === "string" && saved.name.trim() ? saved.name : "Vaka Nomeswari",
       attempts: Array.isArray(saved.attempts) ? saved.attempts : [],
-      error: "",
+      activeAssessment,
+      error: saved.activeAssessment && !activeAssessment
+        ? "Saved assessment progress could not be resumed and has been discarded."
+        : "",
     };
   } catch {
-    return { name: "Vaka Nomeswari", attempts: [], error: "Saved assessment data could not be read. New results will stay in this session." };
+    return { name: "Vaka Nomeswari", attempts: [], activeAssessment: null, error: "Saved assessment data could not be read. New results will stay in this session." };
   }
 }
 
@@ -61,7 +97,8 @@ function makeAttemptId() {
 
 function TopicIcon({ index }) {
   const icons = ["✦", "⌘", "▤", "</>", "⌁", "◉", "▦", "↗"];
-  return <span className={`assessment-topic-icon topic-tone-${index % 4}`} aria-hidden="true">{icons[index]}</span>;
+  const safeIndex = ((index % icons.length) + icons.length) % icons.length;
+  return <span className={`assessment-topic-icon topic-tone-${safeIndex % 4}`} aria-hidden="true">{icons[safeIndex]}</span>;
 }
 
 function PageHeading({ onEditName, name }) {
@@ -92,14 +129,27 @@ function LevelCard({ level, status, latest, best, onStart }) {
       </div>
       <div className="level-title-row">
         <span className="level-symbol" aria-hidden="true">{level.id === "beginner" ? "✳" : level.id === "intermediate" ? "◈" : "✦"}</span>
-        <div><h3>{level.name}</h3><span>{level.id === "beginner" ? "Build your foundations" : level.id === "intermediate" ? "Apply your knowledge" : "Prove your expertise"}</span></div>
+        <div><h3>{level.name} Assessment</h3><span>{level.id === "beginner" ? "Build your foundations" : level.id === "intermediate" ? "Apply your knowledge" : "Prove your expertise"}</span></div>
       </div>
-      <p className="level-card-description">{level.id === "beginner" ? "Core concepts across AI, programming, data, and delivery." : level.id === "intermediate" ? "Practical problem-solving for real engineering scenarios." : "A comprehensive challenge across all eight technical topics."}</p>
+      <p className="level-card-description">{level.id === "beginner" ? "Core concepts across AI, programming, data, and delivery." : level.id === "intermediate" ? "Practical problem-solving across engineering, APIs, databases, Agile, and AI." : "A single assessment across core engineering and agentic AI."}</p>
+      <span className="level-difficulty">Difficulty: {level.name}</span>
       <div className="level-facts">
         <span><BookOpen size={15} /> {level.questions} questions</span>
         <span><Clock3 size={15} /> {level.minutes} min</span>
-        <strong>₹{level.fee}</strong>
+        {status.attempts === 0
+          ? <strong>₹{level.fee}</strong>
+          : <span className="level-completion-label">{status.passed ? "Completed" : "Assessment completed"}</span>}
       </div>
+      {level.id === "advanced" && (
+        <div className="advanced-assessment-sections">
+          {ADVANCED_SECTION_DEFINITIONS.map((section) => (
+            <section className="advanced-assessment-section" key={section.id}>
+              <strong>{section.name} – {section.questions} Questions</strong>
+              <ol>{section.topics.map((topic) => <li key={topic}>{topic}</li>)}</ol>
+            </section>
+          ))}
+        </div>
+      )}
       {(latest || best !== null) && (
         <div className="level-scoreline">
           <span>Latest <strong>{latest === null ? "—" : `${latest}%`}</strong></span>
@@ -107,7 +157,7 @@ function LevelCard({ level, status, latest, best, onStart }) {
         </div>
       )}
       <button className={`level-cta ${status.passed ? "level-cta-secondary" : ""}`} onClick={() => onStart(level)}>
-        {status.passed ? "Retake assessment" : "Start assessment"}
+        {status.passed ? "Retake Assessment" : "Start Assessment"}
         <ArrowRight size={16} />
       </button>
     </article>
@@ -118,12 +168,12 @@ function TopicOverview() {
   return (
     <section className="assessment-panel assessment-topics-panel">
       <div className="assessment-section-heading">
-        <div><span className="assessment-overline">YOUR SYLLABUS</span><h2>Eight topics. One stronger you.</h2></div>
-        <span className="topics-count">8 TOPICS</span>
+        <div><span className="assessment-overline">YOUR SYLLABUS</span><h2>{ASSESSMENT_TOPICS.length} topics. One stronger you.</h2></div>
+        <span className="topics-count">{ASSESSMENT_TOPICS.length} TOPICS</span>
       </div>
       <div className="assessment-topic-grid">
         {ASSESSMENT_TOPICS.map((topic, index) => {
-          const count = ASSESSMENT_BANK.filter((item) => item.topic === topic).length;
+          const count = ASSESSMENT_TOPIC_BANK.filter((item) => item.topic === topic).length;
           return (
             <div className="assessment-topic" key={topic}>
               <TopicIcon index={index} />
@@ -229,7 +279,8 @@ function Dashboard({ name, attempts, onStart, onShowCertificate, onExploreFronti
 function Exam({ level, questions, answers, currentIndex, marked, remaining, onAnswer, onMove, onMark, onSubmit }) {
   const currentQuestion = questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
-  const currentTopicIndex = ASSESSMENT_TOPICS.indexOf(currentQuestion.topic);
+  const currentTopicIndex = Math.max(0, ASSESSMENT_TOPICS.indexOf(currentQuestion.topic));
+  const currentSectionIndex = ADVANCED_SECTION_DEFINITIONS.findIndex((section) => section.id === currentQuestion.sectionId);
   const remainingLabel = formatTime(remaining);
   return (
     <div className="assessment-exam">
@@ -245,6 +296,11 @@ function Exam({ level, questions, answers, currentIndex, marked, remaining, onAn
             <span>QUESTION {String(currentIndex + 1).padStart(2, "0")} <i>OF</i> {String(questions.length).padStart(2, "0")}</span>
             <span className={`exam-difficulty difficulty-${currentQuestion.difficulty}`}>{currentQuestion.difficulty}</span>
           </div>
+          {currentQuestion.sectionName && (
+            <div className="exam-section-tag">
+              SECTION {currentSectionIndex + 1} OF {ADVANCED_SECTION_DEFINITIONS.length} · {currentQuestion.sectionName}
+            </div>
+          )}
           <div className="exam-topic-tag"><TopicIcon index={currentTopicIndex} /> {currentQuestion.topic}</div>
           <h1>{currentQuestion.prompt}</h1>
           {currentQuestion.code && <pre className="exam-code-sample"><code>{currentQuestion.code}</code></pre>}
@@ -301,7 +357,7 @@ function Exam({ level, questions, answers, currentIndex, marked, remaining, onAn
 }
 
 function Results({ attempt, name, onBack, onRetake, certificateId }) {
-  const improving = attempt.improvements.length ? attempt.improvements : ["Keep exploring all eight topics"];
+  const improving = attempt.improvements.length ? attempt.improvements : ["Keep exploring the assessment topics"];
   const correctShare = (attempt.correct / attempt.total) * 100;
   const incorrectShare = (attempt.incorrect / attempt.total) * 100;
   const incorrectEnd = correctShare + incorrectShare;
@@ -345,13 +401,23 @@ function Results({ attempt, name, onBack, onRetake, certificateId }) {
       <div className="results-body-grid">
         <section className="assessment-panel results-topics-panel">
           <div className="assessment-section-heading"><div><span className="assessment-overline">PERFORMANCE BREAKDOWN</span><h2>Topic-wise score</h2></div><BarChart3 size={18} /></div>
+          {attempt.sections?.length > 0 && (
+            <div className="results-section-breakdown">
+              {attempt.sections.map((section) => (
+                <div className="results-section-score" key={section.id}>
+                  <strong>{section.name}</strong>
+                  <span>{section.correct}/{section.total} correct · {section.percentage}%</span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="results-topic-list">
-            {ASSESSMENT_TOPICS.map((topic, index) => {
-              const score = attempt.topics.find((item) => item.topic === topic);
-              if (!score) return <div className="results-topic-row topic-not-tested" key={topic}><span>{topic}</span><small>Not tested</small></div>;
+            {attempt.topics.map((score, index) => {
+              const topicIndex = ASSESSMENT_TOPICS.indexOf(score.topic);
               return (
-                <div className="results-topic-row" key={topic}>
-                  <div className="topic-result-heading"><span><TopicIcon index={index} />{topic}</span><small>{score.correct}/{score.total} correct <strong>{score.percentage}%</strong></small></div>
+                <div className="results-topic-row" key={score.topic}>
+                  <div className="topic-result-heading"><span><TopicIcon index={topicIndex < 0 ? index : topicIndex} />{score.topic}</span><small>{score.correct}/{score.total} correct <strong>{score.percentage}%</strong></small></div>
+                  {score.sectionName && <small className="results-topic-section">{score.sectionName}</small>}
                   <div className="topic-result-track"><span className={score.percentage >= PASS_PERCENTAGE ? "topic-bar-good" : "topic-bar-needs-work"} style={{ width: `${score.percentage}%` }} /></div>
                 </div>
               );
@@ -386,7 +452,7 @@ function Results({ attempt, name, onBack, onRetake, certificateId }) {
           <div className="answer-review-list">
             {attempt.review.map((item) => (
               <article className="answer-review-item" key={item.id}>
-                <div className="answer-review-meta"><span>QUESTION {String(item.number).padStart(2, "0")} · {item.topic}</span><strong className={item.isCorrect ? "review-correct" : item.selected === null ? "review-unanswered" : "review-incorrect"}>{item.isCorrect ? "Correct" : item.selected === null ? "Unanswered" : "Incorrect"}</strong></div>
+                <div className="answer-review-meta"><span>QUESTION {String(item.number).padStart(2, "0")} · {item.sectionName ? `${item.sectionName} · ` : ""}{item.topic}</span><strong className={item.isCorrect ? "review-correct" : item.selected === null ? "review-unanswered" : "review-incorrect"}>{item.isCorrect ? "Correct" : item.selected === null ? "Unanswered" : "Incorrect"}</strong></div>
                 <h3>{item.prompt}</h3>
                 {item.code && <pre className="exam-code-sample"><code>{item.code}</code></pre>}
                 {item.selected !== null && <p><span>Your answer:</span> {item.selected}</p>}
@@ -431,21 +497,22 @@ export default function AssessmentPortal() {
   const [storageMessage, setStorageMessage] = useState(saved.error);
   const [nameEditorOpen, setNameEditorOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState(saved.name);
-  const [mode, setMode] = useState("dashboard");
+  const [mode, setMode] = useState(saved.activeAssessment ? "quiz" : "dashboard");
   const [checkoutLevel, setCheckoutLevel] = useState(null);
-  const [pendingLevel, setPendingLevel] = useState(null);
+  const [pendingLevel, setPendingLevel] = useState(saved.activeAssessment?.levelId ?? null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
-  const [questions, setQuestions] = useState([]);
-  const [answers, setAnswers] = useState({});
-  const [marked, setMarked] = useState(() => new Set());
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [startedAt, setStartedAt] = useState(0);
-  const [endsAt, setEndsAt] = useState(0);
+  const [questions, setQuestions] = useState(saved.activeAssessment?.questions ?? []);
+  const [answers, setAnswers] = useState(saved.activeAssessment?.answers ?? {});
+  const [marked, setMarked] = useState(() => new Set(saved.activeAssessment?.marked ?? []));
+  const [currentIndex, setCurrentIndex] = useState(saved.activeAssessment?.currentIndex ?? 0);
+  const [startedAt, setStartedAt] = useState(saved.activeAssessment?.startedAt ?? 0);
+  const [endsAt, setEndsAt] = useState(saved.activeAssessment?.endsAt ?? 0);
   const [clock, setClock] = useState(Date.now());
   const [currentAttempt, setCurrentAttempt] = useState(null);
   const [certificateOpen, setCertificateOpen] = useState(false);
   const [certificateInput, setCertificateInput] = useState("");
   const [certificateMessage, setCertificateMessage] = useState("");
+  const submissionLock = useRef(false);
   const certificateId = getCertificateId(attempts);
   const activeLevel = questions.length ? ASSESSMENT_LEVELS.find((item) => item.id === pendingLevel) : null;
   const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - clock) / 1000)) : 0;
@@ -471,12 +538,23 @@ export default function AssessmentPortal() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, attempts }));
+      const activeAssessment = mode === "quiz" && pendingLevel && questions.length
+        ? {
+          levelId: pendingLevel,
+          questions,
+          answers,
+          marked: [...marked],
+          currentIndex,
+          startedAt,
+          endsAt,
+        }
+        : null;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, attempts, activeAssessment }));
       setStorageMessage("");
     } catch {
       setStorageMessage("This browser could not save your profile or results. Keep this tab open to retain your progress.");
     }
-  }, [name, attempts]);
+  }, [name, attempts, mode, pendingLevel, questions, answers, marked, currentIndex, startedAt, endsAt]);
 
   function requestAssessment(level) {
     if (!level) return;
@@ -487,6 +565,7 @@ export default function AssessmentPortal() {
   function startAssessment(level) {
     const newQuestions = createQuestionSet(level.id);
     const now = Date.now();
+    submissionLock.current = false;
     setPendingLevel(level.id);
     setQuestions(newQuestions);
     setAnswers({});
@@ -501,11 +580,12 @@ export default function AssessmentPortal() {
   }
 
   function completeAssessment(autoSubmitted = false) {
-    if (mode !== "quiz" || !questions.length) return;
+    if (mode !== "quiz" || !questions.length || submissionLock.current) return;
     if (!autoSubmitted) {
       setConfirmSubmit(true);
       return;
     }
+    submissionLock.current = true;
     const score = scoreAssessment({
       levelId: pendingLevel,
       questions,

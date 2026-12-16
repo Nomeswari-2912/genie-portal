@@ -1,6 +1,12 @@
-import { FRONTIER_BUNDLE, FRONTIER_COURSES, FRONTIER_QUESTION_BANKS } from "./frontierAssessmentBank.js";
+import { FRONTIER_COURSES, FRONTIER_QUESTION_BANKS } from "./frontierAssessmentBank.js";
+
+const LEGACY_FRONTIER_BUNDLE_ID = "frontier-all-courses";
 
 export const FRONTIER_INDIVIDUAL_PRICE = 99;
+export const FRONTIER_ORIGINAL_PRICE = 495;
+export const FRONTIER_DISCOUNT_PERCENTAGE = Math.round(
+  ((FRONTIER_ORIGINAL_PRICE - FRONTIER_INDIVIDUAL_PRICE) / FRONTIER_ORIGINAL_PRICE) * 100,
+);
 export const FRONTIER_PASS_PERCENTAGE = 70;
 
 export function shuffle(items, random = Math.random) {
@@ -24,23 +30,28 @@ export function createFrontierQuestionSet(courseId, random = Math.random) {
 
 export function isFrontierCourseUnlocked(purchases, courseId) {
   return purchases.some((purchase) =>
-    purchase.productId === FRONTIER_BUNDLE.id || purchase.productId === courseId,
+    purchase.productId === courseId || purchase.productId === LEGACY_FRONTIER_BUNDLE_ID,
   );
 }
 
 export function recordFrontierPurchase(purchases, productId, purchasedAt = new Date().toISOString()) {
-  if (purchases.some((purchase) => purchase.productId === FRONTIER_BUNDLE.id || purchase.productId === productId)) {
-    return purchases;
-  }
-  if (productId !== FRONTIER_BUNDLE.id && !FRONTIER_COURSES.some((course) => course.id === productId)) {
-    throw new Error("Choose a valid Frontier Engineering course or bundle.");
+  if (purchases.some((purchase) => purchase.productId === productId)) return purchases;
+  if (!FRONTIER_COURSES.some((course) => course.id === productId)) {
+    throw new Error("Choose a valid Frontier Engineering course.");
   }
   return [...purchases, {
     productId,
-    amount: productId === FRONTIER_BUNDLE.id ? FRONTIER_BUNDLE.price : FRONTIER_INDIVIDUAL_PRICE,
+    amount: FRONTIER_INDIVIDUAL_PRICE,
     purchasedAt,
     demo: true,
   }];
+}
+
+export function getFrontierCourseStatus(purchases, attempts, courseId, pendingCourseId = null) {
+  if (attempts.some((attempt) => attempt.courseId === courseId)) return "completed";
+  if (isFrontierCourseUnlocked(purchases, courseId)) return "purchased";
+  if (pendingCourseId === courseId) return "pending";
+  return "available";
 }
 
 export function scoreFrontierAssessment({ courseId, questions, answers, elapsedSeconds }) {

@@ -13,6 +13,7 @@ export const ASSESSMENT_TOPICS = [
   "Generative AI",
   "Prompt Engineering",
   "Retrieval-Augmented Generation",
+  "APIs",
   "Programming",
   "Data Structures & Algorithms",
   "Memory Management & AI Memory",
