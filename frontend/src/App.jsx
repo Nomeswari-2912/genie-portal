@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import GenieBot from "./components/GenieBot.jsx";
 import ResumeBuilder from "./components/ResumeBuilder.jsx";
-import ResumeAnalyzer from "./components/ResumeAnalyzer.jsx";
 import MockInterview from "./components/MockInterview.jsx";
 import UsageReport from "./components/UsageReport.jsx";
 import AIGuardrails, { SafetyWorkspace, safetyModules } from "./components/AIGuardrails.jsx";
@@ -14,7 +13,6 @@ const tools = [
   { id: "interview", label: "AI Mock Interview", icon: "◉", note: "Practice with confidence" },
   { id: "assessments", label: "Assessments", icon: "✧", note: "Skills & certification" },
   { id: "resume", label: "Resume Builder", icon: "", note: "Build & tailor resumes" },
-  { id: "resume-analyzer", label: "Resume Analyzer", icon: "▤", note: "Check your ATS score" },
   { id: "smarttools", label: "Smart Interview Tools", icon: "", note: "Enhance your practice" },
   { id: "usage", label: "Usage Report", icon: "▦", note: "Portal analytics" },
   { id: "guardrails", label: "AI Safety & Guardrails", icon: "⛨", note: "Monitor Genie safety" },
@@ -48,7 +46,6 @@ const components = {
   interview: MockInterview,
   assessments: AssessmentPortal,
   resume: ResumeBuilder,
-  "resume-analyzer": ResumeAnalyzer,
   smarttools: SmartToolsWrapper,
   usage: UsageReport,
   guardrails: AIGuardrails,
@@ -58,8 +55,9 @@ const toolIds = ["workspace", ...tools.map((tool) => tool.id)];
 
 function readRoute() {
   const [toolId, moduleId] = window.location.hash.replace(/^#\/?/, "").split("/");
+  const resolvedTool = toolId === "resume-analyzer" ? "interview" : toolId;
   return {
-    tool: toolIds.includes(toolId) ? toolId : "genie",
+    tool: toolIds.includes(resolvedTool) ? resolvedTool : "genie",
     module: safetyModules.some((module) => module.id === moduleId) ? moduleId : "monitoring",
   };
 }
@@ -218,7 +216,7 @@ export default function App() {
             </section>
           )}
         </header>
-        <section className={`page-content ${activeTool === "resume" || activeTool === "resume-analyzer" ? "career-dashboard-content" : ""} ${activeTool === "assessments" ? "assessment-page-content" : ""}`} key={activeTool}>
+        <section className={`page-content ${activeTool === "resume" ? "career-dashboard-content" : ""} ${activeTool === "assessments" ? "assessment-page-content" : ""}`} key={activeTool}>
           {activeTool === "workspace" ? (
             <SafetyWorkspace
               activeModule={safetyModule}

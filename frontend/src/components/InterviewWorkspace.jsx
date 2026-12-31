@@ -164,12 +164,12 @@ export default function InterviewWorkspace({ onOpenModule }) {
           <section className="resume-analyzer-section">
             <div className="resume-analyzer-header">
               <div>
-                <span className="section-kicker">RESUME ANALYZER</span>
-                <h2>Analyze Your Resume</h2>
-                <p>Upload your resume to get AI-powered analysis, ATS scoring, and personalized interview preparation.</p>
+                <span className="section-kicker">INTERVIEW PREPARATION</span>
+                <h2>Resume Analysis</h2>
+                <p>Check your resume against a job description and prepare for your interview in one place.</p>
               </div>
               <button type="button" className="primary-button" onClick={handleResumeAnalyzerClick}>
-                Open Resume Analyzer →
+                Analyze Resume →
               </button>
             </div>
           </section>
