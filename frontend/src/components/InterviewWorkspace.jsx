@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import ResumeBuilder from "./ResumeBuilder.jsx";
+import ResumeAnalyzer from "./ResumeAnalyzer.jsx";
 
 const interviewLevels = [
   {
@@ -157,7 +157,7 @@ export default function InterviewWorkspace({ onOpenModule }) {
           <button type="button" className="secondary-button" onClick={() => setShowResumeAnalyzer(false)}>
             ← Back to Interview Workspace
           </button>
-          <ResumeBuilder />
+          <ResumeAnalyzer />
         </div>
       ) : (
         <>
